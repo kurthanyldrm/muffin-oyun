@@ -328,3 +328,4 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - The photograph showed his back as often as not; he poses for it now (`portrait`). Speech bubbles stay off other people's faces (`tops`). Somebody who walks past right in front of a close picture is left out. Paper hats for everybody at New Year, not only for one.
 - People are built while the loading page still covers everything, not in the middle of things.
 - `tests/soak.py`: a hundred minutes in the room with everything at once; checks after every frame for people inside each other, things held by nobody, anybody stuck, Muffin where no cat can be.
+- Stroked while he was getting down from the sofa for a close picture, he walked on at the height of the sofa: whatever comes next, he gets down first (`first` in `draw`).

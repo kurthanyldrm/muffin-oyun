@@ -133,7 +133,7 @@ export function makeFolk(k){
   const RA=.45,RB=1.1,RC=1.75,RD=2.4,RE=2.85,lift=u=>u<RA?0:ease(clamp((u-RA)/(RB-RA),0,1))*(1-ease(clamp((u-RC)/(RD-RC),0,1))),near=u=>u<0?0:ease(clamp(u/RA,0,1))*(1-ease(clamp((u-RD)/(RE-RD),0,1)));
   const night=()=>{const h=k.hour();return h>=23.5||h<7;},pause=t=>function*(){let q=0;while(q<t)q+=yield;}();
   // the place that is left; the middle one first, because that is where the lap is
-  const seatFor=()=>['mid','left',...(MANY>2?['end']:[])].find(s=>!taken(s)&&(s!=='end'||!(C.y>.3&&holder()&&Math.hypot(C.x-3.3,C.z+6.1)<1.4)&&nav.gap(...SEATS.end.front,1)>.3&&nav.gap(SEATS.end.feet[0],SEATS.end.feet[1],1)>.12));
+  const seatFor=()=>['mid','left',...(MANY>2?['end']:[])].find(s=>!taken(s)&&(s!=='end'||!k.toCouch()&&!(C.y>.3&&holder()&&Math.hypot(C.x-3.3,C.z+6.1)<1.4)&&nav.gap(...SEATS.end.front,1)>.3&&nav.gap(SEATS.end.feet[0],SEATS.end.feet[1],1)>.12));
   // ---- who comes and who goes. Mostly there are two of them, now and then three, seldom somebody alone
   function*director(first){yield*pause(first?rnd(7,13):rnd(3,5));for(;;){
       while(view||mover||time<hush)yield;const l=seated(),n=l.length,want=night()?1+(n>1&&Math.random()<.5?1:0):pick(MANY>2?[2,2,2,2,3]:[2]);
