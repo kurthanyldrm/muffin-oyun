@@ -1,0 +1,64 @@
+# python3 tests/home.py : life in the room: every activity, stroking, the present, buying, the opening scene
+import os,sys,http.server,threading,functools
+from playwright.sync_api import sync_playwright
+os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..');fail=[]
+def ok(n,c,x=''):
+    print('ok  ' if c else 'FAIL',n,x);c or fail.append(n)
+# over a real address: pages opened from a file can come back from a reload with empty storage, which has nothing to do with the game
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1',8141),functools.partial(Q,directory=os.path.abspath('../docs'))).serve_forever,daemon=True).start()
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);errs=[]
+    c=b.new_context(viewport={'width':390,'height':844},has_touch=True);g=c.new_page();g.on('pageerror',lambda e:errs.append(e.stack[:500]))
+    g.add_init_script("""window.AudioContext=undefined;window.webkitAudioContext=undefined;window.requestAnimationFrame=()=>0;window.TESTING=1;if(!window.name){window.name='seeded';localStorage.muffinSave_v4='{"coins":2700,"keep":1}';localStorage.muffin3d_v1='{"best":812,"score":9001,"runs":5,"seen":{},"mama":20,"own":["flower"]}';}""")
+    g.goto('http://127.0.0.1:8141/3d/');g.wait_for_timeout(1500)
+    g.evaluate("window.RR=G.R.render;G.R.render=()=>{};window.adv=(s,f)=>{for(let i=0;i<s*30;i++){f&&f();G.idle(1/30);}}")
+    mama=lambda:g.evaluate("JSON.parse(localStorage.muffin3d_v1).mama")
+    coins=lambda:g.evaluate("JSON.parse(localStorage.muffinSave_v4).coins")
+    ok('old save survives',g.evaluate("JSON.parse(localStorage.muffin3d_v1).score")==9001 and 'evden' in g.inner_text('#best'),g.inner_text('#best'));ok('purse shown',g.inner_text('#mp')=='2.700')
+    at=lambda x,y,z:g.evaluate(f"(()=>{{G.cam.updateMatrixWorld();const v=G.holder.position.clone().set({x},{y},{z}).project(G.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}})()")
+    g.evaluate("adv(2)");q=at(-1.5,.5,-1.5);g.mouse.click(*q);ok('present opens',coins()==2760,coins());ok('only once a day',not g.evaluate("G.room.gift.visible"))
+    g.evaluate("G.room.act('sit');adv(6)");m=g.evaluate("[G.room.C.x,G.room.C.z]");q=at(m[0],.8,m[1]);g.mouse.move(*q);g.mouse.down();g.evaluate("adv(.3)");ok('stroking works',g.evaluate("G.room.petting"));
+    for i in range(24):g.mouse.move(q[0]+(i%2)*14,q[1]);g.evaluate("adv(.2)")
+    ok('rolls over in the end',g.evaluate("G.room.C.pose")=='belly' or g.evaluate("G.room.C.roll")!=0,g.evaluate("G.room.C.pose"));g.mouse.up();g.evaluate("adv(6)");ok('gets up again',g.evaluate("G.room.C.roll")==0)
+    g.click('#gs');g.click('[data-g=bed]');ok('can afford a bed',g.is_enabled('#gbuy'),g.inner_text('#gbuy'));g.click('#gbuy');ok('bought',coins()==960 and g.evaluate("JSON.parse(localStorage.muffin3d_v1).goods.join()")=='bed');ok('sleeps in it',g.evaluate("(()=>{for(let i=0;i<30*40;i++){G.idle(1/30);if(G.room.C.pose==='sleep'&&G.room.C.y>.1)return true;}return false;})()"))
+    g.click('[data-g=fire]');ok('too expensive is refused',not g.is_enabled('#gbuy'),g.inner_text('#gbuy'));g.click('#gx');ok('not kept',not g.evaluate("G.room.spots().some(s=>s[0]==='fire')"))
+    ok('classic save untouched otherwise',g.evaluate("JSON.parse(localStorage.muffinSave_v4).keep")==1)
+    # care: feed by dragging and by tapping, comb, laser, lights
+    P=lambda:g.evaluate("({...G.pet.p})")
+    g.evaluate("Object.assign(G.pet.p,{food:30,clean:40,nap:50,fun:40,xp:0,lv:1});G.care();G.R.render=RR;1");g.click('[data-n=food]');g.evaluate("G.R.render=()=>{};adv(6)");ok('every food has its own picture',g.evaluate("new Set([...document.querySelectorAll('#fshelf img')].map(i=>i.src)).size===document.querySelectorAll('#fshelf button').length"))
+    c0=mama();q=g.locator('[data-f=dry]').bounding_box();x,y=q['x']+50,q['y']+40;g.mouse.move(x,y);g.mouse.down();g.mouse.move(x,y-50);g.mouse.move(195,500);g.evaluate("adv(.4)");g.mouse.move(45,240);g.evaluate("adv(.3)");g.mouse.up();ok('dropped far away costs nothing',mama()==c0 and P()['food']<31)
+    g.mouse.move(x,y);g.mouse.down();g.mouse.move(x,y-50);m=at(g.evaluate("G.room.C.x"),1.35,-2.9);g.mouse.move(*m);g.evaluate("adv(.6)");g.mouse.move(m[0],m[1]+20);g.evaluate("adv(.4)");g.mouse.up();ok('fed by hand',mama()==c0-2 and P()['food']>45,(mama()-c0,P()['food']));ok('one at a time',g.evaluate("G.room.eating"));g.click('[data-f=milk]');ok('no second bite meanwhile',mama()==c0-2);g.evaluate("adv(5)")
+    g.click('[data-f=milk]');g.evaluate("adv(5)");ok('fed by a tap',mama()==c0-5,mama()-c0);g.locator('[data-f=cake]').scroll_into_view_if_needed();g.click('[data-f=cake]');ok('not before its level',mama()==c0-5,g.inner_text('#ft'));g.locator('[data-f=cuke]').scroll_into_view_if_needed();g.click('[data-f=cuke]');top=g.evaluate("(()=>{let m=0;for(let i=0;i<240;i++){G.idle(1/30);m=Math.max(m,G.room.C.y);}return m})()");ok('cucumber!',top>1 and g.evaluate("G.room.C.y")==0,top)
+    g.click('#fq');g.evaluate("adv(1)");g.click('[data-n=clean]');g.evaluate("adv(5)");m=at(0,.8,-3.6);v=P()['clean'];g.mouse.move(*m);g.mouse.down()
+    for i in range(60):g.mouse.move(m[0]-40+(i%2)*80,m[1]-30+(i%5)*15);g.evaluate("adv(.05)")
+    g.mouse.up();ok('combing cleans',P()['clean']>v+30,(v,P()['clean']));g.click('#cq');v=P()['fun'];g.click('[data-n=fun]');g.evaluate("adv(1)");g.mouse.move(120,430);g.mouse.down()
+    for i in range(14):g.mouse.move(120+(i%3)*70,400+(i%2)*60);g.evaluate("adv(1)")
+    g.mouse.up();ok('chases the light and catches it',P()['fun']>v+10,(v,P()['fun']));bad=g.evaluate("Math.abs(G.room.C.x)>3.6||G.room.C.z>1");ok('stays in the room',not bad);g.click('#lq')
+    g.click('[data-n=nap]');ok('lights out',P()['asleep']);g.evaluate("adv(15)");ok('sleeps',g.evaluate("G.room.C.pose")=='sleep');g.evaluate("G.pet.p.t-=36e5*3;adv(1)");ok('wakes up rested',not P()['asleep'] and P()['nap']>80,P()['nap']);g.click('[data-n=nap]');g.evaluate("adv(4)");g.click('[data-n=nap]');ok('light back on',not P()['asleep'])
+    g.reload();g.wait_for_timeout(1200);g.evaluate("window.RR=G.R.render;G.R.render=()=>{};window.adv=(s,f)=>{for(let i=0;i<s*30;i++){f&&f();G.idle(1/30);}}");ok('remembered',P()['food']>35 and P()['ate'][-1]=='milk',P()['ate'])
+    g.evaluate("G.room.stock(()=>true)")
+    bad=g.evaluate("""()=>{const out=[],C=G.room.C;for(const k in G.room.DO){G.room.act(k);let max=0,px=C.x,pz=C.z,fast=0;for(let i=0;i<30*40;i++){G.idle(1/30);const v=Math.hypot(C.x-px,C.z-pz)*30;px=C.x;pz=C.z;fast=Math.max(fast,v);if(!(Math.abs(C.x)<3.6&&C.z>-8&&C.z<1.2&&C.y>=0&&C.y<4&&isFinite(C.h)))return[k,C.x,C.y,C.z];}if(fast>9)out.push([k,'jumps',fast]);if(C.y>.05&&k!=='tower'&&k!=='nap'&&k!=='box'&&k!=='robot')0;}return out;}""")
+    ok('every activity stays in the room and moves smoothly',not bad,bad)
+    g.evaluate("(()=>{for(let i=0;i<30*600;i++)G.idle(1/30);})()");ok('ten minutes alone',g.evaluate("isFinite(G.room.C.x)"))
+    g.evaluate("window.fin=0;G.room.play(()=>{fin++})");n=g.evaluate("(()=>{let i=0;while(!fin&&i++<600)G.idle(1/30);return i/30})()");ok('opening scene ends',2<n<6,round(n,2))
+    g.click('#cl');g.click('[data-w=flower]');g.evaluate("adv(9)");ok('poses for the wardrobe',g.evaluate("G.room.C.pose")=='sit' and g.evaluate("G.room.C.y")==0);g.click('#cx');g.click('#tk');ok('missions shown',g.is_visible('#mm'));g.click('#tx')
+    c0=coins();g.click('#dy');ok('corridor of the day',g.is_visible('#day'),g.inner_text('#yn')+' / '+g.inner_text('#ym'))
+    for k in range(4):
+        g.click('#ygo' if k==0 else '#again');ok('same course for everybody',g.evaluate("G.P.seed===G.daySeed(G.today())")) if k<1 else 0
+        g.evaluate("(()=>{G.P.score=[3000,500,9000,99999][%d];let i=0;while(G.mode==='run'&&i++<9000)G.step();})()"%k);print('    ',g.inner_text('#why'),'|',g.inner_text('#os'),'|',g.inner_text('#again'))
+        if k==0:ok('no paid second life here',not g.is_visible('#rev'))
+    ok('only three count',9000<=g.evaluate("JSON.parse(localStorage.muffin3d_v1).day.best")<12000 and g.evaluate("JSON.parse(localStorage.muffin3d_v1).day.m")==2,g.evaluate("JSON.stringify(JSON.parse(localStorage.muffin3d_v1).day)"));ok('medals paid once',200<=coins()-c0<620,coins()-c0);g.click('#home')
+    g.evaluate('window.QQ=G.R.render;G.R.render=RR;adv(.1)');g.click('#ph');g.wait_for_timeout(1500);ok('photo',g.is_visible('#foto') and g.evaluate("document.getElementById('fi').naturalWidth")==1200);g.screenshot(path='/tmp/foto.png');g.click('#fx');g.evaluate('G.R.render=()=>{};1')
+    g.evaluate("G.start(5);for(let i=0;i<300;i++){G.step();G.draw(1/60)}");ok('run starts from here',g.evaluate("G.P.d")>10 and not g.evaluate("G.room.g.visible"));g.evaluate("G.home();adv(1)");ok('and back',g.evaluate("G.room.g.visible"))
+    # music on its own, and the sound as a whole
+    m=lambda:g.evaluate("[localStorage.muffin3d_music,localStorage.muffin3d_mute]");g.click('#mub');ok('music off',m()[0]=='0' and 'off' in g.get_attribute('#mub','class'),m());g.click('#mub');ok('music on again',m()[0]=='1',m())
+    # she walks round the furniture, not through it
+    r=g.evaluate("""()=>{const N=G.room.nav,C=G.room.C;let n=0,bad=0;G.room.stock(k=>k!=='robot');for(let i=0;i<90;i++){G.room.call(-3.9+7.8*Math.random(),-8.5+7.5*Math.random());for(let k=0;k<150;k++){G.idle(1/30);if(C.y<.05&&C.roll===0){n++;if(N.hit(C.x,C.z,C.h,-.12)>.05)bad++;}}}return 100*bad/n;}""");ok('keeps out of the furniture',r<2.5,round(r,2))
+    # three days without a meal
+    g.evaluate("Object.assign(G.pet.p,{fed:Date.now()-50*36e5});G.care();adv(1)");ok('packed',g.evaluate("G.room.g.children.some(o=>o.visible&&o.position.x===-.35)") and 'valiz' in g.inner_text('#best'),g.inner_text('#best'))
+    g.evaluate("Object.assign(G.pet.p,{fed:Date.now()-73*36e5});adv(1)");ok('moved out',g.is_visible('#gone') and not g.is_visible('#menu') and coins()==0 and g.evaluate("JSON.parse(localStorage.muffin3d_v1).goods.length")==0 and not g.evaluate("G.holder.visible"))
+    ok('kept aside',g.evaluate("JSON.parse(localStorage.muffin3d_lost).rec.goods.length")>0);g.reload();g.wait_for_timeout(1200);ok('still gone after a reload',g.is_visible('#gone'));g.click('#gb');ok('comes back',g.is_visible('#menu') and g.evaluate("G.holder.visible") and g.evaluate("G.pet.p.lv")==1)
+    b.close();ok('no page errors',not errs,errs)
+sys.exit(1 if fail else 0)

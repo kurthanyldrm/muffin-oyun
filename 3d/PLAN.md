@@ -1,0 +1,236 @@
+# Muffin kaçıyor: oyun planı
+
+Durum: Faz 0-3 ve Faz 5 yayında. Sırada Faz 4 (günün koridoru).
+
+## 1. Bugünkü oyunda eksik olan
+
+Dört tip sanal oyuncuyla 40'ar koşu, üst sınır 4 dakika. Sanal oyuncular insandan iyi görür; rakamlar karşılaştırma içindir, tahmin değil.
+
+| Oyuncu | Süre | Metre | Yeni skorla |
+|---|---|---|---|
+| Acemi (hareketlerin %16'sını kaçırır) | 170 sn | 2.961 | 10.137 |
+| Dikkatli | 240 sn | 4.459 | 15.522 |
+| Yastık peşinde | 240 sn | 4.617 | 23.803 |
+| Gözü kara (son anda kaçar) | 240 sn | 4.618 | 30.760 |
+
+- **Metre ustalığı ölçmüyor.** Dikkatli ile gözü kara arasında metre farkı %4, yeni skorla fark 2 kat. Bugün meydan okuma linki yapsak insanlar aslında sabır yarıştırır.
+- **Karar yok.** Yastık çizgisi her zaman güvenli yolu gösteriyor. Oyuncu seçmiyor, takip ediyor.
+- **Hata ucuz.** Hareketlerinin %16'sını kaçıran bile 3 dakikaya yakın koşuyor. Devam etmek 40 yastık, bir koşuda yüzlerce yastık çıkıyor.
+- **Parkur kimseye aynı gelmiyor.** Aynı tohum ve aynı kare hızında 8 koşunun 8'i birebir aynı çıktı. Kare hızı değişince 8'de 0. Yarış için önce bu çözülmeli.
+- **Bellek sızıntısı yok.** 230 koşu boyunca 4-5 MB'ta kaldı.
+
+## 2. Oyunun omurgası
+
+> Güvenli koşabilirsin, ama risk alan kazanır. Ve bunu arkadaşına kanıtlayabilirsin.
+
+Üç döngü birbirini besler:
+- **Saniyeler:** engeli son anda geç, çarpan büyüsün, kaybetme korkusu artsın.
+- **Dakikalar:** görev bitir, rütbe atla, kostüm aç.
+- **Günler:** arkadaşının linkini geç, günün koridorunu koş, rövanş gönder.
+
+Her özellik bu üçünden birine hizmet etmiyorsa yapılmaz.
+
+## 3. Sistemler
+
+### 3.1 Cesaret çarpanı (x1-x5)
+
+Skor = metre x çarpan + yastık x 5 x çarpan.
+
+| Olay | Zincire etkisi |
+|---|---|
+| Kıl payı: engele 0,45 sn'den az kala şerit değiştirme, 0,28 sn'den az kala zıplama veya eğilme | +2 |
+| Bir yastık dizisini eksiksiz toplama | +1, en fazla x3'e kadar taşır |
+| Kadının saldırısından kaçma | +2 |
+| 5 sn hiçbiri olmazsa | bir kademe düşer |
+| Çarpma, duvara toslama, çukura kayma | sıfırlanır |
+
+Kademeler: 3 = x2, 8 = x3, 15 = x4, 24 = x5.
+
+Neden bu kural: ilk denemede yastık dizisi zinciri sınırsız büyütüyordu ve sadece yastık toplayan, gözü karanın %93'ü kadar puan alıyordu. Sınır koyunca %77'ye indi. x4 ve x5 artık cesaret istiyor.
+
+**His:** her kademede müzik bir katman kazanır, Muffin'in tüyleri kabarır, ekranın kenarı ısınır. x5'te gözleri parlar. Çarpınca hepsi bir anda susar. Kaybın hissedilmesi kazanç kadar önemli.
+
+**Kovalama kuralı (Temple Run ve Subway Surfers'taki gibi):**
+- Sendeleme: alçak engele takılmak, büyük engelin yanını sıyırmak, köşede duvara toslamak, kenar şeritteyken dışa kaydırıp yan duvara çarpmak, zıplayıp çukurun kenarına yetişememek, terlik, oklava veya süpürge yemek. Kadın 4 saniye arkada belirir, sonra kaybolur. O 4 saniyede ikinci sendeleme koşuyu bitirir.
+- Anında son: kaktüse veya salatalığa kafadan girmek, zıplamadan çukura koşmak.
+- Kadın yolu kapatmaz: ekranın alt kenarında koşar. Yazılar yolun üstüne değil, skorun altına çıkar.
+
+**Köşe:** Kaydırınca Muffin köşenin girişinde hemen döner ve köşeyi yuvarlayarak alır, yeni koridora orta şeritte girer. Erken kaydırma hatırlanır, aynı yöne ikinci kaydırma yok sayılır. Yan koridordan ışık sızar, yerde ve duvarda ok olur. Köşeden sonra en az 1,15 saniye engel çıkmaz.
+
+**Tempo:** ilk 30 saniyede bile dakikada en az 60 hareket, boş geçen süre (1,5 saniyeden uzun) en fazla %12. İlk sürümde bu 37 hareket ve %31 idi; oyunun oyun gibi gelmemesinin sebebi buydu.
+
+**Kanepe ve masalar:** Subway Surfers'taki trenlerin karşılığı. Rampadan çıkılır, üstünde koşulur, birinden diğerine geçilir. Rampasız ucuna kafadan girmek koşuyu bitirir, yanına çarpmak sendeletir.
+
+### 3.2 İki yollu parkur
+
+- 300 metreden sonra yastık dizilerinin yarıya yakını riskli yoldan geçer: iki kaktüsün arası, dar çıkıntı, çamaşırın hemen dibi.
+- Altın yastık yalnızca riskli yolda.
+- Her parçada güvenli bir yol hep kalır. Risk seçilir, dayatılmaz.
+
+### 3.3 Kadın
+
+Tek numarası terlik olan biri değil, huyu olan bir rakip. Her saldırı ayrı bir hareket ister:
+
+| Silah | İlk metre | Nasıl gelir | Çözümü |
+|---|---|---|---|
+| Terlik | 80 | Havadan şeridine düşer | Şerit değiştir |
+| Oklava | 600 | Arkadan bütün yolu kaplayarak yuvarlanır | Zıpla |
+| Süpürge | 1.200 | Sapı bütün koridoru süpürür | Eğil |
+
+- **Öfke:** metreyle artar. Saldırıların yeri parkura yazılı, yani aynı parkuru koşan iki kişi aynı saldırıları görür. 2.000 metreden sonra ikisi art arda gelebilir.
+- **Nefes payı:** üç saldırıdan üst üste kaçarsan durur, dizlerine tutunup soluklanır. 8 saniye saldırı gelmez. Oklava savuşturulunca yoldaki engelleri de temizler. Kovalamacanın iniş çıkışı buradan doğar.
+- **Uyarı:** her saldırıdan en az 0,9 sn önce ses, laf ve yerde gölge. Uyarısız ölüm olmaz.
+- **Lafları:** "Gel buraya!", "Parkeyi yeni sildim!", "O vazo annemindi!", "Terliğim nerede?!". Aynı laf bir koşuda iki kez gelmez.
+
+### 3.4 Görevler ve rütbe
+
+- Aynı anda 3 görev, üçü bitince rütbe atlanır. 15 rütbe, 45 görev: Miskin, Meraklı, Haylaz, Perde Tırmanıcısı, ... Evin Sahibi.
+- Her üçlüde bir kolay (toplam), bir orta (tek koşuda), bir ustalık görevi olur. Örnek: toplam 200 yastık; tek koşuda çamaşırın altından 5 kez geç; x4'te 10 saniye kal.
+- **Ödül kostüm, güç değil.** Rütbe skoru artırsaydı meydan okuma adil olmazdı.
+- Eski oyundaki kostümler 3D'ye taşınır, orada açılmış olanlar burada da açık gelir.
+- Bir görevde 6 koşu takılan, onu 150 yastığa geçebilir.
+- **Devam etme:** koşu başına 1 kez, 500 yastık. Yarışta ve günün koridorunda kapalı.
+
+### 3.5 Meydan okuma
+
+Akış: koşu biter, "Arkadaşına at", WhatsApp'ta hazır mesaj: *"Muffin'le 23.800 yaptım, geç bakalım"* + link. Açan kişi isim ve skoru görür, tek dokunuşla aynı parkuru yarı saydam rakibin yanında koşar. Bitince "Rövanş gönder" kendi koşusunu taşıyan yeni bir link üretir. Yayılmayı sağlayan bu döngü.
+
+- **Linkte ne var:** tohum, isim (en çok 12 harf), hareket kayıtları. Sunucu gerekmiyor.
+- **Hayalet:** aynı kurallar hareketlerle yeniden oynatılır, konum düzeltmesine gerek yok. Skor linkte yazmaz, oynatılarak bulunur; yani uydurulamaz.
+- **Yol ayrımı:** iki kişi farklı yöne saparsa hayalet kaybolur. Yarış parkurunda her köşe tek yönlü olur.
+- **Terlik kime göre düşer:** saldırının yeri parkura bağlı, şeridi o anki oyuncuya bağlı. İki taraf da aynı sayıda saldırı görür.
+- **Oyun güncellenirse:** link parkur sürümünü taşır. Sürüm eskiyse yarış başlamaz, yeni link istenir. Bu yüzden link yayıldıktan sonra kurallar az ve toplu değişmeli.
+- **Bilinen sınırlar:** sanal oyuncu yazıp mükemmel koşu üretmek mümkün, arkadaş arasında sorun değil. WhatsApp önizleme kartı herkese aynı görünür, kişiye özel kısım mesajda yazar.
+
+### 3.6 Günün koridoru
+
+- Tohum İstanbul tarihinden gelir, gece 00.00'da değişir.
+- Günde 3 resmi deneme, en iyisi sayılır. Sonrası serbest çalışma.
+- Her günün bir kuralı var: Terlik yağmuru, Karanlık gün, Çift altın, Hızlı başlangıç, Kaygan parke, Yastık fırtınası, Pazar keyfi.
+- **Seri:** üst üste günler sayılır. Haftada bir gün kaçırmak seriyi bozmaz, bozulan seri insanı oyundan soğutur.
+- **Paylaşım yazısı:** *Muffin 27 Aralık: 18.400, en yüksek x4, 6 terlikten kaçtım.* Sunucu gerekmez.
+
+### 3.7 Sürpriz odalar
+
+500 metreden sonra yaklaşık 450 metrede bir, 60-90 metre sürer. Kapısı önceden görünür. Kural: her oda tek bir şeyi değiştirir.
+
+| Oda | Değişen şey | Ödülü |
+|---|---|---|
+| Mutfak | Tezgah ve masa üstü koşusu çok sık | Tezgahların üstündeki altınlar |
+| Banyo | Şerit değiştirmek yarım saniye kayarak olur | Köpükte uzun yastık dizisi |
+| Karanlık | Işık gider, Muffin'in gözleri ve şimşek aydınlatır | Son anda kaçış +3 |
+| Çocuk odası | Engeller yürür: kurmalı oyuncaklar | Oyuncak trene binme |
+
+## 4. Yapım sırası
+
+Liste sırasını değiştirdim. Meydan okuma en başta görünüyordu, ama önce yarıştırmaya değer bir skor lazım.
+
+### Faz 0: Temel (oyuncu fark etmez)
+- [x] Oyun hesabı ekrandan bağımsız, saniyede sabit 60 adım; tohumlu parkur
+- [x] Olay sistemi: kıl payı, dizi, kaçış, çarpma tek yerden bildirilir
+- [x] Gizli istatistik ekranı: son 20 koşu, süre, ölüm sebebi
+
+Kabul: aynı tohum ve hareketler 30, 60 ve 120 karede 100 koşunun 100'ünde aynı sonucu verir. Bugünkü hız korunur.
+
+### Faz 1: Heyecan
+- [x] Çarpan, skor ve hisleri
+- [x] İki yollu parkur parçaları
+- [x] Kadının üç silahı, öfkesi, nefes payı, lafları
+
+Kabul: gözü kara oyuncu dikkatlinin en az 1,8 katı skor alır, yalnız yastık toplayan gözü karanın %80'ini geçemez. Hatasız sanal oyuncu 100 koşuda hiç kaçınılmaz ölüm görmez. Her saldırı en az 0,9 sn önceden belli olur.
+
+### Faz 2: Bağlılık
+- [x] 45 görev, 15 rütbe, koşu sonu ekranı
+- [x] 3D kostümler ve dolap, eski oyundan taşıma
+- [x] Yeni devam etme kuralı (Faz 1 ile geldi)
+
+Kabul: her görev sanal oyuncuyla tamamlanabilir. İlk üçlü ortalama 3 koşuda biter. Eski kayıt hiç kaybolmaz.
+
+### Faz 3: Yayılma
+- [x] Koşu kaydı, link, hayalet, rövanş
+- [x] WhatsApp paylaşımı ve karşılama ekranı
+
+Kabul: 100 linkin 100'ü açılınca aynı parkuru ve skoru verir. Hayalet asıl koşudan en fazla 0,5 metre sapar. Link 900 karakteri geçmez. Bozuk link oyunu çökertmez, normal koşu açar. iPhone Safari, Android Chrome ve WhatsApp içinden açma gerçek telefonda denenir.
+
+### Faz 4: Alışkanlık
+- [x] Günün koridoru, yedi gün kuralı, seri, paylaşım yazısı
+
+Kabul: iki cihaz aynı gün aynı parkuru görür. Gece yarısı ve seri affı saat oynatılarak denenir. Yedi kuralın hepsi adillik testinden geçer.
+
+### Faz 5: Sürpriz
+- [x] Dört oda, ayrıca çift puan ve süper pati güçleri
+
+Kabul: oda tek başına 200 koşuluk adillik testinden geçer, kare süresi koridordan en fazla %15 fazla olur.
+
+### Faz 6: Sıralama
+- [ ] Haftalık tablo ve günün koridoru tablosu (Supabase açılınca)
+
+Kabul: skor hareket kaydıyla birlikte gönderilir, böylece uydurma skor tekrar oynatılarak ayıklanabilir.
+
+## 5. Riskler
+
+| Risk | Ne yapılacak |
+|---|---|
+| Gerçek telefonda kasma | Faz 1'den önce iPhone'da deneme. Akıcı değilse yeni efekt eklenmez |
+| Sanal oyuncu insan değildir | Faz 1 sonunda 5 gerçek kişi 5'er koşu oynar, istatistik ekranına göre ayar yapılır |
+| Çok özellik ekranı kalabalıklaştırır | Koşarken ekranda sadece skor, çarpan ve zoomies barı kalır |
+| Kaç kişinin oynadığı bilinmiyor | Bugün hiç ölçüm yok. Faz 6'da isimsiz sayaç, öncesinde istatistik ekranı |
+
+## 6. Yapılmayacaklar
+
+Reklam, parayla güç satma, enerji veya bekleme süresi, bildirim baskısı, uygulama mağazası.
+
+## 7. Dosyalar ve testler
+
+- `src/sim.js`: oyunun bütün kuralları. Ekran, ses ve saat bilmez. Tohum + hareket listesi = aynı koşu.
+- `src/meta.js`: görevler, rütbeler, dolap.
+- `src/main.js`: olanları gösterir. `src/world.js`, `src/light.js`, `src/cat.js`: görüntü. `src/sound.js`: ses.
+- `node tests/rules.mjs 100`: kabul testleri (tekrar oynatma, kaçınılmaz ölüm, skor dengesi).
+- `node tests/chaos.mjs 400`: rastgele kaydıran, köşe kaçıran beceriksiz oyuncu; Muffin hiçbir an imkansız bir yerde olmamalı.
+- `python3 tests/chaos_view.py`: aynısı gerçek ekranda; her karede Muffin görünür ve önü açık olmalı.
+- `python3 tests/visual.py`: gerçek sayfada oynar, her saldırının resmini çeker.
+- Kuralları veya parkuru değiştiren her işte `sim.js` içindeki `COURSE` bir artar.
+
+## 8. Gece çalışması (28 Aralık)
+
+Sahibi uyurken tek başına yapılacaklar. Her biri test edilip ayrı yayınlanır. Geri dönüş noktası: `c91f048` kaydı.
+Not (01:05): "sadece bölüm ekleyerek olmaz, daha farklı şeyler". Bu yüzden çatıdan sonra yeni bölüm yok.
+
+- [x] Çatı: koridordan dışarı, karlı gece çatısı
+- [x] Muffin'in evi: menünün yerine yaşayan bir oda; sevme, mırlama, yastıkla eşya, Muffin eşyayı kullanır
+- [x] Film gibi başlangıç: Muffin vazoyu devirir, kadın uyanır
+- [x] Kapışma: kadın öne geçer, Muffin onu yener
+- [x] Robot süpürgeye binme
+- [x] Müzik ve sesler
+- [x] Günün koridoru, seri
+- [x] Telefona kurulma, internetsiz açılma
+- [x] Fotoğraf çekme, küçük ekranlar
+- [x] Son kontrol: bütün testler, hız, eski kayıtlar
+
+## 9. Bakım (28 Aralık)
+
+- Kapışma kaldırıldı (sahibi istemedi: "kadını yenme olmasın"). Bir daha önerme.
+- Muffin'in 4 ihtiyacı var (`pet.js`): açlık, uyku, tüy, eğlence. Gerçek zamanla iner, dibe vurunca durur; ölmek, kaçmak, ceza yok, koşu hep serbest.
+- Mutlu Muffin koşudan %10 ya da %25 fazla yastık getirir. Yarışta bu ek yok.
+- Mama (`food.js`): 11 çeşit, elle sürükleyerek ya da dokunarak; üst üste üçüncü aynı mama yarım sayar; bazıları seviyeyle açılır.
+- Yakalanınca kadın Muffin'i kaldırır, azarlar, sarılır; ekrana dokununca geçilir.
+- Kilo (`fat`, `kg`, `heavy`): tokken yemek şişmanlatır, koşu ve lazer zayıflatır. `heavy` 0-15 kurallara girer: en fazla %24 yavaş, zıplama hızı %21 az. En şişman hali de çözücüyle denenir (`rules.mjs`), meydan okuma linkinde taşınır.
+- Uzun sevilince (10 sn) ya da aç iken dokununca tıslar, küser.
+- `tests/monkey.py`: rastgele basan oyuncu. `tests/live.py`: sesli gerçek döngü. `tests/offline.py`: internetsiz.
+
+## 10. 28 December: the family, the way home, weak phones
+- `people.js`: mother, father, daughter on one skeleton (`WHO`), one at a time in the armchair and in the chase; the next one is built while the score is shown. Running follows measured joint curves; hands reach by two-bone IK (`grab`).
+- `nav.js`: footprints come from the furniture's own triangles; Muffin is three discs and a heading; A* over place and heading, backing out allowed; spread over frames. New furniture needs nothing but its model.
+- Care has a price (`pet.js`: SULK 24 h, PACK 48 h, LEAVE 72 h without a real meal). Everything earned goes, records stay, the old state is kept in `muffin3d_lost`.
+- Lives cost 250, 500, 1000 pillows, three at most in one run. A run brings in 300-450 pillows a minute; a wardrobe piece or furniture takes from a few runs up to about fifty (26,000).
+- Food has its own money (`rec.mama`, `rec.crumb`): a hundred pillows picked up in a run are worth one, the pillows stay. Saved pillows do not buy food, so she is fed by running (dry food 2, cake 50; a cat kept full all day needs about 18-20).
+- Feeding a full cat is allowed: `joy` rises (up to +40 % pillows, gone after ten hours) and so does her weight.
+- Weight never slows the run down, it slows the way out (`Sim.weigh`): lane change, jump, getting down, how long the family stays close, and it gets worse with distance. A late-reacting player lasts 400 s with a trim cat and about 60 s with the fattest; the solver still gets the fattest through untouched.
+- The slide is its own pose (`splat`): flat on the belly, all four stretched out, dust, the camera goes down.
+- One metre on the screen is ten units of the rules (`km()` in main.js, `show()` in meta.js). Rules, seeds, links and scores stay in units.
+- Corners: Muffin follows one curve (`bend`) from the swipe to the new corridor, the camera swings with him, a swipe anywhere before the corner counts. `COURSE` 18.
+- `real.js`: the close-up Muffin (room, vase, hug) on the same skeleton; the runner keeps the cartoon coat.
+- Each person has a body of their own: `W0/WL/WA` and `M0/ML/MA` in people.js are rows of height and width; `sway` moves hips against shoulders in the run.
+- Frame rate: sharpness starts at its ceiling and is never raised above it; one frame in seven arriving late is enough to step down.
+- Light mode (`OPT.lite`, `?lite` to force it): weak graphics chips by name, little memory, or remembered from last time. `quality.js` can also settle on an even 30.
+- Sounds: a phone's speaker plays nothing below about 300 Hz. Check new sounds for what is left above that.

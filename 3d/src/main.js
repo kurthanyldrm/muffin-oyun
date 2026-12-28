@@ -1,0 +1,471 @@
+import * as T from 'three';
+import {makeCat,makeGhost} from './cat.js';
+import {pack,unpack,replay,Ghost,cleanName} from './race.js';
+import {Sim,COURSE,daySeed,isDay,ruleOf,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt} from './sim.js';
+import {THEMES,themeOf,WALL,EDGE,GAP,FIRST,mats,makeMats,makeProps,makeHats,makeSky,segMats,freeMats,warm,ready,light,shell,hue} from './world.js';
+import {actor,G as U,lit,OPT} from './light.js';
+import {Missions,RANKS,WEAR} from './meta.js';
+import {S,musicOn,toggleMusic,music,purr,downbeat,wake,rest,soundOn,toggleSound} from './sound.js';
+import {makeHome,GOODS} from './home.js';
+import {Quality} from './quality.js';
+import {makeFamily} from './people.js';
+import {Pet,FOODS,WANT,ICON,NEEDS,xpFor} from './pet.js';
+import {makeFood,foodPics} from './food.js';
+
+const seen={};
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-Math.exp(-k*dt);
+let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});}catch(e){$('load').remove();$('err').style.display='grid';throw e;}
+// A weak graphics chip, by its name or because it turned out so last time: fewer pixels to begin with, shorter shaders, thinner fur.
+let CHIP='';
+const WEAK=(()=>{if(/[?&]lite/.test(location.search))return true;let n='';try{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));}catch{}CHIP=n;let was=false;try{was=!!JSON.parse(localStorage.getItem('muffin3d_v1'))?.sharp?.lite;}catch{}
+  return was||/Mali-(4|T\d|G31|G51|G52|G57 MC[12]\b|G57$)|PowerVR|Adreno \(TM\) ([3-5]\d\d|6[01]\d)\b/i.test(n)||/Android/i.test(navigator.userAgent)&&((navigator.deviceMemory||8)<4||(navigator.hardwareConcurrency||8)<=4);})();OPT.lite=WEAK;
+if(!window.TESTING&&location.hash!=='#test')R.debug.checkShaderErrors=false; // asking for errors makes the phone wait for the compiler
+const PHONE=matchMedia('(pointer:coarse)').matches;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.setClearColor('#05060f');
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.2,400);
+makeMats();const props=makeProps(),sky=makeSky(scene);
+const dress=(o,set)=>{o.traverse(m=>{const k=m.userData.k;if(k&&set[k])m.material=set[k];});return o;};
+const cat=makeCat(14);cat.group.scale.setScalar(1.25);const holder=new T.Group();holder.add(cat.group);scene.add(holder);
+const lady=makeFamily(),her=lady.root;her.scale.setScalar(1);scene.add(her);props.slipper=new T.Group().add(lady.throwable);lady.throwable.scale.setScalar(3.1);scene.add(lady.pin,lady.broom);lady.pin.visible=lady.broom.visible=false;
+const bubble=new T.Mesh(new T.SphereGeometry(1.2,28,20),mats.bubble);scene.add(bubble);
+const BLOB=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),blob=(w,d)=>{const b=new T.Mesh(BLOB,mats.blob);b.scale.set(w,1,d);b.position.y=.02;b.renderOrder=1;return b;};
+const board=dress(props.robot.clone(),mats);board.visible=false;scene.add(board);
+
+const catShade=blob(1.6,2.6),herShade=blob(1.7,1.7);scene.add(catShade,herShade);
+let dpr=1,lite=false;
+const BUDGET=WEAK?[4.6e5,5e5]:PHONE?[8.6e5,8.6e5]:[2e6,2.6e6]; // pixels per frame to begin with, and at most, whatever the size of the screen
+let sharp=null;
+function size(){const w=innerWidth,h=innerHeight,most=i=>Math.min(devicePixelRatio||1,Math.sqrt(BUDGET[i]/(w*h)));if(!sharp){const k=rec.sharp;sharp=new Quality({lite:WEAK,half:!!k?.half&&Date.now()-k.t<864e5,start:Math.min(most(0),k?.px||9),max:most(1),ceil:k&&Date.now()-k.t<2592e5?k.top:99});}
+  dpr=Math.min(sharp.px,most(1));lite=sharp.lite;R.setPixelRatio(dpr);U.uRes.value.set(w*dpr,h*dpr);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',size);
+// phones may throw the picture away while the page is in the background; if it does not come back, start afresh
+$('c').addEventListener('webglcontextlost',()=>{const again=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',again);setTimeout(()=>{if(R.getContext().isContextLost())location.reload();},2500);};document.addEventListener('visibilitychange',again);again();});
+
+// ---- save. The purse still has the name it had in the first, flat game, so nobody lost a pillow.
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))||{};}catch{return{};}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+const rec=Object.assign({best:0,score:0,runs:0,seen:{}},get('muffin3d_v1'));
+const purse=()=>{const v=get('muffinSave_v4');return typeof v.coins==='number'?v.coins:v.total||0;};
+const earn=n=>{const v=get('muffinSave_v4');v.coins=Math.max(0,(typeof v.coins==='number'?v.coins:v.total||0)+n);put('muffinSave_v4',v);};
+
+// ---- road
+const fwd=h=>new T.Vector3(-Math.sin(h*Math.PI/2),0,-Math.cos(h*Math.PI/2)),right=h=>new T.Vector3(Math.cos(h*Math.PI/2),0,-Math.sin(h*Math.PI/2));
+const M=new T.Matrix4(),Q=new T.Quaternion(),V=new T.Vector3(),C=new T.Color(),ONE=new T.Vector3(1,1,1);
+class View{ // the visible side of one stretch of corridor; the data comes from sim.js
+  constructor(data,o){this.data=data;const {h,start,len}=data;this.o=o;this.h=h;this.f=fwd(h);this.r=right(h);this.len=len;this.dirs=data.dirs;this.start=start;
+    this.g=new T.Group();this.g.position.copy(o);this.g.rotation.y=h*Math.PI/2;this.g.updateMatrixWorld(true);scene.add(this.g);this.s0=start>0?0:-38;this.ti=themeOf(data);this.room=data.room;this.m=segMats(this.ti);this.m.f.uSeg.value.copy(this.g.matrixWorld).invert();this.m.f.uLen.value=len;this.m.f.uS0.value=start>0?0:this.s0;
+    this.items=new Map();this.inst=[];this.shell=[];this.cap=[];
+    // built bit by bit, one step a frame, so that no frame has to do it all; all() does the rest at once if it is needed now
+    this.todo=[()=>this.tiles(),()=>{for(const it of data.items)this.add(it);},...data.blocks.map(b=>()=>this.furnish(b)),()=>this.heap(),()=>this.dressing(),()=>this.scenery(-1),()=>this.scenery(1),()=>this.batch()];}
+  more(){this.todo.shift()?.();return this.todo.length;}
+  all(){while(this.todo.length)this.more();return this;}
+  world(s,x,y=0,out=new T.Vector3()){return out.copy(this.o).addScaledVector(this.f,s).addScaledVector(this.r,x).setY(y);}
+  tiles(){this.shell=shell(this,this.m,THEMES[this.ti]);this.g.add(...this.shell);
+    // neon arrows on the wall that ends the corridor
+    for(const d of this.dirs){const s=d==='L'?-1:1;for(let i=0;i<3;i++){const a=new T.Mesh(ARROW,ARROWM);a.position.set(s*(1+i*1.15),2.75,-(this.len+ROAD+EDGE-.22));a.rotation.y=s<0?Math.PI:0;a.userData.i=i;this.g.add(a);(this.arrows??=[]).push(a);}
+      for(let i=0;i<3;i++){const a=new T.Mesh(ARROW,ARROWF);a.position.set(s*(-.6+i*1.5),.03,-(this.len+HALF-.4));a.scale.set(1.25,1.5,.1);a.rotation.set(-Math.PI/2,0,s<0?Math.PI:0);a.renderOrder=2;this.g.add(a);}
+      const l=new T.Mesh(SPILL,SPILLM);l.position.set(s*3.4,.025,-(this.len+HALF));l.scale.set(13,1,ROAD*1.5);l.renderOrder=1;this.g.add(l);}
+  }
+  add(it){const {kind,lane,s}=it,m=dress(props[kind].clone(),this.m.item);m.position.set(lane*LANE,it.power?1.1:0,-s);if(!it.power&&!it.fly)m.add(it.wide?blob(8,1.7):blob(2.3,2.3));if(kind==='cucumber'||kind==='cactus')m.rotation.y=rnd(0,6);if(kind==='books')m.rotation.y=rnd(-.12,.12);this.g.add(m);this.items.set(it,m);
+    if(it.fly){const t=new T.Mesh(TARGET,TARGETM);t.position.set(lane*LANE,.03,-s);t.renderOrder=2;this.g.add(t);it.mark=t;}return m;}
+  furnish(b){const n=(b.b-b.a)/2,x=b.lane*LANE,k='sofa'+b.style;for(const c of props[k].children){const m=new T.InstancedMesh(c.geometry,this.m.item[c.userData.k],n);for(let i=0;i<n;i++)m.setMatrixAt(i,M.makeTranslation(x,0,-(b.a+1+i*2)));m.computeBoundingSphere();this.g.add(m);this.inst.push(m);}
+    const f=dress(props[b.ramp?'ramp':k+'end'].clone(),this.m.item);f.position.set(x,0,-b.a+(b.ramp?0:.12));this.g.add(f);const s=blob(3,(b.b-b.a)*1.12+1.2);s.position.set(x,.018,-(b.a+b.b)/2);this.g.add(s);}
+  // a heap of big pillows waits under each hole
+  heap(){const H=this.data.holes,done=new Set();for(const h of H){if(done.has(h))continue;const j=h%3;let a=Math.floor(h/3),b=a;while(H.has((a-1)*3+j))a--;while(H.has((b+1)*3+j))b++;for(let i=a;i<=b;i++)done.add(i*3+j);
+      for(let i=a;i<=b;i+=2)for(const[dx,dy,dz,q]of[[-.35,-3.6,.4,2.5],[.4,-3.55,-.5,2.3],[0,-3.15,0,2.4]]){const m=new T.Mesh(props.pillow,this.m.fabric);m.position.set((j-1)*LANE+dx,dy,-((i+(b>a?1:.5))*LANE)+dz);m.rotation.set(rnd(-.15,.15),rnd(0,6),rnd(-.15,.15));m.scale.setScalar(q);this.g.add(m);}}}
+  // things that move by themselves, relative to where Muffin is
+  live(s,time){for(const[it,m]of this.items){if(it.dead){m.visible=false;if(it.mark)it.mark.visible=false;continue;}const ds=it.s-s;
+    if(it.fly!==undefined){const u=1-Math.max(0,it.fly);if(u<1){m.position.set(lerp(it.x0+(it.lane>0?-1.4:1.4),it.lane*LANE,u),lerp(5.1,.12,u*u),-lerp(it.sf+5,it.s,u));m.rotation.set(u*Math.PI*4,u*5,0);}else{m.position.set(it.lane*LANE,.12,-it.s);m.rotation.set(0,.5,0);}it.mark.visible=u<1;it.mark.scale.setScalar(1.7-u*.7);}
+    if(it.move)m.position.z=-it.s;if(it.power)m.rotation.y=time*2.4;
+    if(it.slide)m.position.y=ds<-.7?(-.7-ds)*1.9:0;                 // passed laundry flies up, out of the camera's way
+    else if(ds<-2)m.scale.setScalar(Math.max(.01,1+(ds+2)/2.6));}}  // the rest shrinks before it fills the camera
+  dressing(){const pts=[],sets=this.sets=new Map(),hang=this.hang=(o,side,s)=>{o.position.set(side*(WALL-.02),0,-s);o.rotation.y=side<0?Math.PI/2:-Math.PI/2;o.updateMatrix();const zone=Math.floor(s/30);for(const c of o.children)if(c.visible){const k=c.geometry.id+'/'+zone;(sets.get(k)||sets.set(k,{c,m:[]}).get(k)).m.push(o.matrix.clone());}};
+    for(let k=Math.ceil((this.s0-FIRST+1)/GAP),s;(s=FIRST+GAP*k)<this.len-2;k++){const side=((k%2)+2)%2?1:-1;const sc=(this.room==='roof'?props.post:props.sconce).clone();if(this.room==='dark')sc.children.forEach(c=>{if(c.userData.k==='glow')c.visible=false;});hang(sc,side,s);pts.push(side*(WALL-.62),3.6,-s);}
+    const p=dress(props.pendant.clone(),this.m);p.position.z=-(this.len+HALF);this.g.add(p);this.lampOut=p;if(this.room==='roof')p.visible=false;if(this.room==='dark')p.children.forEach(c=>{if(c.userData.k==='glow')c.visible=false;});pts.push(0,5.15,-(this.len+HALF));
+    const h=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),mats.halo);h.renderOrder=3;h.visible=this.room!=='dark';this.g.add(h);this.halo=h;}
+  scenery(side){const hang=this.hang;
+    // between two lamps of one wall there is room for a few things
+    const kinds={kitchen:['fridge','stove','pans','window','stove','clock','plant','pans'],bath:['sink','towel','window','plant','sink','towel'],dark:['window','door','window','clock','photo','shelf','window'],roof:['tree','antenna','snowpile','gifts','tree','snowpile'],kids:['toys','window','art','photo','toys','plant','shelf']}[this.room]||['door','window','photo','art','console','shelf','clock','plant','door','window'];let last='';
+    for(let s=this.s0+3.4;s<this.len-3.2;s+=rnd(3.5,4.3)){const k=Math.round((s-FIRST)/GAP),ls=FIRST+GAP*k,lit=(((k%2)+2)%2?1:-1)===side;if(lit&&Math.abs(s-ls)<1.9){s=ls+1.95-3.5+rnd(0,.4)+1.6;if(Math.abs(s-ls)<1.9)s=ls+2;if(s>this.len-3.2)break;}
+      let t;do t=pick(kinds);while(t===last);last=t;const o=props.wall[t].clone();if(t==='window'&&this.data.holes.size&&[-1,0,1].some(j=>holeAt(this.data,s,j*LANE)))o.children[o.children.length-1].visible=false;hang(o,side,s);}}
+  batch(){const sets=this.sets;if(this.room==='roof')this.town(sets);
+    for(const{c,m}of sets.values()){const im=new T.InstancedMesh(c.geometry,this.m[c.userData.k]||c.material,m.length);m.forEach((q,i)=>im.setMatrixAt(i,q));im.renderOrder=c.renderOrder;im.computeBoundingSphere();this.g.add(im);this.inst.push(im);}
+    this.sets=this.hang=null;}
+  // strings of coloured bulbs from post to post, the sign that carries the arrows, and the houses across the street
+  town(sets){const put=(g,m,mat='glow')=>{const k='t'+g.id;(sets.get(k)||sets.set(k,{c:{geometry:g,userData:{k:mat},material:mats[mat],renderOrder:0},m:[]}).get(k)).m.push(m);};
+    for(const side of[-1,1]){const ks=[];for(let k=0,s;(s=FIRST+GAP*k)<this.len-2;k++)if((k%2?1:-1)===side)ks.push(s);for(let i=0;i+1<ks.length;i++)for(let j=1;j<14;j++){const u=j/14;put(props.bulbs[j%4],new T.Matrix4().makeTranslation(side*(WALL-.6),3.75-Math.sin(u*Math.PI)*.95,-lerp(ks[i],ks[i+1],u)));}}
+    const s=dress(props.sign.clone(),this.m);s.position.z=-(this.len+ROAD+EDGE-.25);this.g.add(s);
+    for(const side of[-1,1])for(let q=10;q<this.len-9;q+=rnd(9,12)){const h=pick(props.house),m=new T.Matrix4().makeTranslation(side*rnd(14,24),rnd(-3.5,2.6),-q);for(const c of h.children)put(c.geometry,m,c.userData.k);}}
+  // closes the corner behind; only built if she catches Muffin and the camera turns round
+  close(){if(this.start>0&&!this.cap.length){this.cap=shell(this,this.m,THEMES[this.ti],true);this.g.add(...this.cap);}}
+  open(){for(const m of this.cap){this.g.remove(m);m.geometry.dispose();}this.cap=[];} // and taken away again if the run goes on
+  drop(){this.inst.forEach(m=>m.dispose());this.cap.forEach(m=>m.geometry.dispose());scene.remove(this.g);this.todo=[];this.shell.forEach(m=>m.geometry.dispose());this.halo?.geometry.dispose();freeMats(this.m);}
+}
+const ARROWF=new T.MeshBasicMaterial({color:'#ffc23a',transparent:true,opacity:.75,depthWrite:false}),SPILLM=new T.MeshBasicMaterial({color:'#ffb45a',transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,map:mats.halo.map});
+const SPILL=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+const views=new Map(),viewOf=(g,par,later)=>{let v=views.get(g);if(!v){const o=par?par.o.clone().addScaledVector(par.f,par.len+HALF).addScaledVector(fwd(g.h),HALF):new T.Vector3();if(par&&par.room==='roof')g.face=g.h>par.h?-1:1;v=new View(g,o);views.set(g,v);}return later?v:v.all();};
+// keep views for the corridors around Muffin; new ones are built one per frame, away from the turn
+function syncViews(){const g=P.seg,cur=viewOf(g,views.get(P.old)),keep=new Set([g,P.old]);for(const d of g.dirs)keep.add(g.next[d]);for(const[k,v]of views)if(!keep.has(k)){v.drop();views.delete(k);}
+  if(P.s>8||P.d<8)for(const d of g.dirs)if(!views.has(g.next[d])){if(ready(themeOf(g.next[d]))||g.len-P.s<42)viewOf(g.next[d],cur,true);break;}else if(views.get(g.next[d]).todo.length){views.get(g.next[d]).more();break;}return cur;}
+const missing=()=>{for(const d of P.seg.dirs)if(!views.has(P.seg.next[d]))return themeOf(P.seg.next[d]);return-1;};
+const TARGET=new T.RingGeometry(.62,.86,28).rotateX(-Math.PI/2),TARGETM=new T.MeshBasicMaterial({color:'#ff4a3d',transparent:true,opacity:.85,depthWrite:false});
+const ARROW=(()=>{const s=new T.Shape();s.moveTo(-.4,.7);s.lineTo(.05,.7);s.lineTo(.6,0);s.lineTo(.05,-.7);s.lineTo(-.4,-.7);s.lineTo(.15,0);const g=new T.ExtrudeGeometry(s,{depth:.16,bevelEnabled:true,bevelSize:.06,bevelThickness:.05,bevelSegments:2});return g;})(),ARROWM=new T.MeshBasicMaterial({color:new T.Color('#ffd24a').multiplyScalar(1.5)});
+
+// pooled things
+const coinIM=new T.InstancedMesh(props.pillow,mats.free,220);coinIM.frustumCulled=false;for(let i=0;i<220;i++)coinIM.setColorAt(i,C.set('#fff'));scene.add(coinIM);const tint=new Uint8Array(220),GOLD=new T.Color('#ffb81f'),CREAM=new T.Color('#fffaf2'),EU=new T.Euler();
+const PN=150,fluff=new T.InstancedMesh(new T.IcosahedronGeometry(.13,OPT.lite?0:1),mats.fluff,PN),fl=Array.from({length:PN},()=>({l:0,p:new T.Vector3(),v:new T.Vector3(),s:1}));let fi=0;fluff.frustumCulled=false;for(let i=0;i<PN;i++)fluff.setColorAt(i,C.set('#fff'));scene.add(fluff);
+const hearts=(()=>{const s=new T.Shape();s.moveTo(0,-.5);s.bezierCurveTo(-.9,.1,-.55,.75,0,.32);s.bezierCurveTo(.55,.75,.9,.1,0,-.5);const g=new T.ShapeGeometry(s),m=['#ff5f93','#ff8fb5'].map(c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));return Array.from({length:12},(_,i)=>{const q=new T.Mesh(g,m[i%2]);q.visible=false;q.l=0;scene.add(q);return q;});})();
+const DIR=new T.Vector3();
+function puff(p,n,cols,pow=4){if(mode==='menu')DIR.set(0,0,0);for(let i=0;i<n;i++){const f=fl[fi];f.p.copy(p);f.v.set(rnd(-1,1),rnd(.2,1.4),rnd(-1,1)).multiplyScalar(pow).addScaledVector(DIR,P.speed*.7);f.l=1;f.s=rnd(.6,1.7);fluff.setColorAt(fi,C.set(pick(cols)));fi=(fi+1)%PN;}fluff.instanceColor.needsUpdate=true;}
+let airy=1;function fluffs(dt){let on=0;fl.forEach((f,i)=>{if(f.l<=0&&!airy)return;f.l-=dt*1.5;if(f.l>0){f.v.y-=5*dt;f.v.multiplyScalar(1-1.6*dt);f.p.addScaledVector(f.v,dt);}if(f.l>0)on=1;M.makeScale(...Array(3).fill(Math.max(0,f.l)*f.s));M.setPosition(f.p);fluff.setMatrixAt(i,M);});if(on||airy)fluff.instanceMatrix.needsUpdate=true;fluff.visible=!!on;airy=on;} // nothing in the air: nothing to draw
+// rainbow behind the cat
+const RN=44,rb=new T.BufferGeometry(),rp=new Float32Array(RN*12*3),rc=new Float32Array(RN*12*3),ri=[];const RC=['#ff5f7e','#ff9f4a','#ffe05e','#6fe0a0','#6fb8ff','#c08bff'].map(c=>new T.Color(c));
+for(let i=0;i<RN;i++)for(let b=0;b<6;b++){for(let e=0;e<2;e++)RC[b].clone().multiplyScalar(.62).toArray(rc,(i*12+b*2+e)*3);if(i<RN-1){const a=i*12+b*2;ri.push(a,a+1,a+12,a+1,a+13,a+12);}}
+rb.setAttribute('position',new T.BufferAttribute(rp,3).setUsage(T.DynamicDrawUsage));rb.setAttribute('color',new T.BufferAttribute(rc,3));rb.setIndex(ri);const rain=new T.Mesh(rb,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.95}));rain.frustumCulled=false;scene.add(rain);
+
+// strip on the floor that says what to do: orange = jump, blue = duck
+const strip=new T.Mesh(new T.PlaneGeometry(6.4,.8).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}));strip.renderOrder=2;strip.visible=false;scene.add(strip);
+// ---- run: the rules live in sim.js, this side only shows what happened
+const CONTACT=.5*1.25; // metres a paw stays down
+let P=null,mode='menu',time=0,yaw=0,shake=0,theme=null,kick=0,paid=0,W={},cur=null,prev=null,perf={n:0,t:0,worst:0};const calm={n:0,t:0,worst:0,late:0};
+// ---- the rival: a see-through Muffin that repeats the moves carried by a challenge link
+let race=null,ghost=null,gA=null,gB=null,rival=null,beaten=false;
+const ghostMat=new T.MeshBasicMaterial({color:'#58d4ff',transparent:true,opacity:.4});
+const gsnap=()=>{const s=ghost.sim;let v=null;for(const q of views.values())if(q.data.i===s.seg.i)v=q;return v&&{p:v.world(s.s,s.x,s.y),h:v.h,ph:s.ph};};
+function rivalTick(){if(!ghost)return;const was=ghost.sim.mode;ghost.tick();gA=gB;gB=gsnap();if(was==='run'&&ghost.sim.mode!=='run'&&P.mode==='run')say(`${race.name} elendi!`);
+  if(!beaten&&P.mode==='run'&&P.score>race.score){beaten=true;say(`${race.name} geçildi!`,1);S.power();puff(cur.pos,40,['#ffd24a','#6fdcff','#ff8fab','#8edcc6'],6);}}
+function drawRival(alpha,dt){const on=ghost&&gB&&(ghost.sim.mode==='run'||ghost.sim.t<1)&&mode!=='menu';if(rival)rival.group.visible=!!on;if(!on)return;
+  const s=ghost.sim,g=rival.group;if(gA)g.position.lerpVectors(gA.p,gB.p,alpha);else g.position.copy(gB.p);g.rotation.y=gB.h*Math.PI/2;ghostMat.opacity=.2+.38*clamp(g.position.distanceTo(pos)/3,0,1);
+  rival.pose(s.air?'air':s.slide>0||s.mode!=='run'?'splat':'run',gB.ph,time,{dt,speed:s.speed/12,duty:CONTACT/lerp(3.3,4.7,clamp((s.speed-9)/14,0,1)),vy:clamp(s.vy/JUMP,-1,1),land:s.land,turn:0});}
+const trail=[],said=new Set();
+const saveRec=()=>put('muffin3d_v1',rec),mis=new Missions(rec,saveRec,t=>{say('Görev tamam: '+t);S.power();});
+// wardrobe: hats hang on the head bone; what was bought in the first game still counts
+const hats=makeHats();for(const h of Object.values(hats)){h.visible=false;cat.bones.head.add(h);}
+rec.own??=[];const has=id=>{const w=WEAR.find(x=>x[0]===id);return rec.own.includes(id)||(w[3]?rec.mis.r>=w[3]:false)||!rec.noOld&&(get('muffinSave_v4').unlockedSkins||[]).includes(id);};
+const wear=id=>{for(const k in hats)hats[k].visible=k===id;};wear(rec.wear);
+const snap=()=>{const v=views.get(P.seg)||viewOf(P.seg,views.get(P.old));cur={pos:v.world(P.s,P.x,P.y),ph:P.ph};DIR.copy(v.f);};
+const roll=()=>{let s;do s=(Math.random()*2**31)|0;while(isDay(s));return s;};
+let pet=null; // looked after below; her weight counts in a run
+function reset(seed=roll()){for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf={n:0,t:0,worst:0};trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
+const retrigger=(e,c='on')=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);};
+let hold=-9;function say(t,keep){if(!keep&&time<hold&&time>hold-3)return;if(keep)hold=time+1.5; // the big moments are not talked over
+  const m=$('msg');m.textContent=t;retrigger(m);}
+let fli=0;const floats=$('fl').children;function float(t){for(const x of floats)x.classList.remove('on');const e=floats[fli++%3];e.textContent=t;retrigger(e);}
+// what she shouts; nothing is repeated within a run
+const LAF={start:['Parkeyi yeni sildim!','O yastıklar misafir içindi!','Terliğim nerede?!'],throw:['Al sana terlik!','Bu da senin için!','Dur şurada!','Bir tane daha var!','Nişanım iyidir benim!'],
+  pin:['Hamur gibi açacağım seni!','Oklavam seni bulur!','Yuvarlan bakalım!'],broom:['Süpürgeyle geldim!','Tozunu alacağım senin!','Eğ kafanı!'],near:['Yakaladım seni!','Gel buraya!','Ensendeyim!'],tired:['Dur, bir soluklanayım...','Ah dizlerim...','Belim tuttu, bekle!'],
+  cactus:['Kaktüsümü yeni sulamıştım!'],books:['O kitabı bitirmemiştim!'],cucumber:['O turşuluktu!'],log:['Örgüm bozuldu!'],line:['Daha kurumamıştı!'],mini:['Robotumu bırak!'],snowman:['Kardan adamıma dokunma!'],chimney:['Bacayı yıktın!'],gift:['Onlar yılbaşı hediyesiydi!'],caught:['Yakaladım seni!','Gel bakayım buraya!','Kime diyorum ben!'],robot:['Robotumu geri ver!','İn aşağı ondan!'],pot:['Çorbam!'],kettle:['Çayım döküldü!'],pan:['Yumurtam!'],duck:['Ördeğe dokunma!'],soap:['Her yer köpük oldu!'],sponge:['Süngerim!'],teddy:['Ayıcık ne yaptı sana?'],bricks:['Onu ben dizmiştim!'],car:['Arabaya bastın!']};
+let lafAt=-9;function shout(k,force){if(!force&&time-lafAt<2.2)return;const l=(LAF[k]||[]).filter(x=>!said.has(x));if(!l.length)return;const t=pick(l);said.add(t);lafAt=time;$('laf').textContent=t;retrigger($('laf'));}
+const teach=(k,t)=>{const n=rec.seen[k]||0;if(n<3){rec.seen[k]=n+1;say(t);}}; // each hint is shown three times, ever
+const buzz=n=>{try{navigator.vibrate?.(n);}catch{}};
+function react(t,o){const v=views.get(P?.seg);
+  switch(t){
+    case'paw':S.paw();break;case'pant':say(P.fat>10?'Muffin nefes nefese kaldı!':'Muffin yoruldu',1);break;case'land':W.sq=1+P.fat*.07;if(P.fat>7){S.bump();shake=Math.max(shake,.1);}if(P.y>.5)S.paw();break;case'ride':mis.count('ride');v.world(P.s,P.x,P.y+.1,V);puff(V,5,['#fff','#ffcf73'],1.6);break;case'lane':S.turn();break;case'jump':S.jump();break;case'slide':S.slide();mis.count('slide');break;
+    case'turn':{mis.count('turn');const n=viewOf(P.seg,views.get(o.from));S.turn();S.skid();DIR.copy(n.f);if(!P.air)puff(n.world(P.s,P.x,.15,V),6,['#d8cbb8','#efe6d6'],1.6);break;}
+    case'smash':v.world(o.it.s,o.it.wide?P.x:o.it.lane*LANE,1,V);puff(V,16,['#fff','#ffcf73','#ff9fc3','#8edcc6'],5);S.smash();if(o.by==='cat')shout(o.it.kind);break;
+    case'saved':S.power();say('Baloncuk korudu');break;
+    case'bump':W.stop=.07;mis.cleanFrom=P.d;shake=.5;buzz(60);S.bump();S.brrt();if(o.had>1){S.lost(o.had);$('mult').className='lost';}if(P.near<=0){S.alarm();shout('near',1);}break;
+    case'die':W.stop=.13;if(P.speed===0){S.bump();shake=.6;shout(P.why,1);}if(o.how==='fall')S.fall();else v.close();S.meow();buzz(80);break;
+    case'wall':v.world(P.s+.9,P.x,1.1,V);puff(V,18,['#fff','#efe6d6','#d8cbb8'],4);say('Duvara tosladın!');break;case'downstairs':S.smash();v.world(P.s,P.x,-2.9,V);puff(V,22,['#fff','#ffd7e2','#ffe9bd'],3.5);break;
+    case'grab':say('Kenara tutundun!');v.world(P.s,P.x,.2,V);puff(V,12,['#ffc21a','#fff','#d8cbb8'],3.5);break;
+    case'gap':teach('gap','Çukur var, zıpla!');break;
+    case'side':v.world(P.s,o.dir*3.4,1,V);puff(V,9,['#fff','#efe6d6','#d8cbb8'],3);W.bank=o.dir*.6;S.bump();teach('side','Duvara çarptın!');break;
+    case'graze':v.world(P.s+.4,o.it.lane*LANE+o.dir*.6,1,V);puff(V,8,['#fff','#ffe08a'],3);W.bank=-o.dir*.7;teach('graze','Sıyırdın! 4 saniye dikkat et');break;
+    case'near':mis.count('near');float('Cesur!');S.near();break;case'evade':mis.count('evade');float('Kaçtın');S.near();break;case'line':mis.count('line');float('Tam dizi');break;
+    case'up':mis.reach('mult',o.m);S.up(o.m);buzz(20);break;case'down':S.down();break;
+    case'throw':v.add(o.it);W.thr=1;lady.hide=1.6;S.whoosh();shout('throw');teach('throw','Terlik geliyor, kaç!');break;
+    case'drop':S.bump();puff(v.world(o.it.s,o.it.lane*LANE,.3,V),7,['#fff','#ffc3d8'],2);break;
+    case'warn':o.kind==='pin'?S.roll():S.whoosh();shout(o.kind,1);teach(o.kind,o.kind==='pin'?'Oklava geliyor, zıpla!':'Süpürge geliyor, eğil!');break;
+    case'tired':S.huff();shout('tired',1);break;
+    case'off':W.off={t:0,p:cur.pos.clone(),v:v.r.clone().multiplyScalar(P.x>0?-3:3)};if(o.crash){S.crash();W.stop=.06;shake=.4;v.world(P.s,P.x,.6,V);puff(V,20,['#f3f1f7','#4aeaa0','#cfcbe0'],5);say('Robot gitti!');}else S.jump();break;
+    case'power':S.power();if(o.it.kind==='robot'){mis.count('robot');shout('robot',1);W.sq=1;}say({magnet:'Mıknatıs',shield:'Baloncuk',double:'Puanlar çift!',paws:'Süper patiler!',robot:'Robota bindin, önüne geleni yut!'}[o.it.kind]);break;
+    case'pick':mis.count('pick',o.n);if(o.c.gold)mis.count('gold');o.c.gold?S.gold():S.pick(P.streak);v.world(o.c.s+.6,o.c.x,o.c.y,V);puff(V,o.c.gold?9:3,o.c.gold?['#ffd24a','#fff2b0']:['#fff','#ffd7e2'],2.4);break;
+    case'zoom':mis.count('zoom');say('Zoomies!');S.power();S.meow();buzz(30);break;
+  }}
+// ---- the corridor of the day: the same one for everybody, three tries that count
+const DAY={dark:['Elektrikler kesik','Bütün ev karanlık. Son anda kaçmak daha çok kazandırır.'],kids:['Oyuncak günü','Her oda çocuk odası, her şey hareket ediyor.'],roof:['Karlı çatı günü','Bugün hep dışarıdasın, çatıdan çatıya.'],fast:['Çılgın pazar','En baştan tam hız.'],kitchen:['Mutfak günü','Tezgâhların üstünden in, çık.'],bath:['Kaygan gün','Bütün ev ıslak, dönüşler ağır.'],tour:['Ev turu','Her köşeden sonra başka bir oda.']},MEDAL=[[2500,'Bronz',80],[8000,'Gümüş',160],[20000,'Altın',320]];
+let daily=false;const dayRec=()=>{const d=today();if(!rec.day||rec.day.d!==d)rec.day={d,n:0,best:0,m:0,row:rec.day&&rec.day.n&&d-rec.day.d<=3?(rec.day.row||1)+1:1};return rec.day;};
+const tries=()=>3-dayRec().n;
+function dayScreen(){const q=dayRec(),r=DAY[ruleOf(daySeed(q.d))],nx=MEDAL[q.m];$('yn').textContent=r[0];$('yt').textContent=r[1];$('yb').textContent=q.best?nf(q.best):'';$('ym').textContent=(q.m?`${MEDAL[q.m-1][1]} madalya senin. `:'')+(nx?`${nx[1]} için ${nf(nx[0])} puan, ödülü ${nx[2]} yastık.`:'Bugün alınacak her şeyi aldın.')+(q.row>1&&q.n?` Üst üste ${q.row}. gün.`:'');$('yh').innerHTML=[0,1,2].map(i=>`<i class="${i<3-q.n?'on':''}"></i>`).join('');$('ygo').textContent=tries()>0?'Başla':'Antrenman yap';show('day');}
+function dayEnd(sc){const q=dayRec(),got=[];if(q.n>=3)return'Antrenman koşusu, sayılmadı.';q.n++;const was=q.best;q.best=Math.max(q.best,sc);while(q.m<3&&q.best>=MEDAL[q.m][0]){earn(MEDAL[q.m][2]);got.push(`${MEDAL[q.m][1]} madalya, ${MEDAL[q.m][2]} yastık!`);q.m++;}
+  return[...got,sc>was?'Bugünkü en iyin.':`Bugünkü en iyin ${nf(q.best)}.`,tries()?`${tries()} hakkın kaldı.`:'Bugünkü hakların bitti.'].join(' ');}
+function start(seed){wake();if(pet.p.asleep)pet.sleep(false);$('night').style.opacity=0;ran=lives=won=0;downbeat();if(pet.heavy>3)setTimeout(()=>{if(mode==='run'&&P.time<4)say(pet.size==='obez'?'Muffin çok ağır: geç kaçıyor, az zıplıyor':'Muffin biraz ağır, kaçışları yavaşladı');},1300);atHome(false);wear(rec.wear);if(race){seed=race.seed;ghost=new Ghost(race);gA=gB=null;beaten=false;if(!rival){rival=makeGhost(ghostMat);rival.group.scale.setScalar(1.25);scene.add(rival.group);}rival.fat=race.fat/15;}else ghost=null;reset(seed);mis.begin();mode='run';show('hud');S.meow();S.alarm();shout('start',1);}
+
+const input=k=>{if(mode==='run')P.input(k);};
+// ---- the way round a corner. The rules turn on a spot; what is drawn runs along a curve. A place is u, metres along the middle
+// of the corridor measured from the corner, and x, metres to the right of it. The two corridors meet in a smooth bend, and
+// whatever the rules jump at the moment of the turn is kept as an offset (eu, ex) that melts away.
+const Bend={};
+function bend(s0){const g=views.get(P.seg),o=P.old&&P.s<14?views.get(P.old):null,B=Bend;
+  if(o){B.a=o.f;B.b=g.f;B.u=s0+HALF;g.world(-HALF,0,0,B.c??=new T.Vector3());}
+  else{const d=P.want,n=d&&P.seg.next[d];B.a=g.f;B.b=n?fwd(n.h):g.f;B.u=s0-(g.len+HALF);g.world(g.len+HALF,0,0,B.c??=new T.Vector3());}
+  B.u+=W.eu||0;return B;}
+// the point at u with the bend r metres long on either side, x to the right of the way there; dir: the way there
+const BD=new T.Vector3();function onBend(B,u,r,x,out,dir=BD){const a=B.a,b=B.b;if(u<=-r){dir.copy(a);out.copy(B.c).addScaledVector(a,u);}else if(u>=r){dir.copy(b);out.copy(B.c).addScaledVector(b,u);}
+  else{const t=(u+r)/(2*r);dir.copy(a).multiplyScalar(1-t).addScaledVector(b,t).normalize();out.copy(B.c).addScaledVector(a,-r*(1-t)*(1-t)).addScaledVector(b,r*t*t);}
+  out.x+=-dir.z*x;out.z+=dir.x*x;return out;}
+function step(){ // one tick of the rules
+  const segWas=P.seg,uWas=P.s-(P.seg.len+HALF)+(W.eu||0),v0=P.speed*DT;W.x0=W.x1??P.x;
+  time+=DT;prev=cur;P.tick();if(P.seg!==segWas){W.eu=uWas+v0-(P.s+HALF);W.ex=(W.x1??0)-P.x;}else{const k=1-damp(4.6,DT);W.eu=(W.eu||0)*k;W.ex=(W.ex||0)*k;}W.x1=P.x+(W.ex||0);snap();rivalTick();if(P.n%20===0&&P.mode==='run'){mis.reach('dist',Math.floor(P.d));mis.reach('score',Math.floor(P.score));mis.reach('clean',Math.floor(P.d-mis.cleanFrom));}W.thr=Math.max(0,W.thr-DT*4);lady.hide-=DT;
+  if(P.mode==='run'){trail.unshift({d:P.d,p:W.at?W.at.clone().setY(cur.pos.y):cur.pos,y:W.face});while(trail.length>2&&trail[trail.length-1].d<P.d-24)trail.pop();}
+  else if(P.t>(P.dead==='lady'?HUG+3:1.9))finish();}
+const HUG=1.4; // seconds after the catch at which the squeeze begins
+const nf=n=>Math.floor(n).toLocaleString('tr-TR'),km=d=>nf(d/10),WHY={hole:'Muffin alt kata düştü',corner:'Köşede yakalandın',side:'Duvara çarpıp yakalandın',pin:'Oklava yakaladı',broom:'Süpürge yakaladı',cactus:'Kaktüse tosladın',cucumber:'Salatalığa tosladın',snowman:'Kardan adama tosladın',chimney:'Bacaya tosladın',pot:'Tencereye tosladın',kettle:'Çaydanlığa tosladın',duck:'Ördeğe tosladın',soap:'Sabuna tosladın',teddy:'Ayıcığa tosladın',bricks:'Oyuncaklara tosladın',sofa:'Kanepeye tosladın'};
+let heir=''; // who sits in the chair next time; built while the score is on the screen, when nobody notices
+let ran=0,lives=0; // lives bought in this run: the first costs 250 pillows, each one after that twice as much, and there are three
+function finish(){mode='over';purr(0);if(!heir)setTimeout(()=>{if(mode!=='over')return;heir=lady.other();lady.prepare(heir,R);},700);news='';const m=Math.floor(P.d),sc=Math.floor(P.score),nb=sc>rec.score;rec.score=Math.max(rec.score,sc);rec.best=Math.max(rec.best,m);if(!P.revived)rec.runs++;const gone=Math.floor(P.score);mis.reach('dist',m);mis.reach('score',gone);const got=P.pillows-paid,extra=race?0:Math.round(got*pet.bonus);pet.tick();pet.run(P.d-ran);ran=P.d;{const c=rec.crumb+got+extra;won+=Math.floor(c/100);rec.mama+=Math.floor(c/100);rec.crumb=c%100;}saveRec();earn(got+extra);paid=P.pillows;
+  log({t:Math.round(P.time),d:m,s:sc,x:P.maxMult,k:P.nears,e:P.evades,y:P.pillows,w:P.dead==='fall'?P.why:'yakalandı/'+P.why,fps:Math.round(perf.n/Math.max(.1,perf.t)),low:Math.round(perf.worst*1000),px:Math.round(dpr*100)/100,kg:Math.round(pet.kg*10)/10,v:COURSE});
+  const up=mis.end(),gift=up&&WEAR.find(w=>w[3]===up);if(up)earn(150*up);
+  $('why').textContent=up?`Rütbe atladın: ${RANKS[up]}`:nb&&rec.runs>1?'Yeni rekor!':WHY[P.why]||'Terliğe yakalandın';$('od').textContent=nf(sc);
+  const next=[...WEAR.filter(w=>w[2]&&!has(w[0])),...GOODS.filter(w=>!owns(w[0]))].sort((a,b)=>a[2]-b[2])[0],left=next?next[2]-purse():0;
+  $('os').textContent=(gift?`${gift[1]} dolabına geldi. `:'')+`${km(m)} m, ${P.pillows} yastık${won?`, ${won} mama parası`:''}. `+(next?left>0?`${next[1]} için ${nf(left)} yastık kaldı.`:`${next[1]} alacak kadar yastığın var!`:'')+(rec.score>sc?` Rekora ${nf(rec.score-sc)} puan kaldı.`:'');$('mo').innerHTML=mis.shown;
+  if(!P.revived)shot={seed:P.seed,fat:P.fat,log:P.log.slice(),score:sc,race};
+  if(race){const d=sc-race.score;$('why').textContent=d>0?`${race.name} geçildi!`:d===0?'Berabere!':`${race.name} kazandı`;$('os').textContent=(d>0?`${nf(d)} puan farkla. Şimdi rövanş için ona gönder.`:`${nf(-d)} puan daha lazımdı. Aynı parkuru bir daha dene.`);}
+  if(daily){$('os').textContent=dayEnd(sc);$('why').textContent=DAY[ruleOf(P.seed)][0];saveRec();}
+  if(extra)$('os').textContent+=` Muffin mutlu: ${extra} yastık daha.`;if(news)$('os').textContent=news+$('os').textContent;
+  $('again').textContent=daily&&tries()<=0?'Antrenman yap':'Tekrar koş';$('dare').textContent=race?'Rövanş gönder':'Arkadaşına meydan oku';$('dare').style.display=shot&&sc>=100?'':'none';
+  const cost=REVIVE*2**lives,can=!race&&!daily&&lives<3&&purse()>=cost;$('rev').textContent=`${nf(cost)} yastığa devam et`;$('rev').style.display=can?'':'none';$('rev').onclick=()=>{earn(-cost);revive();};show('over');}
+// ---- sending a challenge
+let shot=null;
+async function send(){if(!shot)return;if(!rec.name){show('ask');$('nm').value='';setTimeout(()=>$('nm').focus(),60);return;}
+  const url=location.href.split('#')[0]+'#c='+pack({seed:shot.seed,fat:shot.fat,log:shot.log,name:rec.name}),text=(shot.race?`Rövanş! ${nf(shot.score)} puan yaptım, sıra sende: `:`${isDay(shot.seed)?'Günün koridorunda':"Muffin'le"} ${nf(shot.score)} puan yaptım. Hayaletimi geçebilir misin? `)+url;
+  try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text);$('dare').textContent='Link kopyalandı';}catch{prompt('Linki kopyala:',url);}}
+$('dare').onclick=send;$('nok').onclick=()=>{const n=cleanName($('nm').value);if(!n){$('nm').focus();return;}rec.name=n;saveRec();show('over');send();};$('nno').onclick=()=>show('over');$('nm').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('nok').click();};
+// ---- receiving one
+function receive(){if(pet.p.gone)return false;const m=/^#c=([\w-]+)$/.exec(location.hash);if(!m)return false;if(room.film)room.skip(()=>{});const r=unpack(m[1]);history.replaceState(null,'',location.pathname+location.search);
+  $('dgo').style.display='';$('ds').textContent='';if(!r||!r.same){$('dn').textContent=r?`${r.name} sana meydan okudu`:'Bu link bozuk';$('dt').textContent=r?'Ama link oyunun eski sürümünden. Yeni bir tane göndermesini iste.':'Eksik kopyalanmış olabilir. Yeniden göndermesini iste.';$('dgo').style.display='none';show('duel');return true;}
+  const q=replay(r);r.score=q.score;race=r;$('dn').textContent=`${r.name} sana meydan okuyor`;$('ds').textContent=nf(q.score);$('dt').textContent=`${km(q.metres)} metre koştu. Hayaleti yanında, aynı parkurda koşacak.`;show('duel');return true;}
+addEventListener('hashchange',()=>{if(mode==='menu'||mode==='over'){if(mode==='over')home();receive();}});
+const LAP=.68; // in somebody's arms Muffin is drawn at the size of a cat, not of the hero of the game
+// where the two of them have room: no sofa, no hole, no wall. As close as possible to where it happened
+function hugSpot(g){const turned=P.why==='corner'?2.5:0,d=g.data,b0=clamp(P.s-P.gap,.6,g.len+HALF),x0=clamp(P.x,-2.4,2.4);let best=null,bs=1e9;
+  const bad=(s,x,r)=>{let q=Math.max(0,Math.abs(x)+r-3.35);for(const b of d.blocks){const ds=Math.max(b.a-(b.ramp?RAMP:0)-.2-s,s-b.b-.2,0),dx=Math.max(Math.abs(x-b.lane*LANE)-1.1,0);q+=Math.max(0,r-Math.hypot(ds,dx));}for(const[u,v]of[[r,0],[-r,0],[0,r*.8],[0,-r*.8]])if(holeAt(d,s+u,x+v))q+=.5;return q;};
+  for(let s=b0;s>Math.max(.5,b0-16);s-=.4)for(let x=-2.6;x<=2.61;x+=.4)for(const side of[1,-1]){const c=Math.cos(turned),n=Math.sin(turned),at=(f,q,r)=>bad(s+f*c+q*n,x+q*c-f*n,r);
+    const v=(bad(s,x,.55)+at(1.02,0,.8)+at(.55,side*.1,.7))*30+Math.abs(s-b0)+Math.abs(x-x0)*.7;if(v<bs){bs=v;best={s,x,side};}}
+  return best;}
+function revive(){lives++;W.spot=null;W.eu=W.ex=0;W.key=undefined;W.x1=undefined;W.px=undefined;for(const m of W.hid||[])m.visible=true;W.hid=null;W.told=W.hugged=0;purr(0);for(const v of views.values())v.open();P.revive();trail.length=0;syncViews();snap();prev=cur;first=true;mode='run';show('hud');S.power();say('Kaldığın yerden');}
+// last 20 runs, for tuning the difficulty (hold the title for a second, or open with #stats)
+function log(e){const l=get('muffin3d_log').l||[];l.unshift(e);put('muffin3d_log',{l:l.slice(0,20)});}
+function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
+function menuInfo(){$('best').textContent=status();$('mp').textContent=nf(purse());{const q=dayRec();$('ds2').textContent=tries()>0?DAY[ruleOf(daySeed(q.d))][0]+`, ${tries()} hak`:`En iyin ${nf(q.best)}`;}$('mm').innerHTML=mis.html();}
+function show(id){if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');$('heat').style.opacity=0;if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','day','foto','feed','comb','laser'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
+
+// ---- drawing
+const look=new T.Vector3(),cp=new T.Vector3(),pos=new T.Vector3(),D0=new T.Vector3(),D1=new T.Vector3();let first=true;
+const WHITE=new T.Color('#e6ecff'),FLASH=new T.Color('#aebcff').multiplyScalar(1.6);
+function applyTheme(dt){const sv=views.get(P.seg),a=THEMES[sv.ti],f=actor;light(f,a,first?1:damp(3,dt));f.uLamp.value.copy(C.copy(hue(a.lamp)).lerp(WHITE,.62));f.uSeg.value.copy(sv.m.f.uSeg.value);f.uLen.value=sv.len;f.uS0.value=sv.m.f.uS0.value;for(const m of[mats.free])m.uniforms.uSeg.value=f.uSeg.value;if(sv.room!=='dark')mats.halo.color.copy(hue(a.lamp));
+  if(sv.room==='dark'){if(time>(W.bolt||0)){W.bolt=time+2.2+Math.random()*2.2;W.flash=1;if(mode==='run')S.thunder();}W.flash=Math.max(0,(W.flash||0)-dt*2.6);const k=W.flash*(.6+.4*Math.sin(time*60));sv.m.f.uAmb.value.set(a.amb).lerp(FLASH,k*.75);f.uAmb.value.copy(sv.m.f.uAmb.value);}
+  if(theme&&theme!==a&&mode==='run')say(a.name);theme=a;}
+// ---- at home: Muffin's room instead of a menu
+const room=makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall:{...props.wall,sconce:props.sconce}});rec.goods??=[];if(!Number.isFinite(rec.mama))rec.mama=6;rec.crumb=rec.crumb||0;const owns=k=>rec.goods.includes(k);room.stock(owns);
+function atHome(on){room.show(on);for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;sky.update(cam.position,time,false,false,1);present();}first=true;}
+function drawHome(dt){{const near=cam.position.distanceTo(holder.position)<5.2;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.draw(dt,time,cam,view());cat.tone(actor);careTick(dt);fluffs(dt);R.render(scene,cam);if(time>.8&&!cat.ready(3))warm(R);}
+// ---- looking after Muffin. The rules are in pet.js; here are the four buttons, the three screens and the light
+const view=()=>!$('closet').hidden?'cat':!$('feed').hidden?'feed':!$('comb').hidden?'comb':!$('laser').hidden?'laser':'';
+let won=0;let news='';pet=new Pet(rec,saveRec,(lv,gift,food)=>{earn(gift);if(mode==='over'){news=`Muffin seviye ${lv} oldu: ${gift} yastık. `;S.buy();return;}say(`Seviye ${lv}! ${gift} yastık`+(food.length?`, yeni mama: ${food[0][1]}`:''),1);S.buy();puff(holder.position.clone().setY(holder.position.y+1.4),46,['#ffd24a','#ff8fab','#8edcc6','#fff'],6);});
+const NAME={food:'Mama ver',nap:'Işığı kapat',clean:'Tara',fun:'Lazerle oyna'};$('needs').innerHTML=NEEDS.map(k=>`<button data-n="${k}" aria-label="${NAME[k]}">${ICON[k]}</button>`).join('');const rings=Object.fromEntries([...$('needs').children].map(b=>[b.dataset.n,b]));
+let careT=9,careSave=0;function careTick(dt){if((careT+=dt)<.5)return;careT=0;pet.tick();if(pet.rested){pet.rested=false;S.meow();say('Günaydın! Muffin uykusunu aldı',1);}care();if((careSave+=1)>40){careSave=0;saveRec();}}
+let careKey='';function care(){const p=pet.p;
+  {const k=[...NEEDS.map(n=>Math.round(p[n])),p.lv,Math.round(p.xp),p.asleep,p.fat.toFixed(3),pet.want,pet.cross,pet.bonus,mode,pet.stage,pet.stage?pet.left:0,rec.seen.leave,$('menu').hidden,room.gift.visible,rec.score,$('night').style.opacity>0].join();if(k===careKey)return;careKey=k;} // touching the page costs time even when nothing changes
+for(const k of NEEDS){const v=Math.round(p[k]),b=rings[k];if(b.v!==v){b.v=v;b.style.setProperty('--v',v+'%');b.style.setProperty('--c',v<35?'#ff5f6d':v<65?'#ffc24a':'#6fcf8f');b.className=v<35?'low1':'';}}
+  $('lvl').firstChild.textContent=`Seviye ${p.lv}`;$('lvl').lastChild.style.setProperty('--x',Math.round(p.xp/xpFor(p.lv)*100)+'%');$('fb').style.width=p.food+'%';$('kg').textContent=`${pet.kg.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} kg${pet.size?`, ${pet.size}`:''}`;$('kg').className=pet.size;$('joy').textContent=pet.bonus?`Mutlu: +%${Math.round(pet.bonus*100)} yastık`:'';$('cb').style.width=p.clean+'%';$('lb').style.width=p.fun+'%';
+  room.packed=pet.stage===2;$('best').className='sh'+(pet.stage||!rec.seen.leave?' warn':'');if(pet.p.gone&&mode==='menu'&&$('gone').hidden){show('menu');}
+  room.care={asleep:p.asleep,clean:p.clean,fat:p.fat,want:pet.want,cross:pet.cross,tired:p.nap<22};$('night').style.display=p.asleep&&mode==='menu'?'block':$('night').style.opacity>0?'block':'none';$('night').style.opacity=p.asleep&&mode==='menu'?1:0;rings.nap.setAttribute('aria-label',p.asleep?'Işığı aç':NAME.nap);
+  if(!$('menu').hidden)$('best').textContent=status();}
+function status(){const h=pet.left,s=pet.stage;if(s===2)return`Muffin valizini topladı! ${h} saat içinde mama vermezsen evden kaçacak`;if(s===1)return`Muffin küstü, 1 gündür mama yok. ${h} saat sonra evden kaçar`;if(!rec.seen.leave)return'Dikkat: 3 gün mama vermezsen Muffin evden kaçar';return pet.p.asleep?'Muffin uyuyor. Işığı açmak için aya dokun':room.gift.visible?'Bir hediye var, dokun aç':pet.want?WANT[pet.want]:pet.size==='obez'?'Muffin obez oldu, zor kaçıyor. Koşup zayıflasın':pet.size?'Muffin kilo aldı, biraz koşsun':pet.bonus?`Muffin mutlu: koşuda %${Math.round(pet.bonus*100)} fazla yastık`:rec.score?`Rekorun ${nf(rec.score)}`:'Kaydır: zıpla, eğil, kaç, dön';}
+// ---- she has moved out. What was earned goes with her: pillows, furniture, clothes, level and rank. Records and the
+// progress of the first game stay. The old state is kept aside in case somebody's clock was simply wrong.
+function farewell(){if(room.film)room.skip(()=>{});room.away=true;room.quiet();if(rec.lost)return;put('muffin3d_lost',{at:Date.now(),coins:purse(),rec:{...rec,lost:undefined}});rec.lost=1;earn(-purse());rec.mama=rec.crumb=0;
+  rec.goods=[];rec.own=[];rec.wear=null;rec.noOld=1;rec.gift={};rec.mis={r:0,p:[0,0,0],done:[0,0,0]};wear(null);room.stock(owns);room.gift.visible=false;saveRec();}
+$('gb').onclick=()=>{wake();const p=pet.p;Object.assign(p,{t:Date.now(),fed:Date.now(),gone:false,food:46,nap:72,clean:52,fun:58,xp:0,lv:1,fat:.15,joy:0,asleep:false,ate:[]});rec.lost=0;rec.mama=Math.max(rec.mama,4);careKey='';saveRec();room.away=false;present();show('menu');care();say('Muffin eve döndü!',1);puff(V.set(0,1,-1.5),40,['#ffd24a','#ff8fab','#8edcc6','#fff'],6);S.power();};
+const lights=on=>{if(pet.p.asleep===!on)return;pet.sleep(!on);S.pat();care();};
+$('needs').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;wake();const k=b.dataset.n;if(k==='nap'){if(pet.p.asleep)lights(true);else if(pet.p.nap>96)say('Muffin hiç uykulu değil',1);else lights(false);return;}
+  lights(true);if(k==='food'){show('feed');meals();$('ft').textContent=rec.seen.leave?'Mamayı ağzına sürükle, ya da dokun':'Her gün mama ver. 3 gün aç kalırsa evden kaçar';if(!rec.seen.leave){rec.seen.leave=1;saveRec();}}else if(k==='clean'){show('comb');$('ct').textContent=pet.p.clean>97?'Tüyleri pırıl pırıl':'Tarağı üstünde gezdir';}else{show('laser');$('lt').textContent='Parmağını yerde gezdir';}care();};
+$('fq').onclick=$('cq').onclick=$('lq').onclick=()=>{saveRec();show('menu');care();};
+let pics=null;function meals(){pics??=foodPics(R,makeFood());$('fp').textContent=nf(rec.mama);$('fshelf').innerHTML=FOODS.map(([id,n,p,,,,lv])=>`<button data-f="${id}" class="${lv>pet.p.lv||p>rec.mama?'no':''}"><img src="${pics[id]}" alt="" draggable="false">${n}<small>${lv>pet.p.lv?`Seviye ${lv}`:`<i class="mc"></i>${p}`}</small></button>`).join('');}
+const SAY={eat:['Miyav, nefis!','Bir tane daha?','Mırrr','Oh, tam sevdiğim'],bored:['Hep aynı mama mı?'],stuffed:['Tıka basa dolu ama çok mutlu','Hayır diyemedi, keyfi yerinde','Göbek büyüdü, Muffin bayıldı'],scare:['SALATALIK!']};
+function serve(id){const f=FOODS.find(x=>x[0]===id);if(room.eating)return;const no=f[6]>pet.p.lv?`${f[1]} seviye ${f[6]} olunca açılır`:rec.mama<f[2]?`${f[2]-rec.mama} mama parası eksik. Koşuda her 100 yastık 1 mama parası`:'';if(no){$('ft').textContent=no;room.putDown();S.bump();return;}
+  const how=pet.taste(id),was=pet.size,kg=pet.kg,b=pet.bonus;room.feed(id,how,cam);rec.mama-=f[2];pet.feed(id);let t=pick(SAY[how]);if(how!=='scare'){const dk=pet.kg-kg,db=pet.bonus-b;if(dk>=.1)t+=`. +${dk.toLocaleString('tr-TR',{maximumFractionDigits:1})} kg`+(db>=.01?`, koşuda +%${Math.round(db*100)} yastık`:'');}$('ft').textContent=t; // what it did for her, and what it will cost her
+  if(pet.size!==was&&pet.size)setTimeout(()=>say(pet.size==='obez'?'Muffin obez oldu, zor kaçar!':'Muffin kilo aldı',1),1500);const x=$('fshelf').scrollLeft;meals();$('fshelf').scrollLeft=x;care();}
+// drag food up from the shelf to her mouth; a plain tap serves it too, a sideways swipe scrolls
+{const nd=e=>[e.clientX/innerWidth*2-1,1-(e.clientY-34)/innerHeight*2];let s=null;
+  $('fshelf').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-f]');if(!b||room.eating)return;wake();s={id:b.dataset.f,x:e.clientX,y:e.clientY,drag:0,b,p:e.pointerId};});
+  addEventListener('pointermove',e=>{if(!s||e.pointerId!==s.p)return;if(!s.drag&&s.y-e.clientY>16&&s.y-e.clientY>Math.abs(e.clientX-s.x)&&room.hold(s.id)){s.drag=1;try{s.b.setPointerCapture(s.p);}catch{}}if(s.drag)room.move(cam,...nd(e));else if(Math.abs(e.clientX-s.x)>12)s.far=1;});
+  addEventListener('pointerup',e=>{const q=s;s=null;if(!q||e.pointerId!==q.p)return;if(q.drag){if(room.near())serve(q.id);else room.putDown();}else if(!q.far)serve(q.id);});addEventListener('pointercancel',()=>{if(s?.drag)room.putDown();s=null;});}
+// comb: every bit of the way over the coat counts. Laser: the dot is wherever the finger is
+{let on=false,lx=0,ly=0,sum=0;const v=new T.Vector3(),over=e=>{const c=room.C,d=cam.position.distanceTo(holder.position),q=innerHeight/(d*Math.tan(cam.fov*Math.PI/360)*2);v.set(c.x,c.y+.75,c.z).project(cam);return Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY)<q*1.25;};
+  const go=e=>{const w=view(),nx=e.clientX/innerWidth*2-1,ny=1-e.clientY/innerHeight*2;if(w==='comb'){room.comb(cam,nx,ny,1);if(over(e)){room.pet();sum+=Math.hypot(e.clientX-lx,e.clientY-ly);if(sum>42){sum=0;const was=pet.p.clean;pet.brush(2.6);room.tuft();if(Math.random()<.4)S.scratch();care();if(was<100&&pet.p.clean>=100){$('ct').textContent='Pamuk gibi oldu!';S.power();}}}}
+    else if(w==='laser'){v.set(nx,ny,.5).unproject(cam).sub(cam.position);const t=-cam.position.y/v.y;if(t>0){v.multiplyScalar(t).add(cam.position);room.point(v.x,v.z);}}lx=e.clientX;ly=e.clientY;};
+  addEventListener('pointerdown',e=>{if(mode!=='menu'||e.target.closest('button,a'))return;const w=view();if(w!=='comb'&&w!=='laser')return;wake();on=true;lx=e.clientX;ly=e.clientY;go(e);});addEventListener('pointermove',e=>{if(on)go(e);});for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(on){on=false;room.point();room.comb(cam,0,0,0);}});
+  room.keep=()=>{if(on&&view()==='laser'&&lx)go({clientX:lx,clientY:ly});};}
+room.onHiss=hungry=>{say(hungry?'Önce mama!':pick(['Tısss! Yeter!','Tamam, bu kadar!','Muffin küstü']),1);buzz(70);};
+room.onCatch=()=>{const was=pet.p.fun;pet.play(7);buzz(20);$('lt').textContent=was>=99?'Çok eğlendi, biraz nefes alsın':pick(['Yakaladı!','Hop!','Kaçırdı mı ne?','Bir daha!']);care();};
+// a present waits once a day; missing a day or two does not break the row
+const today=()=>Math.floor((Date.now()+3*36e5)/864e5);
+function present(){const g=rec.gift||{};room.gift.visible=!pet?.p.gone&&g.day!==today();}
+function unwrap(){const g=rec.gift||{},d=today(),n=g.day!==undefined&&d-g.day<=3?(g.n||0)+1:1,v=60+30*Math.min(n-1,6);rec.gift={day:d,n};saveRec();earn(v);room.gift.visible=false;puff(room.gift.position.clone().setY(.8),44,['#ffd24a','#ff8fab','#8edcc6','#fff'],6);S.buy();S.meow();say(n>1?`${n}. gün hediyesi: ${v} yastık`:`Muffin'den hediye: ${v} yastık`,1);menuInfo();}
+function draw(dt,alpha=1){
+  if(mode==='menu')return drawHome(dt);
+  const g=syncViews(),menu=mode==='menu',port=cam.aspect<.8,dead=P.mode==='dead',mult=P.mult;applyTheme(dt);pos.lerpVectors(prev.pos,cur.pos,alpha);const B=bend(P.s-(dead?0:(1-alpha)*P.speed*DT)),lat=lerp(W.x0??P.x,W.x1??P.x,alpha),NEAR=Math.abs(B.u)<9;
+  if(!(dead&&P.dead==='fall')){const y=pos.y;if(NEAR)onBend(B,B.u,3.1,lat,pos);
+    // a late swipe bends the way while she is already on it: she slides over to it instead of jumping
+    const key=P.seg.i+(P.old?'o':'')+(P.want||''),o=W.slide??=new T.Vector3();if(W.key!==undefined&&key!==W.key&&W.at)o.copy(W.at).addScaledVector(D0,P.speed*dt).sub(pos).setY(0).clampLength(0,6);W.key=key;o.multiplyScalar(1-damp(8,dt));if(NEAR)pos.add(o);else o.set(0,0,0);pos.y=y;}(W.at??=new T.Vector3()).copy(pos);const ph=cur.ph-prev.ph<.5&&cur.ph>=prev.ph?lerp(prev.ph,cur.ph,alpha):cur.ph;g.live(P.s,time);
+  const head=g.h*Math.PI/2;
+  W.bank*=1-damp(5,dt);{onBend(B,B.u-1.6,3.1,0,V,D0);onBend(B,B.u+1.6,3.1,0,V,D1);const c=D0.z*D1.x-D0.x*D1.z;W.curve=lerp(W.curve||0,NEAR&&!dead?c*1.25:0,damp(18,dt));}W.roll=lerp(W.roll,clamp(W.bank+W.curve,-1,1),damp(16,dt));
+  // body: always faces where it is really going, within an eighth of a second
+  {const dx=pos.x-(W.px??pos.x),dz=pos.z-(W.pz??pos.z),go=mode==='run'&&!dead&&Math.hypot(dx,dz)>.02;W.px=pos.x;W.pz=pos.z;onBend(B,B.u+.5,3.1,0,V,D0);const along=Math.atan2(-D0.x,-D0.z),near=a=>a-Math.PI*2*Math.round((a-W.face)/(Math.PI*2));
+    let a=go?Math.atan2(-dx,-dz)-along:0;a-=Math.PI*2*Math.round(a/(Math.PI*2));W.face=lerp(W.face,near(along+clamp(a,-.6,.6)*.8),first?1:damp(24,dt));}
+  holder.position.copy(pos);holder.rotation.set(0,W.face,0);const slideX=clamp((P.lane*LANE-P.x)*.22,-.4,.4);holder.rotation.y+=W.roll*.22; // hind end swings wide in corners, as on a polished floor
+  cat.look(dead&&P.dead==='lady'&&P.t>.32,lite?5:PHONE?8:0);cat.group.rotation.z=menu?0:W.roll*.3-slideX*.5;
+  const wild=P.zoom>0;cat.uni.uF.value=menu?1:.72;if(!cat.real)cat.meshes.forEach((m,i)=>m.visible=i===0||(lite?i===6||i===12:PHONE?i===4||i===8||i===12||i===15:i%3===2));
+  const caught=dead&&P.dead==='lady';drawRival(alpha,dt);
+  const held=dead&&P.dead==='lady'?clamp((P.t-.32)/.3,0,1):0,hug=held?clamp((P.t-1.35)/.3,0,1):0;
+  const cry=P.t-HUG-.05,yell=hug?clamp(Math.max(Math.min(cry*12,(1.05-cry)*8),Math.min((cry-1.45)*12,(2-cry)*8),Math.min((cry-2.2)*9,(2.7-cry)*7)*.7),0,1):0; // mouth open for as long as she is heard
+  if(menu)cat.pose('sit',0,time);else if(held)cat.pose('held',0,time,hug?{dt,beat:P.t<HUG+2.7?8:3.2,kick:P.t<HUG+2.7?.5:0,eyes:yell?.1:.4,yaw:-.12+.12*Math.sin(P.t*9)*(yell?1:.2),nod:yell?.28:-.05,mood:'angry',hiss:yell}:{dt,beat:9,kick:1,mood:'shock'});else if(dead&&P.dead==='lady')cat.pose('splat',0,time,{mood:'shock',dt});
+  else if(dead&&P.landed)cat.pose('splat',0,time,{mood:'shock',dt});
+  else if(P.robot>0){holder.position.y+=.44;cat.pose(P.slide>0?'sleep':'sit',ph,time,{dt,nod:.05,yaw:clamp(W.roll*.8-slideX,-.8,.8),mood:'wild'});}
+  else cat.pose(P.air?'air':P.slide>0?'splat':'run',ph,time,{dt,speed:P.speed/12,duty:CONTACT/lerp(3.3,4.7,clamp((P.speed-9)/13,0,1)),vy:clamp(P.vy/JUMP,-1,1),land:P.land,turn:clamp(W.roll*.9-slideX*1.8,-1,1),mood:wild?'wild':P.near>0||dead?'shock':''});
+  if(dead&&P.dead==='fall'&&!P.landed)cat.group.rotation.x=-Math.min(.9,P.t*2);else{const b=blockAt(P.seg,P.s,P.x);cat.group.rotation.x=lerp(cat.group.rotation.x,!menu&&b&&!P.air&&P.s<b.a?.42:0,damp(18,dt));}
+  W.sq=lerp(W.sq||0,0,damp(9,dt));{const k=1.25*(1-(1-LAP)*held*held*(3-2*held));
+    // flat on her belly across the parquet: wide, long and low, dust behind her, the camera goes down with her
+    const low=!dead&&!menu&&P.slide>0&&!P.air&&P.robot<=0,was=W.flat||0;W.flat=lerp(was,low?1:0,damp(low?30-14*P.fat/15:16,dt));if(low&&!W.low)W.sq=.5;if(!low&&W.low&&!P.air)W.sq=-.45;W.low=low;const f=W.flat;
+    if(P.prep>0)W.sq=Math.max(W.sq,.7);
+    cat.group.scale.set(k*(1+W.sq*.12+.16*f),k*(1-W.sq*.16-.2*f),k*(1+W.sq*.05+.16*f));cat.group.rotation.y=f*Math.sin(time*21)*.05;
+    if(low&&(W.dust=(W.dust||0)-dt)<0){W.dust=.042;for(const q of[-1,1])puff(V.copy(pos).addScaledVector(D0.set(-Math.sin(W.face),0,-Math.cos(W.face)),-.9).add(D1.set(Math.cos(W.face),0,-Math.sin(W.face)).multiplyScalar(q*.55)).setY(pos.y+.12),1,['#ffe9c9','#fff','#e9c79a'],1.5);}}
+  bubble.visible=!menu&&(P.shield>0||P.safe>0);bubble.position.copy(pos).setY(P.y+1);bubble.scale.setScalar(1+Math.sin(time*5)*.03);
+  const at=b=>{const w=P.d-b;for(let i=1;i<trail.length;i++)if(trail[i].d<=w){const u=trail[i-1],v=trail[i],t=(w-v.d)/Math.max(1e-4,u.d-v.d);return{p:V.lerpVectors(v.p,u.p,t),y:lerp(v.y,u.y,t)};}return null;};
+  const atk=P.atk,fly=atk?.kind==='broom'&&atk.warn<=0&&!caught;
+  // a spot behind (from the trail) or ahead of Muffin
+  const spot=rel=>{if(rel<=0){const q=at(-rel);return q&&{p:q.p.clone(),y:q.y};}return P.s+rel<g.len+HALF?{p:g.world(P.s+rel,0,0),y:g.h*Math.PI/2,ahead:1}:null;};
+  const over=w=>atk&&atk.warn<=0&&P.gap<7.2?Math.max(0,1-((atk.rel+P.gap)/w)**2):0; // how close her own weapon is to her
+  const broom=lady.broom,bs=fly?spot(atk.rel):null;broom.visible=!!bs;if(bs){broom.position.copy(bs.p).setY(1.72+(atk.rel>1?(atk.rel-1)*.12:0)+.6*over(2.2));broom.rotation.set(0,bs.y,Math.sin(time*9)*.03);}
+  // the robot under Muffin, or on its way out
+  {const on=P.robot>0&&!dead;if(on){board.visible=true;board.position.copy(pos).setY(pos.y+.27);board.rotation.set(0,W.face+Math.sin(time*2)*.08,slideX*-.5+W.roll*.2);board.scale.setScalar(1+W.sq*.08);if(Math.random()<dt*9)puff(V.copy(pos).setY(pos.y+.2),1,['#4aeaa0','#fff'],1.2);if(P.robot<2.5)board.visible=Math.sin(time*26)>-.4;}
+    else if(W.off){const q=W.off;q.t+=dt;q.p.addScaledVector(q.v,dt).addScaledVector(g.f,P.speed*.5*dt);board.visible=q.t<.9;board.position.copy(q.p).setY(q.p.y+.3+5*q.t-6*q.t*q.t);board.rotation.set(q.t*7,q.t*5,q.t*4);if(q.t>1)W.off=null;}else board.visible=false;}
+  // she runs at the bottom edge of the picture, between the camera and Muffin but below the line of sight
+  {const rr=at(P.gap);W.side=lerp(W.side,caught?.9:(P.lane>0?-1:P.lane<0?1:Math.sign(W.side)||1)*.62,damp(5,dt));W.size=lerp(W.size||1,caught?1.24:menu?1:.62,damp(caught?7:20,dt));her.scale.setScalar(W.size);
+    if(rr&&!menu){her.position.copy(rr.p).setY(caught?topAt(blockAt(P.seg,P.s,P.x),P.s):topAt(blockAt(P.seg,P.s-P.gap,P.x),P.s-P.gap));her.position.x+=Math.cos(rr.y)*W.side;her.position.z-=Math.sin(rr.y)*W.side;if(atk?.kind==='pin'&&!caught)her.position.y+=1.35*over(2.6);her.rotation.set(0,rr.y,0);}else{g.world(P.s-(menu?4.9:P.gap),menu?-3.2:W.side,0,her.position);her.rotation.set(0,g.h*Math.PI/2,0);}
+    her.visible=menu||P.gap<7.2;
+    if(!held)lady.pose(menu?'wait':'run',time,W.thr,{speed:P.speed,turn:W.roll});
+    if(held){ // picked up, told off, and then squeezed: she never was all that angry
+      lady.hide=1;W.spot??=hugSpot(g);const e=held*held*(3-2*held),h=hug*hug*(3-2*hug),turn=P.why==='corner'?2.5*e:0,w=lerp(her.rotation.y,head-Math.PI*2*Math.round((head-her.rotation.y)/(Math.PI*2)),e)+turn,fx=-Math.sin(w),fz=-Math.cos(w),rx=Math.cos(w),rz=-Math.sin(w),sw=Math.sin(time*3.2)*.1*h,tall=W.size*lady.now.tall,out=lerp(.98,.47,h)*tall/1.24,q=W.spot.side,sd=q*(.1*h+sw*.3);her.rotation.y=w-q*h*.12;her.position.lerp(g.world(W.spot.s,W.spot.x,0,V),e);
+      V.set(her.position.x+fx*out+rx*sd,her.position.y+tall*lerp(.8,.84,h)+Math.abs(Math.sin(time*9))*.05*(1-h),her.position.z+fz*out+rz*sd);holder.position.lerp(V,e);holder.rotation.set(0,w+(1-h)*Math.sin(time*9)*.09+yell*.12*Math.sin(time*13),0);
+      {const m=holder.position,p=(i,f,s,y)=>(W.hands??=[new T.Vector3(),new T.Vector3()])[i].set(m.x+fx*f+rx*s,m.y+y,m.z+fz*f+rz*s);if(hug>.35){p(0,.12,-q*.31,.2);p(1,.47,-q*.2,.66);}else{p(0,-.02,-.31,.68);p(1,-.02,.31,.68);}lady.pose(hug>.35?'hug':'hold',time,0,{grab:W.hands,side:q});}
+      if(P.t>.36&&!W.told&&mode==='run'){W.told=1;$('msg').classList.remove('on');shout('caught',1);S.meow();W.hid=[];for(const[it,m]of g.items)if(Math.abs(it.s-P.s)<8&&m.visible){m.visible=false;if(it.mark)it.mark.visible=false;W.hid.push(m);}} // room for the two of them
+     if(h>.2&&!W.hugged){W.hugged=1;S.protest();buzz(120);}
+      if(h>.4&&(W.heart=(W.heart||0)-dt)<0){W.heart=.13;const q=hearts[W.hi=((W.hi||0)+1)%hearts.length];q.position.copy(her.position).lerp(holder.position,.4);q.position.y=her.position.y+2.95*lady.now.tall+rnd(0,.25);q.position.x+=rnd(-.55,.55);q.l=1;q.v=rnd(-.35,.35);}}}
+  const eyeAt=held?pos.clone().lerp(V.copy(her.position).add(holder.position).multiplyScalar(.5).setY(her.position.y),held):pos;coinIM.visible=!held;
+  const dg=dead||menu?0:Math.round(clamp(P.near/4,0,1)*(.34+.1*Math.sin(time*11))*20)/20;if(dg!==seen.dg){$('dg').style.opacity=seen.dg=dg;$('dg').style.display=dg?'':'none';}
+  const pin=lady.pin,ps=atk?.kind==='pin'&&atk.warn<=0?spot(atk.rel):null;pin.visible=!!ps;if(ps){pin.position.copy(ps.p).setY(.44);pin.rotation.set(-(P.d+atk.rel)/.42,ps.y,0,'YXZ');}
+  strip.visible=!!atk&&!atk.hit&&!dead;if(strip.visible){strip.position.copy(g.world(P.s+.2,0,.035));strip.rotation.y=g.h*Math.PI/2;strip.material.color.copy(hue(atk.kind==='pin'?'#ff8a2a':'#4aa8ff'));strip.material.opacity=.35+.35*Math.sin(time*22);}
+  // the braver, the hotter: fur stands up, eyes glow, the edge of the screen warms
+  W.puff=lerp(W.puff,menu?1:1+(mult-1)*.13,damp(6,dt));cat.uni.uPuff.value=W.puff;cat.eyeGlow.copy(hue('#ff8a00')).multiplyScalar(.75+(mult>4?1.6+Math.sin(time*9)*.4:g.room==='dark'?1.4:0));
+  rain.visible=wild;if(wild){for(let i=0;i<RN;i++){const q=at(.8+i*.36)||{p:pos,y:yaw},cx=Math.cos(q.y),cz=-Math.sin(q.y),wv=Math.sin(i*.5-time*13)*.14,taper=1-(i/RN)**3;for(let b=0;b<6;b++)for(let e=0;e<2;e++){const u=(b+e-3)*.22*taper,o=(i*12+b*2+e)*3;rp[o]=q.p.x+cx*u;rp[o+1]=Math.max(.12,q.p.y+.75+wv);rp[o+2]=q.p.z+cz*u;}}rb.attributes.position.needsUpdate=true;}
+  // pillows from every visible stretch
+  let n=0;const next=P.seg.dirs.map(d=>views.get(P.seg.next[d])).filter(Boolean),segs=g.len-P.s<30?[g,...next]:[g];for(const q of segs)for(const c of q.data.coins){if(c.dead||n>=220)continue;if(q===g&&c.s<P.s-6)continue;q.world(c.s,c.x,c.y+Math.sin(time*3+c.s)*.09,V);Q.setFromEuler(EU.set(.45,time*1.9+c.s*.3,.2));M.compose(V,Q,ONE.setScalar(c.gold?1.3:.95));coinIM.setMatrixAt(n,M);const gold=c.gold?1:2;if(tint[n]!==gold){tint[n]=gold;coinIM.setColorAt(n,c.gold?GOLD:CREAM);coinIM.instanceColor.needsUpdate=true;}n++;}
+  coinIM.count=n;coinIM.instanceMatrix.needsUpdate=true;
+  fluffs(dt);
+  for(const q of hearts){if(q.l>0){q.l-=dt*.8;q.position.y+=dt*.95;q.position.x+=dt*(q.v+Math.sin(time*4+q.v*20)*.35);q.quaternion.copy(cam.quaternion);q.scale.setScalar(.24*Math.min(1,(1-q.l)*8)*Math.min(1,q.l*4));}q.visible=q.l>0;}
+  const old=views.get(P.old);for(const q of[old,...segs])if(q){q.arrows?.forEach(a=>{const k=.8+.3*Math.max(0,Math.sin(time*7-a.userData.i*1.1));a.scale.setScalar(k);a.visible=q===g&&!dead;});}
+  // camera: always straight behind her. In a bend it comes round together with her, beginning a little before the corner and
+  // done a little after it, over more metres the faster she runs. The new corridor is in sight before she is in it
+  const back=(port?6.7:6.1)+(wild?.3:0);{const h0=Math.atan2(-B.a.x,-B.a.z),h1=Math.atan2(-B.b.x,-B.b.z),span=1.9+P.speed*.1,t=clamp((B.u+span+.5)/(2*span),0,1);let d=h1-h0;d-=Math.PI*2*Math.round(d/(Math.PI*2));let a=h0+d*t*t*(3-2*t)-yaw;a-=Math.PI*2*Math.round(a/(Math.PI*2));if(!caught)yaw+=a*(first?1:damp(26,dt));}
+  const F=V.set(-Math.sin(yaw),0,-Math.cos(yaw)).clone(),Rr=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let fov;
+  if(menu){const a=Math.sin(time*.22)*.22;cp.copy(pos).addScaledVector(F,port?6.2:4.8).addScaledVector(Rr,1.5+a*4).setY(1.7);look.copy(pos).setY(port?.72:.95);if(!port)look.addScaledVector(Rr,0);fov=port?50:42;first=true;}
+  else{const tx=pos.clone();onBend(B,B.u,3.1,0,V,D0);tx.x+=D0.z*lat*.07;tx.z-=D0.x*lat*.07;const c=tx.clone().addScaledVector(F,-back).setY(Math.min(5.35,(port?4.25:3.7)+Math.max(-3,pos.y*.5))-1.15*(W.flat||0)),l=tx.addScaledVector(F,port?4.6:5.4).setY(.95+Math.max(-4,pos.y*.45));
+    const k=first?1:damp(kick>0?4:22,dt);kick=Math.max(0,kick-dt);if(!dead){cp.lerp(c,k);look.lerp(l,k);}
+    if(caught){W.orb=lerp(W.orb||0,P.why==='corner'?.6:2.75,damp(3.2,dt));const o=W.orb,q=o/2.75,R0=lerp(back,port?5.1:4.5,q),fx=-Math.sin(yaw+o),fz=-Math.cos(yaw+o); // swing round Muffin, never through
+      cp.set(eyeAt.x-fx*R0,eyeAt.y*held+lerp(port?4.15:3.7,2.6,q),eyeAt.z-fz*R0);{const e=V.copy(cp).sub(g.o).dot(g.r),k=clamp(e,-3.1,3.1)-e;cp.addScaledVector(g.r,k);cp.y+=Math.abs(k)*.45;cp.y=Math.min(cp.y,4.9);} // stay inside the corridor, clear of the furniture
+      look.lerp(l.copy(eyeAt).addScaledVector(F,-.6*q*(1-held)).setY(eyeAt.y*held+1.4+.42*held),damp(12,dt));}else W.orb=0;
+    if(dead&&!caught){c.copy(pos).addScaledVector(F,-1.35).setY(4.9);l.copy(pos).addScaledVector(F,.4).setY(Math.max(-3,pos.y)*.8);cp.lerp(c,damp(10,dt));look.lerp(l,damp(12,dt));}first=false;fov=(port?66:56)+Math.min(13,(wild?7:0)+clamp((P.speed-12)*.95,0,11))+4*(W.flat||0);}
+  {let near=.2;if(!menu&&!dead&&NEAR&&B.a!==B.b){const w=2.75,ins=(x,z)=>{const p=x-B.c.x,q=z-B.c.z,ao=p*B.a.x+q*B.a.z,lo=Math.abs(p*-B.a.z+q*B.a.x),an=p*B.b.x+q*B.b.z,ln=Math.abs(p*-B.b.z+q*B.b.x);return lo<w&&ao<w||ln<w&&an>-w;};
+      if(!ins(cp.x,cp.z))for(let i=1;i<18;i++){const t=i*.25;if(ins(cp.x-Math.sin(yaw)*t,cp.z-Math.cos(yaw)*t)){near=Math.min(3.9,t*.9+.35);break;}if(i===17)near=3.9;}}
+    if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix();}}
+  shake=Math.max(0,shake-dt);cam.position.copy(cp);if(shake>0)cam.position.add(V.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(shake*.35));cam.lookAt(look);cam.rotateZ(menu?0:W.roll*.07);{const vs=[g,...views.values()],near=vs.some(v=>v.room==='roof'&&v.g.visible);sky.update(cam.position,time,near,g.room==='roof'||near&&g.len-P.s<6,dpr*R.domElement.clientHeight/844);}if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,menu?1:damp(5,dt));cam.updateProjectionMatrix();}
+  // only what can be seen gets drawn: side corridors stay hidden behind the walls until the corner is near
+  const far=g.len-P.s;g.g.visible=true;for(const q of next){q.g.visible=far<30;if(far<30)q.all();}if(old){old.g.visible=P.s<11&&!caught;old.lampOut.visible=P.s<-1.5;}
+  U.uTime.value=time;U.uKey.value.copy(pos).addScaledVector(F,menu?2.6:-2.2).addScaledVector(Rr,menu?1.6:.6).setY(3.4);if(held)U.uKey.value.lerp(V.copy(eyeAt).lerp(cp,.5).setY(eyeAt.y+3.2),held);
+  const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.7*sh,1,(menu?2:2.7)*sh);herShade.visible=her.visible;herShade.position.set(her.position.x,.021,her.position.z);
+  cat.tone(actor);hud();R.render(scene,cam);warm(R,1.6,missing());
+}
+const set=(id,v)=>{if(seen[id]!==v)$(id).textContent=seen[id]=v;};
+let hudAt=0;function hud(){if(mode!=='run'||(time-hudAt<.08&&time>=hudAt&&P.mult===seen.m))return;hudAt=time;set('sc',nf(P.score));set('dist',km(P.d));set('pc',nf(P.pillows));{const m=Math.floor((rec.crumb+P.pillows-paid)/100)+won;if(m!==seen.mm){if(m>(seen.mm||0)&&m>0)retrigger($('mc'),'up');seen.mm=m;$('mc').textContent=m;$('mcb').style.visibility=m?'':'hidden';}}if(ghost){const s=ghost.sim,d=Math.round(P.d-s.d);set('rv',s.mode!=='run'?`${race.name}: ${nf(race.score)}`:Math.abs(d)<10?`${race.name} yanında`:`${race.name} ${km(Math.abs(d))} m ${d>0?'geride':'önde'}`);}else set('rv','');set('pw',[P.shield&&'Baloncuk',P.magnet>0&&`Mıknatıs ${Math.ceil(P.magnet)}`,P.double>0&&`Çift puan ${Math.ceil(P.double)}`,P.paws>0&&`Süper pati ${Math.ceil(P.paws)}`,P.robot>0&&`Robot ${Math.ceil(P.robot)}`].filter(Boolean).join('\n'));const w=Math.round(P.zoom>0?P.zoom*20:P.fill/ZOOM_NEED*100);if(seen.w!==w)$('zf').style.width=(seen.w=w)+'%';
+  const m=P.mult,e=$('mult');if(m!==seen.m){if(m>1){const up=m>(seen.m||1);e.className='on';if(up)retrigger(e,'up');e.textContent='x'+m;}else if(!e.classList.contains('lost'))e.className='';$('heat').style.opacity=(m-1)*.13;$('heat').style.display=m>1?'':'none';seen.m=m;}
+  if(m>1){const h=Math.round(P.hold/HOLD*50)*2;if(h!==seen.h)e.style.setProperty('--h',(seen.h=h)+'%');}}
+
+// ---- controls
+let tx=0,ty=0,down=false,last='',pid=-1;
+addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;if(mode==='run'&&P.mode==='dead'&&P.t>(P.dead==='lady'?HUG+2:.9))return finish();if(down&&e.pointerId!==pid&&!e.isPrimary)return;pid=e.pointerId;down=true;last='';tx=e.clientX;ty=e.clientY;});
+addEventListener('pointermove',e=>{if(!down||e.pointerId!==pid)return;const x=e.clientX-tx,y=e.clientY-ty,k=Math.abs(x)>Math.abs(y)?(x<0?'L':'R'):(y<0?'U':'D');
+  if(k===last){tx=e.clientX;ty=e.clientY;return;}                       // the same stroke going on
+  if(Math.hypot(x,y)<(last?26:13))return;last=k;tx=e.clientX;ty=e.clientY;input(k);});
+for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(e.pointerId===pid)down=false;});
+const KEYS={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowUp:'U',w:'U',' ':'U',ArrowDown:'D',s:'D'};
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='Escape'||e.key==='p')return mode==='run'?pause():mode==='pause'?resume():0;const k=KEYS[e.key];if(!k)return;if(mode==='run'){e.preventDefault();input(k);}});
+function pause(){if(mode!=='run')return;mode='pause';show('pz');rest();}
+function resume(){wake();mode='run';show('hud');lastT=performance.now();}
+function home(){race=ghost=null;daily=false;lady.call(heir||lady.other());heir='';reset();mode='menu';atHome(true);yaw=0;show('menu');}
+$('dno').onclick=()=>{race=null;show('menu');};$('dgo').onclick=()=>{daily=false;launch();};
+const launch=()=>{kick=0;bank=0;start(daily?daySeed(today()):window.G?.seed);first=true;yaw=0;};
+// the first run of a visit starts with what Muffin did
+let shown=false;const blink=()=>retrigger($('cut'));
+$('dy').onclick=()=>{wake();dayScreen();};$('yx').onclick=()=>show('menu');$('ygo').onclick=()=>{daily=true;blink();launch();};
+$('go').onclick=()=>{daily=false;wake();if(pet.p.asleep){lights(true);}if(shown||race||window.G)return launch();shown=true;show('film');room.play(()=>{blink();launch();});};
+$('film').onpointerdown=()=>{if(room.film)room.skip(()=>{blink();launch();});};
+$('again').onclick=launch;$('pause').onclick=pause;$('res').onclick=resume;$('home').onclick=home;$('quit').onclick=()=>{finish();home();}; // leaving in the middle keeps what was won
+// ---- things for the room: tap to see it in place, then buy
+let want=null;
+function goods(){$('gp').textContent=nf(purse());$('gshelf').innerHTML=GOODS.map(([id,n,p])=>`<button data-g="${id}" class="${want===id?'sel':''}">${n}<small>${owns(id)?'Evde':nf(p)}</small></button>`).join('');
+  const w=GOODS.find(x=>x[0]===want),b=$('gbuy');$('gt').textContent=w?w[3]:'Muffin aldığın her şeyi kullanır';b.disabled=!w||!owns(w[0])&&purse()<w[2];b.style.opacity=b.disabled?.6:1;b.textContent=!w?'Birini seç':owns(w[0])?'Kullansın':purse()<w[2]?`${nf(w[2]-purse())} yastık eksik`:`${nf(w[2])} yastığa al`;}
+$('gs').onclick=()=>{wake();lights(true);want=null;show('goods');goods();};$('gx').onclick=()=>{room.leave();show('menu');};
+$('gshelf').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const x=$('gshelf').scrollLeft;want=b.dataset.g;room.try(want);S.pick(4);goods();$('gshelf').scrollLeft=x;};
+$('gbuy').onclick=()=>{const w=GOODS.find(x=>x[0]===want);if(!w)return;if(!owns(w[0])){if(purse()<w[2])return;earn(-w[2]);rec.goods.push(w[0]);saveRec();room.stock(owns);room.arrive(w[0]);S.meow();goods();}else{room.act(w[0]);room.leave();show('menu');}};
+$('tk').onclick=()=>{wake();show('tasks');menuInfo();};$('tx').onclick=()=>show('menu');
+// ---- a picture to keep: the room as it is now, printed on instant film
+let film=null;
+function snapPhoto(){const old=R.getPixelRatio(),w=innerWidth,h=innerHeight,W0=1080,H0=1080,k=Math.max(W0/w,H0/h)*(cam.aspect<.8?1:1);R.setPixelRatio(Math.min(3,k));R.setSize(w,h,false);U.uRes.value.set(w*R.getPixelRatio(),h*R.getPixelRatio());cat.look(true,0);room.quiet();R.render(scene,cam);
+  const c=document.createElement('canvas');c.width=1200;c.height=1440;const g=c.getContext('2d'),src=R.domElement,q=Math.min(src.width,src.height),v=holder.position.clone().setY(holder.position.y+.8).project(cam),sx=clamp((v.x+1)/2*src.width-q/2,0,src.width-q),sy=clamp((1-v.y)/2*src.height-q*.56,0,src.height-q);
+  g.fillStyle='#fffaf0';g.fillRect(0,0,1200,1440);g.drawImage(src,sx,sy,q,q,60,60,1080,1080);g.strokeStyle='#0002';g.lineWidth=2;g.strokeRect(60,60,1080,1080);g.fillStyle='#5b2347';g.textAlign='center';g.font='800 104px B,sans-serif';g.fillText('Muffin',600,1275);g.font='600 46px B,sans-serif';g.fillStyle='#9a5a7a';g.fillText(new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}),600,1352);
+  R.setPixelRatio(old);size();return c;}
+$('ph').onclick=()=>{wake();const c=snapPhoto();blink();S.shutter();c.toBlob(b=>{if(!b||mode!=='menu'||$('menu').hidden)return;film=new File([b],'Muffin.jpg',{type:'image/jpeg'});$('fi').src=URL.createObjectURL(b);show('foto');},'image/jpeg',.92);};
+$('fx').onclick=()=>{URL.revokeObjectURL($('fi').src);show('menu');};
+$('fs').onclick=async()=>{try{if(navigator.canShare?.({files:[film]})){await navigator.share({files:[film]});return;}}catch(e){if(e.name==='AbortError')return;}const a=document.createElement('a');a.href=$('fi').src;a.download='Muffin.jpg';a.click();};
+// ---- touching the room: stroke Muffin, tap a thing to have it used, tap the floor to call, drag to look round
+{const v=new T.Vector3(),on=(x,y,z,e,r)=>{v.set(x,y,z).project(cam);return Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY)<r;},hit=e=>{const c=room.C,d=cam.position.distanceTo(holder.position),r=innerHeight/(d*Math.tan(cam.fov*Math.PI/360)*2);return on(c.x,c.y+.75,c.z,e,r*1.15);};
+  let st=null;const idle=e=>mode==='menu'&&!room.film&&!$('menu').hidden&&!e.target.closest('button,a');
+  addEventListener('pointerdown',e=>{if(!idle(e))return;wake();st={x:e.clientX,y:e.clientY,moved:0,pet:hit(e)};if(st.pet){room.pet();if(!rec.petted){rec.petted=1;saveRec();}}});
+  addEventListener('pointermove',e=>{if(!st||mode!=='menu')return;const dx=e.clientX-st.x;st.moved+=Math.abs(dx)+Math.abs(e.clientY-st.y);st.x=e.clientX;st.y=e.clientY;if(st.pet){if(hit(e))room.pet();}else room.pan(-dx/innerWidth*6);});
+  addEventListener('pointercancel',()=>st=null);addEventListener('pointerup',e=>{const s=st;st=null;if(!s||s.pet||s.moved>14||mode!=='menu')return;
+    if(room.gift.visible&&on(room.gift.position.x,.5,room.gift.position.z,e,70))return unwrap();if(pet.p.asleep){say('Şşş, Muffin uyuyor',1);return;}
+    for(const[k,o,y]of room.spots())if(on(o.x,y,o.z,e,46)){S.pick(3);if(k==='eat')rings.food.click();else room.act(k);return;}
+    v.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,.5).unproject(cam).sub(cam.position);const t=-cam.position.y/v.y;if(t>0){v.multiplyScalar(t).add(cam.position);if(v.z<1&&v.z>-9){puff(v.clone().setY(.1),4,['#fff','#ffcf73'],1.4);S.pick(1);room.call(v.x,v.z);}}});}
+// ---- wardrobe screen: tap to try on, then buy or wear
+let pickd=null;
+function closet(){$('cp2').textContent=nf(purse());$('shelf').innerHTML=WEAR.map(([id,n,p,rk])=>`<button data-w="${id}" class="${pickd===id?'sel':''}">${n}<small>${rec.wear===id?'Takılı':has(id)?'Senin':rk?RANKS[rk]+' rütbesi':nf(p)}</small></button>`).join('');
+  const w=WEAR.find(x=>x[0]===pickd),b=$('buy');b.disabled=false;b.style.opacity=1;if(!w){b.textContent='Birini seç';b.disabled=true;b.style.opacity=.6;}else if(rec.wear===w[0])b.textContent='Çıkar';else if(has(w[0]))b.textContent='Tak';else{const no=w[3]||purse()<w[2];b.textContent=w[3]?`${RANKS[w[3]]} olunca`:no?`${nf(w[2]-purse())} yastık eksik`:`${nf(w[2])} yastığa al`;b.disabled=no;b.style.opacity=no?.6:1;}}
+$('cl').onclick=()=>{wake();lights(true);pickd=rec.wear||null;show('closet');closet();$('shelf').querySelector('.sel')?.scrollIntoView({inline:'center'});};$('cx').onclick=()=>{wear(rec.wear);show('menu');};
+$('shelf').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=$('shelf').scrollLeft;pickd=b.dataset.w;wear(pickd);S.pick(4);closet();$('shelf').scrollLeft=x;};
+$('buy').onclick=()=>{const w=WEAR.find(x=>x[0]===pickd);if(!w)return;if(rec.wear===w[0])rec.wear=null;else{if(!has(w[0])){if(w[3]||purse()<w[2])return;earn(-w[2]);rec.own.push(w[0]);S.meow();}rec.wear=w[0];S.power();}saveRec();wear(rec.wear);closet();};
+{let h;const t=document.querySelector('h1');t.addEventListener('pointerdown',()=>h=setTimeout(stats,900));for(const e of['pointerup','pointercancel','pointerleave'])t.addEventListener(e,()=>clearTimeout(h));$('sx').onclick=()=>$('stats').hidden=true;$('cp').onclick=()=>navigator.clipboard?.writeText($('st').textContent).then(()=>$('cp').textContent='Kopyalandı');if(location.hash==='#stats')stats();}
+const SND=()=>{for(const e of document.querySelectorAll('.snd'))e.textContent=soundOn()?'Sesi kapat':'Sesi aç';for(const e of document.querySelectorAll('.mus'))e.textContent=musicOn()?'Müziği kapat':'Müziği aç';const b=$('mub');b.className='mini'+(musicOn()&&soundOn()?'':' off');b.setAttribute('aria-label',musicOn()?'Müziği kapat':'Müziği aç');};SND();
+addEventListener('click',e=>{const s=e.target.closest('.snd'),m=e.target.closest('.mus,#mub');if(!s&&!m)return;wake();if(s)toggleSound();else if(!soundOn()&&!musicOn()||soundOn())toggleMusic();if(m&&musicOn()&&!soundOn())toggleSound();SND();});
+addEventListener('pagehide',saveRec);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRec();pause();rest();}else if(mode!=='pause')wake();});
+
+const keepSharp=()=>{rec.sharp={px:sharp.px,top:sharp.found||99,lite:sharp.lite&&(WEAK||sharp.px<=sharp.min+.01),half:sharp.half,t:Date.now()};saveRec();};
+let lastT=performance.now(),bank=0;
+function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)return; // an even 30 looks better than anything between 35 and 50
+  const raw=(now-lastT)/1000;lastT=now;const dt=Math.min(.05,raw);
+  if(sharp.frame(raw)){size();if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
+  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
+  if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:P.zoom>0?1.22:P.mult>4?1.07:1,{place:mode==='menu'?'home':P.seg.room,m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
+}
+reset();size();atHome(true);show('menu');receive();
+setTimeout(()=>{$('load').classList.add('off');setTimeout(()=>$('load').remove(),500);},120);
+// ---- on the home screen, and without a connection
+if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+{let ev=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false;});if(ios&&!alone)$('inst').hidden=false;
+  $('inst').onclick=()=>{if(ev){ev.prompt();ev=null;$('inst').hidden=true;}else say('Paylaş menüsünden “Ana Ekrana Ekle” seç',1);};}
+// draw the other rugs and compile everything while the menu is up, so nothing stalls mid-run
+setTimeout(()=>{rain.visible=bubble.visible=true;R.compile(scene,cam);rain.visible=bubble.visible=false;},60);
+if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,flash:()=>{W.flash=1;},snd:{S,music,purr,wake},get sharp(){return sharp;},pet,care,cam,cat,scene,room,daySeed,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;}}});else requestAnimationFrame(frame);

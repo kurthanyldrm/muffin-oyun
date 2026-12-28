@@ -1,0 +1,9 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Muffin taşındı</title>
+<body style="font:700 20px system-ui;text-align:center;padding:30vh 24px;background:#f9d3cb;color:#2b2947">Muffin yeni evine taşındı.<br><a id="a" style="color:#2b2947">Oyuna git</a>
+<script>
+// Sends old visitors to the new address together with their saved progress.
+let u='https://kurthanyldrm.github.io/muffin-oyun/'+location.search,s=null;
+try{s=localStorage.getItem('muffinSave_v4');}catch(e){}
+if(s)u+='#save='+encodeURIComponent(s);
+document.getElementById('a').href=u;location.replace(u);
+</script></body></html>

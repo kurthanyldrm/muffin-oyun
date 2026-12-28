@@ -1,0 +1,12 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muffin kaçıyor</title>
+<meta property="og:title" content="Muffin kaçıyor"><meta property="og:description" content="Kediyle kaç, terlikten kurtul. Geçebilir misin?"><meta property="og:image" content="https://kurthanyldrm.github.io/muffin-oyun/3d/og.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<noscript><meta http-equiv="refresh" content="0;url=3d/"></noscript></head>
+<body style="font:700 20px system-ui;text-align:center;padding:40vh 24px;margin:0;background:#1a1230;color:#fff6e8"><a href="3d/" style="color:inherit">Muffin kaçıyor</a>
+<script>
+// The game lives in 3d/. Saves handed over by the old address are kept; the first game's offline copy is cleared away by sw.js.
+let h=location.hash;
+try{if(h.startsWith('#save=')){const s=decodeURIComponent(h.slice(6));if(!localStorage.getItem('muffinSave_v4')&&typeof JSON.parse(s)==='object')localStorage.setItem('muffinSave_v4',s);h='';}}catch(e){h='';}
+const go=()=>location.replace('3d/'+location.search+h);
+try{navigator.serviceWorker.getRegistration('./').then(r=>r&&r.scope.endsWith('/muffin-oyun/')?r.update():0).catch(()=>{}).finally(go);}catch(e){go();}
+setTimeout(go,1200);
+</script></body></html>
