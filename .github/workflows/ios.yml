@@ -8,9 +8,8 @@ on:
 concurrency: {group: ios, cancel-in-progress: true}
 jobs:
   simulator:
-    # Macs are scarce at times: whichever turns up first will do
-    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-26-intel, macos-15]}}
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-26 # scarce at times: if none turns up within 15 minutes, run it again
+    permissions: {contents: write}
     timeout-minutes: 40
     defaults: {run: {working-directory: app}}
     steps:
@@ -28,4 +27,11 @@ jobs:
         run: bash simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'pictures-${{ matrix.mac }}', path: app/pictures, if-no-files-found: ignore}
+        with: {name: pictures, path: app/pictures, if-no-files-found: ignore}
+      - name: The pictures as a branch, to be looked at without a download
+        if: always()
+        working-directory: app/pictures
+        run: |
+          grep -a "⚡" log.txt | tail -300 > said.txt; rm -f log.txt; for f in *.png; do sips -Z 1100 "$f" >/dev/null; done
+          git init -q -b ios-pictures; git add -A; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA:0:7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures
