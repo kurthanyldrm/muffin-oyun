@@ -350,3 +350,11 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - On his back one hand rubs the belly, the other rests on her knee. On the lap no arm crosses the other; while he turns round to find his place the arms are open.
 - Elbows go out and up while stroking (`high`), so that no forearm cuts through his head.
 - tests/folk.py measures the depth of both hands and forearms against the real skin, thin and fat, kneeling and on all three laps.
+
+## 24. His own sleep (28 December, 22:40)
+"The lights must not go out when he sleeps, he should have a sleep cycle of his own, I should not put him to bed, only be able to wake him."
+- Awake he gets tired within about four hours, sooner with every run; at 30 he goes to bed by himself and sleeps for an hour and a half. At night (23 to 7) he dozes off sooner and longer. That makes eight hours a day in five or six naps (`pass` in pet.js; tests/pet.mjs lives through ten days). It goes on while nobody is there.
+- Not in the middle of a game, while he is stroked or held, brings something or has company (`pet.busy`).
+- Woken by the button in the bar, a tap on him, a run, food or a toy; stroking lets him sleep on. Then he stays up for 18 minutes at least. Out of the first half of his sleep he gets up a little grumpy (-2 happiness).
+- Sleep is no longer something he wants from the player: it is out of `want`, of `mood` and of the red warnings. The bar only shows how rested he is.
+- The dark layer over the page is gone.
