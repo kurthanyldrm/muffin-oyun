@@ -10,16 +10,16 @@ export function makeMoon(){
   // the patch
   {const p=[],u=[],ix=[],N=8;for(let j=0;j<=N;j++)for(const x of[0,1]){const v=j/N,d=(Y0+WY*v)/-DIR[1];p.push(X0+WX*x+DIR[0]*d,.034,Z0+d);u.push(x,v);if(j<N&&!x){const a=j*2;ix.push(a,a+1,a+3,a,a+3,a+2);}}
     const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2));q.setIndex(ix);
-    const m=new T.Mesh(q,mat('varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',`varying vec2 u;uniform float k;uniform vec3 tint;${PANE}void main(){gl_FragColor=vec4(tint*pane(u,.07+.07*u.y)*(1.-.35*u.y)*k,1.);}`));m.renderOrder=2;g.add(m);}
+    const m=new T.Mesh(q,mat('varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',`varying vec2 u;uniform float k;uniform vec3 tint;${PANE}void main(){gl_FragColor=vec4(tint*.34*pane(u,.16+.16*u.y)*(1.-.5*u.y)*k,1.);}`));m.renderOrder=2;g.add(m);}
   // the beam: the window again and again, a little further along each time and a little softer
   {const p=[],u=[],ix=[],N=cut(12);for(let i=0;i<N;i++){const d=.25+6.2*i/N;for(const[x,y]of[[0,0],[1,0],[1,1],[0,1]]){p.push(X0+WX*x+DIR[0]*d,Y0+WY*y+DIR[1]*d,Z0+d);u.push(x,y,d/6.4);}const a=i*4;ix.push(a,a+1,a+2,a,a+2,a+3);}
     const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.setAttribute('q',new T.Float32BufferAttribute(u,3));q.setIndex(ix);
     const m=new T.Mesh(q,mat('attribute vec3 q;varying vec3 u,w;void main(){u=q;w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',`varying vec3 u,w;uniform float t,k;uniform vec3 tint;${PANE}
-void main(){if(w.y<.03)discard;float s=.75+.25*sin(w.x*2.3+w.y*1.7+t*.23)*sin(w.y*2.9-w.z*.8-t*.17);gl_FragColor=vec4(tint*.13*pane(u.xy,.10+.22*u.z)*(1.-.75*u.z)*s*smoothstep(0.,.5,w.y)*k,1.);}`));m.renderOrder=4;m.frustumCulled=false;g.add(m);}
+void main(){if(w.y<.03)discard;float s=.75+.25*sin(w.x*2.3+w.y*1.7+t*.23)*sin(w.y*2.9-w.z*.8-t*.17);gl_FragColor=vec4(tint*.03*pane(u.xy,.22+.26*u.z)*(1.-.75*u.z)*s*smoothstep(0.,.5,w.y)*k,1.);}`));m.renderOrder=4;m.frustumCulled=false;g.add(m);}
   // dust
   {const N=34,p=[];for(let i=0;i<N;i++)p.push(Math.random(),Math.random(),Math.random());const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));
     const m=new T.Points(q,mat(`uniform float t;varying float a;void main(){vec3 s=position;float d=.8+5.4*fract(s.z+t*.012*(.5+s.x));vec3 w=vec3(${X0.toFixed(2)}+${WX.toFixed(2)}*fract(s.x+.06*sin(t*.31+s.y*40.))+${DIR[0].toFixed(2)}*d,${Y0.toFixed(2)}+${WY.toFixed(2)}*fract(s.y+.05*sin(t*.23+s.x*30.))+${DIR[1].toFixed(2)}*d,${Z0.toFixed(2)}+d);a=step(.1,w.y)*(.25+.75*pow(.5+.5*sin(t*(.6+s.x)+s.y*50.),3.))*smoothstep(0.,.15,s.z)*smoothstep(0.,1.2,d-.8)*smoothstep(0.,1.2,6.2-d);vec4 e=viewMatrix*vec4(w,1.);gl_PointSize=(8.+10.*s.y)/-e.z*2.;gl_Position=projectionMatrix*e;}`,
-      'varying float a;uniform float k;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.62,.72,.70)*a*smoothstep(.5,.1,r)*k,1.);}'));m.frustumCulled=false;m.renderOrder=4;g.add(m);}
+      'varying float a;uniform float k;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.3,.34,.32)*a*smoothstep(.5,.1,r)*k,1.);}'));m.frustumCulled=false;m.renderOrder=4;g.add(m);}
   return{g,step(now,k=1){time.value=now;for(const m of g.children)m.material.uniforms.k.value=k*wet.v;},
     // colour of the light outside; when it rains there is little of it
     tint(c,w){const q=new T.Color(c).convertLinearToSRGB();tint.value.set(q.r,q.g,q.b);wet.v=w?.35:1;}};
