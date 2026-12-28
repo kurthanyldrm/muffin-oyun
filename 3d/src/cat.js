@@ -143,7 +143,8 @@ function rig(geo,shells){
       B.fl1.scale.y=L(B.fl1.scale.y,long,q);B.fr1.scale.y=L(B.fr1.scale.y,name==='bat'?1:long,q);
       // tail: streams behind as a counterweight, whips against the turn and trails the spine
       const go=!CALM[name],W=flat?time*17:TAU*ph,T0=[.5,.42,.25,-.2,-.35],up=name==='air'?-.25*(o.vy||0):0;
-      if(name==='belly')for(let i=1;i<=5;i++)r('t'+i,[.62,.52,.5,.42,.3][i-1],.24*S(time*(o.lash?8.5:2.1)-i*.5),0);else if(name==='sleep')[.55,.5,.5,.4,.2].forEach((x,i)=>r('t'+(i+1),x,-.5-i*.08));else for(let i=1;i<=5;i++)r('t'+i,go?T0[i-1]+(i<4?up:0)+.13*S(W-i*.75):S(time*2-i*.7)*.07,go?-turn*(i<4?.4:.15)+.07*S(W*.5-i*.8):o.lash?S(time*8.5-i*.7)*.34:S(time*1.6-i*.8)*.2,0);
+      if(name==='belly')for(let i=1;i<=5;i++)r('t'+i,[.62,.52,.5,.42,.3][i-1],.24*S(time*(o.lash?8.5:2.1)-i*.5),0);else if(name==='sleep')[.55,.5,.5,.4,.2].forEach((x,i)=>r('t'+(i+1),x,-.5-i*.08));else if(name==='held')for(let i=1;i<=5;i++)r('t'+i,[1.2,.32,.12,-.1,-.2][i-1],.16*S(time*(o.beat||3)*.5-i*.6),0); // hangs straight down, clear of whoever holds her
+      else for(let i=1;i<=5;i++)r('t'+i,go?T0[i-1]+(i<4?up:0)+.13*S(W-i*.75):S(time*2-i*.7)*.07,go?-turn*(i<4?.4:.15)+.07*S(W*.5-i*.8):o.lash?S(time*8.5-i*.7)*.34:S(time*1.6-i*.8)*.2,0);
       const cross=o.mood==='angry';B.earL.rotation.z=cross?.42:0;B.earR.rotation.z=cross?-.42:0;maw.visible=!!o.hiss&&!isReal;if(o.hiss)maw.scale.set(1.45,.95+.6*o.hiss+.05*S(time*40),1.1);
       B.earL.rotation.x=B.earR.rotation.x=cross?.55:name==='slide'||flat?.75:o.mood==='shock'?.45:go?.16+.05*S(W*2):0;
       flag.forEach((j,i)=>{const w=go?1:0;j.rotation.set(w?S(time*13-i*1.1)*.28-(i?0:.42):(i?.12:.1),w?S(time*8-i)*.16-turn*.3:0,0);});

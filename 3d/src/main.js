@@ -14,7 +14,7 @@ import {makeFood,foodPics} from './food.js';
 
 const seen={};
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-Math.exp(-k*dt);
-let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});}catch(e){$('load').remove();$('err').style.display='grid';throw e;}
+let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){$('load').remove();$('err').style.display='grid';throw e;}
 // A weak graphics chip, by its name or because it turned out so last time: fewer pixels to begin with, shorter shaders, thinner fur.
 let CHIP='';
 const WEAK=(()=>{if(/[?&]lite/.test(location.search))return true;let n='';try{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));}catch{}CHIP=n;let was=false;try{was=!!JSON.parse(localStorage.getItem('muffin3d_v1'))?.sharp?.lite;}catch{}
@@ -31,11 +31,14 @@ const bubble=new T.Mesh(new T.SphereGeometry(1.2,28,20),mats.bubble);scene.add(b
 const BLOB=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),blob=(w,d)=>{const b=new T.Mesh(BLOB,mats.blob);b.scale.set(w,1,d);b.position.y=.02;b.renderOrder=1;return b;};
 const board=dress(props.robot.clone(),mats);board.visible=false;scene.add(board);
 
+// the glow round the edge when things get hot or somebody is close behind. Part of the picture, not of the page: a see-through
+// layer over the whole screen is put together again by the browser for every frame, at three times the sharpness
+const HEAT='#ff7a2a',DANGER='#e0102e',veil=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0},c:{value:new T.Color()}},vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c,a*smoothstep(.75,1.75,dot(u,u)));\n#include <colorspace_fragment>\n}'}));m.frustumCulled=false;m.renderOrder=99;m.visible=false;scene.add(m);return m;})();
 const catShade=blob(1.6,2.6),herShade=blob(1.7,1.7);scene.add(catShade,herShade);
 let dpr=1,lite=false;
-const BUDGET=WEAK?[4.6e5,5e5]:PHONE?[8.6e5,8.6e5]:[2e6,2.6e6]; // pixels per frame to begin with, and at most, whatever the size of the screen
+const BUDGET=WEAK?[4.6e5,5e5]:PHONE?[1.34e6,1.34e6]:[2e6,2.6e6]; // pixels per frame to begin with, and at most, whatever the size of the screen
 let sharp=null;
-function size(){const w=innerWidth,h=innerHeight,most=i=>Math.min(devicePixelRatio||1,Math.sqrt(BUDGET[i]/(w*h)));if(!sharp){const k=rec.sharp;sharp=new Quality({lite:WEAK,half:!!k?.half&&Date.now()-k.t<864e5,start:Math.min(most(0),k?.px||9),max:most(1),ceil:k&&Date.now()-k.t<2592e5?k.top:99});}
+function size(){const w=innerWidth,h=innerHeight,most=i=>Math.min(devicePixelRatio||1,Math.sqrt(BUDGET[i]/(w*h)));if(!sharp){const k=rec.sharp?.v===3?rec.sharp:null;sharp=new Quality({lite:WEAK,min:WEAK?.75:1.5,half:!!k?.half&&Date.now()-k.t<864e5,start:Math.min(most(0),k?.px||9),max:most(1),ceil:k&&Date.now()-k.t<2592e5?k.top:99});}
   dpr=Math.min(sharp.px,most(1));lite=sharp.lite;R.setPixelRatio(dpr);U.uRes.value.set(w*dpr,h*dpr);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',size);
 // phones may throw the picture away while the page is in the background; if it does not come back, start afresh
@@ -126,7 +129,7 @@ rb.setAttribute('position',new T.BufferAttribute(rp,3).setUsage(T.DynamicDrawUsa
 const strip=new T.Mesh(new T.PlaneGeometry(6.4,.8).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}));strip.renderOrder=2;strip.visible=false;scene.add(strip);
 // ---- run: the rules live in sim.js, this side only shows what happened
 const CONTACT=.5*1.25; // metres a paw stays down
-let P=null,mode='menu',time=0,yaw=0,shake=0,theme=null,kick=0,paid=0,W={},cur=null,prev=null,perf={n:0,t:0,worst:0};const calm={n:0,t:0,worst:0,late:0};
+let P=null,mode='menu',time=0,yaw=0,shake=0,theme=null,kick=0,paid=0,W={},cur=null,prev=null,perf={n:0,t:0,worst:0,late:0,own:0,js:0,sum:0};const calm={n:0,t:0,worst:0,late:0};
 // ---- the rival: a see-through Muffin that repeats the moves carried by a challenge link
 let race=null,ghost=null,gA=null,gB=null,rival=null,beaten=false;
 const ghostMat=new T.MeshBasicMaterial({color:'#58d4ff',transparent:true,opacity:.4});
@@ -145,7 +148,7 @@ const wear=id=>{for(const k in hats)hats[k].visible=k===id;};wear(rec.wear);
 const snap=()=>{const v=views.get(P.seg)||viewOf(P.seg,views.get(P.old));cur={pos:v.world(P.s,P.x,P.y),ph:P.ph};DIR.copy(v.f);};
 const roll=()=>{let s;do s=(Math.random()*2**31)|0;while(isDay(s));return s;};
 let pet=null; // looked after below; her weight counts in a run
-function reset(seed=roll()){for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf={n:0,t:0,worst:0};trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
+function reset(seed=roll()){for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf={n:0,t:0,worst:0,late:0,own:0,js:0,sum:0};trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
 const retrigger=(e,c='on')=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);};
 let hold=-9;function say(t,keep){if(!keep&&time<hold&&time>hold-3)return;if(keep)hold=time+1.5; // the big moments are not talked over
   const m=$('msg');m.textContent=t;retrigger(m);}
@@ -213,7 +216,7 @@ const nf=n=>Math.floor(n).toLocaleString('tr-TR'),km=d=>nf(d/10),WHY={hole:'Muff
 let heir=''; // who sits in the chair next time; built while the score is on the screen, when nobody notices
 let ran=0,lives=0; // lives bought in this run: the first costs 250 pillows, each one after that twice as much, and there are three
 function finish(){mode='over';purr(0);if(!heir)setTimeout(()=>{if(mode!=='over')return;heir=lady.other();lady.prepare(heir,R);},700);news='';const m=Math.floor(P.d),sc=Math.floor(P.score),nb=sc>rec.score;rec.score=Math.max(rec.score,sc);rec.best=Math.max(rec.best,m);if(!P.revived)rec.runs++;const gone=Math.floor(P.score);mis.reach('dist',m);mis.reach('score',gone);const got=P.pillows-paid,extra=race?0:Math.round(got*pet.bonus);pet.tick();pet.run(P.d-ran);ran=P.d;{const c=rec.crumb+got+extra;won+=Math.floor(c/100);rec.mama+=Math.floor(c/100);rec.crumb=c%100;}saveRec();earn(got+extra);paid=P.pillows;
-  log({t:Math.round(P.time),d:m,s:sc,x:P.maxMult,k:P.nears,e:P.evades,y:P.pillows,w:P.dead==='fall'?P.why:'yakalandı/'+P.why,fps:Math.round(perf.n/Math.max(.1,perf.t)),low:Math.round(perf.worst*1000),px:Math.round(dpr*100)/100,kg:Math.round(pet.kg*10)/10,v:COURSE});
+  log({t:Math.round(P.time),d:m,s:sc,x:P.maxMult,k:P.nears,e:P.evades,y:P.pillows,w:P.dead==='fall'?P.why:'yakalandı/'+P.why,fps:Math.round(perf.n/Math.max(.1,perf.t)),low:Math.round(perf.worst*1000),px:Math.round(dpr*100)/100,lt:Math.round(perf.late/Math.max(1,perf.n)*1000)/10,ow:perf.own,js:Math.round(perf.sum/Math.max(1,perf.n)*1e4)/10,kg:Math.round(pet.kg*10)/10,v:COURSE});
   const up=mis.end(),gift=up&&WEAR.find(w=>w[3]===up);if(up)earn(150*up);
   $('why').textContent=up?`Rütbe atladın: ${RANKS[up]}`:nb&&rec.runs>1?'Yeni rekor!':WHY[P.why]||'Terliğe yakalandın';$('od').textContent=nf(sc);
   const next=[...WEAR.filter(w=>w[2]&&!has(w[0])),...GOODS.filter(w=>!owns(w[0]))].sort((a,b)=>a[2]-b[2])[0],left=next?next[2]-purse():0;
@@ -246,9 +249,9 @@ function hugSpot(g){const turned=P.why==='corner'?2.5:0,d=g.data,b0=clamp(P.s-P.
 function revive(){lives++;W.spot=null;W.eu=W.ex=0;W.key=undefined;W.x1=undefined;W.px=undefined;for(const m of W.hid||[])m.visible=true;W.hid=null;W.told=W.hugged=0;purr(0);for(const v of views.values())v.open();P.revive();trail.length=0;syncViews();snap();prev=cur;first=true;mode='run';show('hud');S.power();say('Kaldığın yerden');}
 // last 20 runs, for tuning the difficulty (hold the title for a second, or open with #stats)
 function log(e){const l=get('muffin3d_log').l||[];l.unshift(e);put('muffin3d_log',{l:l.slice(0,20)});}
-function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
+function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}${e.js===undefined?'':`, geciken %${e.lt} (${e.ow} kod), kod ${e.js} ms`}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
 function menuInfo(){$('best').textContent=status();$('mp').textContent=nf(purse());{const q=dayRec();$('ds2').textContent=tries()>0?DAY[ruleOf(daySeed(q.d))][0]+`, ${tries()} hak`:`En iyin ${nf(q.best)}`;}$('mm').innerHTML=mis.html();}
-function show(id){if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');$('heat').style.opacity=0;if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','day','foto','feed','comb','laser'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
+function show(id){if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','day','foto','feed','comb','laser'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
 
 // ---- drawing
 const look=new T.Vector3(),cp=new T.Vector3(),pos=new T.Vector3(),D0=new T.Vector3(),D1=new T.Vector3();let first=true;
@@ -350,12 +353,12 @@ function draw(dt,alpha=1){
     if(held){ // picked up, told off, and then squeezed: she never was all that angry
       lady.hide=1;W.spot??=hugSpot(g);const e=held*held*(3-2*held),h=hug*hug*(3-2*hug),turn=P.why==='corner'?2.5*e:0,w=lerp(her.rotation.y,head-Math.PI*2*Math.round((head-her.rotation.y)/(Math.PI*2)),e)+turn,fx=-Math.sin(w),fz=-Math.cos(w),rx=Math.cos(w),rz=-Math.sin(w),sw=Math.sin(time*3.2)*.1*h,tall=W.size*lady.now.tall,out=lerp(.98,.47,h)*tall/1.24,q=W.spot.side,sd=q*(.1*h+sw*.3);her.rotation.y=w-q*h*.12;her.position.lerp(g.world(W.spot.s,W.spot.x,0,V),e);
       V.set(her.position.x+fx*out+rx*sd,her.position.y+tall*lerp(.8,.84,h)+Math.abs(Math.sin(time*9))*.05*(1-h),her.position.z+fz*out+rz*sd);holder.position.lerp(V,e);holder.rotation.set(0,w+(1-h)*Math.sin(time*9)*.09+yell*.12*Math.sin(time*13),0);
-      {const m=holder.position,p=(i,f,s,y)=>(W.hands??=[new T.Vector3(),new T.Vector3()])[i].set(m.x+fx*f+rx*s,m.y+y,m.z+fz*f+rz*s);if(hug>.35){p(0,.12,-q*.31,.2);p(1,.47,-q*.2,.66);}else{p(0,-.02,-.31,.68);p(1,-.02,.31,.68);}lady.pose(hug>.35?'hug':'hold',time,0,{grab:W.hands,side:q});}
+      {const m=holder.position,p=(i,f,s,y)=>(W.hands??=[new T.Vector3(),new T.Vector3()])[i].set(m.x+fx*f+rx*s,m.y+y,m.z+fz*f+rz*s);if(hug>.35){p(0,.1,-.3,.5);p(1,.1,.3,.5);}else{p(0,-.02,-.31,.68);p(1,-.02,.31,.68);}lady.pose(hug>.35?'hug':'hold',time,0,{grab:W.hands,side:q});}
       if(P.t>.36&&!W.told&&mode==='run'){W.told=1;$('msg').classList.remove('on');shout('caught',1);S.meow();W.hid=[];for(const[it,m]of g.items)if(Math.abs(it.s-P.s)<8&&m.visible){m.visible=false;if(it.mark)it.mark.visible=false;W.hid.push(m);}} // room for the two of them
      if(h>.2&&!W.hugged){W.hugged=1;S.protest();buzz(120);}
       if(h>.4&&(W.heart=(W.heart||0)-dt)<0){W.heart=.13;const q=hearts[W.hi=((W.hi||0)+1)%hearts.length];q.position.copy(her.position).lerp(holder.position,.4);q.position.y=her.position.y+2.95*lady.now.tall+rnd(0,.25);q.position.x+=rnd(-.55,.55);q.l=1;q.v=rnd(-.35,.35);}}}
   const eyeAt=held?pos.clone().lerp(V.copy(her.position).add(holder.position).multiplyScalar(.5).setY(her.position.y),held):pos;coinIM.visible=!held;
-  const dg=dead||menu?0:Math.round(clamp(P.near/4,0,1)*(.34+.1*Math.sin(time*11))*20)/20;if(dg!==seen.dg){$('dg').style.opacity=seen.dg=dg;$('dg').style.display=dg?'':'none';}
+  const dg=dead||menu?0:Math.round(clamp(P.near/4,0,1)*(.34+.1*Math.sin(time*11))*20)/20;W.heat=lerp(W.heat||0,dead||menu?0:(mult-1)*.13,damp(4,dt));{const h=W.heat,a=Math.max(h,dg),u=veil.material.uniforms;veil.visible=a>.01;if(veil.visible){u.a.value=a;u.c.value.copy(hue(HEAT)).lerp(hue(DANGER),dg/(h+dg));}}
   const pin=lady.pin,ps=atk?.kind==='pin'&&atk.warn<=0?spot(atk.rel):null;pin.visible=!!ps;if(ps){pin.position.copy(ps.p).setY(.44);pin.rotation.set(-(P.d+atk.rel)/.42,ps.y,0,'YXZ');}
   strip.visible=!!atk&&!atk.hit&&!dead;if(strip.visible){strip.position.copy(g.world(P.s+.2,0,.035));strip.rotation.y=g.h*Math.PI/2;strip.material.color.copy(hue(atk.kind==='pin'?'#ff8a2a':'#4aa8ff'));strip.material.opacity=.35+.35*Math.sin(time*22);}
   // the braver, the hotter: fur stands up, eyes glow, the edge of the screen warms
@@ -389,9 +392,9 @@ function draw(dt,alpha=1){
   cat.tone(actor);hud();R.render(scene,cam);warm(R,1.6,missing());
 }
 const set=(id,v)=>{if(seen[id]!==v)$(id).textContent=seen[id]=v;};
-let hudAt=0;function hud(){if(mode!=='run'||(time-hudAt<.08&&time>=hudAt&&P.mult===seen.m))return;hudAt=time;set('sc',nf(P.score));set('dist',km(P.d));set('pc',nf(P.pillows));{const m=Math.floor((rec.crumb+P.pillows-paid)/100)+won;if(m!==seen.mm){if(m>(seen.mm||0)&&m>0)retrigger($('mc'),'up');seen.mm=m;$('mc').textContent=m;$('mcb').style.visibility=m?'':'hidden';}}if(ghost){const s=ghost.sim,d=Math.round(P.d-s.d);set('rv',s.mode!=='run'?`${race.name}: ${nf(race.score)}`:Math.abs(d)<10?`${race.name} yanında`:`${race.name} ${km(Math.abs(d))} m ${d>0?'geride':'önde'}`);}else set('rv','');set('pw',[P.shield&&'Baloncuk',P.magnet>0&&`Mıknatıs ${Math.ceil(P.magnet)}`,P.double>0&&`Çift puan ${Math.ceil(P.double)}`,P.paws>0&&`Süper pati ${Math.ceil(P.paws)}`,P.robot>0&&`Robot ${Math.ceil(P.robot)}`].filter(Boolean).join('\n'));const w=Math.round(P.zoom>0?P.zoom*20:P.fill/ZOOM_NEED*100);if(seen.w!==w)$('zf').style.width=(seen.w=w)+'%';
-  const m=P.mult,e=$('mult');if(m!==seen.m){if(m>1){const up=m>(seen.m||1);e.className='on';if(up)retrigger(e,'up');e.textContent='x'+m;}else if(!e.classList.contains('lost'))e.className='';$('heat').style.opacity=(m-1)*.13;$('heat').style.display=m>1?'':'none';seen.m=m;}
-  if(m>1){const h=Math.round(P.hold/HOLD*50)*2;if(h!==seen.h)e.style.setProperty('--h',(seen.h=h)+'%');}}
+let hudAt=0;function hud(){if(mode!=='run'||(time-hudAt<.08&&time>=hudAt&&P.mult===seen.m))return;hudAt=time;set('sc',nf(P.score));set('dist',km(P.d));set('pc',nf(P.pillows));{const m=Math.floor((rec.crumb+P.pillows-paid)/100)+won;if(m!==seen.mm){if(m>(seen.mm||0)&&m>0)retrigger($('mc'),'up');seen.mm=m;$('mc').textContent=m;$('mcb').style.visibility=m?'':'hidden';}}if(ghost){const s=ghost.sim,d=Math.round(P.d-s.d);set('rv',s.mode!=='run'?`${race.name}: ${nf(race.score)}`:Math.abs(d)<10?`${race.name} yanında`:`${race.name} ${km(Math.abs(d))} m ${d>0?'geride':'önde'}`);}else set('rv','');set('pw',[P.shield&&'Baloncuk',P.magnet>0&&`Mıknatıs ${Math.ceil(P.magnet)}`,P.double>0&&`Çift puan ${Math.ceil(P.double)}`,P.paws>0&&`Süper pati ${Math.ceil(P.paws)}`,P.robot>0&&`Robot ${Math.ceil(P.robot)}`].filter(Boolean).join('\n'));const w=Math.round(P.zoom>0?P.zoom*20:P.fill/ZOOM_NEED*100);if(seen.w!==w)$('zf').style.transform=`scaleX(${(seen.w=w)/100})`;
+  const m=P.mult,e=$('mult');if(m!==seen.m){if(m>1){const up=m>(seen.m||1);e.className='on';if(up)retrigger(e,'up');e.textContent='x'+m;}else if(!e.classList.contains('lost'))e.className='';seen.m=m;}
+  if(m>1){const h=Math.round(P.hold/HOLD*12.5)*8;if(h!==seen.h)e.style.setProperty('--h',(seen.h=h)+'%');}}
 
 // ---- controls
 let tx=0,ty=0,down=false,last='',pid=-1;
@@ -452,13 +455,14 @@ addEventListener('click',e=>{const s=e.target.closest('.snd'),m=e.target.closest
 addEventListener('pagehide',saveRec);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRec();pause();rest();}else if(mode!=='pause')wake();});
 
-const keepSharp=()=>{rec.sharp={px:sharp.px,top:sharp.found||99,lite:sharp.lite&&(WEAK||sharp.px<=sharp.min+.01),half:sharp.half,t:Date.now()};saveRec();};
-let lastT=performance.now(),bank=0;
+const keepSharp=()=>{rec.sharp={v:3,px:sharp.px,top:sharp.found||99,lite:sharp.lite&&(WEAK||sharp.px<=sharp.min+.01),half:sharp.half,t:Date.now()};saveRec();};
+let lastT=performance.now(),bank=0,even=1/60;
 function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)return; // an even 30 looks better than anything between 35 and 50
-  const raw=(now-lastT)/1000;lastT=now;const dt=Math.min(.05,raw);
+  const raw=(now-lastT)/1000;lastT=now;even=Math.abs(raw-even)<even*.25?even+(raw-even)*.06:raw;const dt=Math.min(.05,even),t0=performance.now(); // the clock ticks in whole milliseconds, the screen does not: an evened-out step keeps the motion smooth
   if(sharp.frame(raw)){size();if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
-  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
+  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);if(raw>.022&&raw<.5){perf.late++;if(perf.js>.008)perf.own++;}}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
   if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:P.zoom>0?1.22:P.mult>4?1.07:1,{place:mode==='menu'?'home':P.seg.room,m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
+  perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;
 }
 reset();size();atHome(true);show('menu');receive();
 setTimeout(()=>{$('load').classList.add('off');setTimeout(()=>$('load').remove(),500);},120);

@@ -29,9 +29,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 #c9799b}
 button:focus-visible,.a:focus-visible{outline:3px solid #ffd56b;outline-offset:3px}
 .big{font-size:27px;font-weight:800;padding:13px 52px 15px;border-radius:38px/30px;background:#ffcf5e}
 .txt{background:none;box-shadow:none;color:#fff6e8;text-decoration:underline;text-underline-offset:4px;padding:6px 12px}
-.sh{text-shadow:0 2px 0 #2a1540,0 0 3px #2a1540,0 0 9px #2a1540cc}
-#heat{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(115% 80% at 50% 50%,transparent 55%,#ff7a2a)}
-#dg{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(120% 78% at 50% 42%,transparent 62%,#e0102e)}
+.sh{text-shadow:0 2px 0 #1a1230,0 0 2px #1a1230}
 #mult{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));margin-left:-34px;width:68px;height:68px;display:grid;place-content:center;font-size:32px;font-weight:800;color:#5b2347;border-radius:50%;opacity:0;transition:opacity .2s;background:radial-gradient(closest-side,#ffcf5e 78%,transparent 80%),conic-gradient(#fff1dc var(--h,0%),#2a1540aa 0)}
 #mult.on{opacity:1}#mult.up{animation:mu .4s}@keyframes mu{40%{transform:scale(1.45) rotate(-7deg)}}#mult.lost{animation:ml .5s both}@keyframes ml{to{transform:translateY(60px) rotate(40deg);opacity:0}}
 #fl{position:fixed;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 170px);text-align:center;pointer-events:none;font-size:19px;font-weight:800;color:#ffe08a;text-shadow:0 2px 0 #7a2a10,0 3px 10px #000a}#fl b{position:absolute;left:0;right:0;opacity:0}#fl b.on{animation:fl .8s both}@keyframes fl{0%{opacity:0;transform:translateY(14px) scale(.7)}20%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-26px)}}
@@ -44,14 +42,14 @@ button:focus-visible,.a:focus-visible{outline:3px solid #ffd56b;outline-offset:3
 #rv{font-weight:800;color:#9fe8ff;font-size:16px;min-height:1.3em}
 #ask input{font:inherit;font-size:24px;font-weight:800;text-align:center;width:250px;padding:10px 14px;border:0;border-radius:22px;background:#fff1dc;color:#5b2347;user-select:text;-webkit-user-select:text}#ask input:focus{outline:3px solid #ffd56b}
 #stats{background:#0b0a16f2;color:#fff6e8;overflow:auto;gap:10px;pointer-events:auto;justify-content:flex-start}#stats pre{font:500 12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:0;user-select:text;-webkit-user-select:text}
-#hud{flex-direction:row;justify-content:space-between;align-items:flex-start}
+#hud{transition:none;flex-direction:row;justify-content:space-between;align-items:flex-start}
 #hud>*{pointer-events:none}#hud button{pointer-events:auto;width:50px;height:46px;padding:0;font-size:20px}
 .num{font-size:clamp(26px,9vw,36px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .pil{display:flex;align-items:center;gap:8px;font-size:23px;font-weight:800;margin-top:5px}
 #mc.up{animation:mcu .5s}@keyframes mcu{40%{transform:scale(1.7);color:#ffcf5e}}.pil .mc,.mc{display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 42% 52%,#b06a12 0 19%,transparent 21%),conic-gradient(from 118deg at 62% 52%,#b06a12 0 124deg,transparent 0) 0 0/92% 100%,#ffcf5e;box-shadow:inset 0 0 0 2.5px #e39b22;vertical-align:-5px;margin-right:4px}#fshelf small{font-weight:800}
 .pil i{width:28px;height:21px;background:#fff;border-radius:45%/50%;box-shadow:inset 0 -5px 0 #f7a9bd}
 #zb{position:fixed;left:18px;right:18px;bottom:max(20px,env(safe-area-inset-bottom));height:18px;max-width:420px;margin:auto;border-radius:12px;background:#2a154088;border:3px solid #fff1dc;overflow:hidden}
-#zf{height:100%;width:0;background:linear-gradient(90deg,#ff7f9c,#ffcf5e,#7fe0c0,#7fb8ff,#c79bff);transition:width .15s}
+#zf{height:100%;width:100%;transform:scaleX(0);transform-origin:0 0;background:#ffcf5e}
 #pw{position:fixed;text-align:right;white-space:pre-line;font-weight:800;right:18px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 30px)}
 #msg{position:fixed;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 134px);text-align:center;font-size:clamp(19px,5.6vw,30px);font-weight:800;line-height:1.05;padding:0 20px;pointer-events:none;opacity:0;text-shadow:0 3px 0 #b13a6e,0 6px 20px #2a1540}
 #msg.on{animation:pop 1.5s both}@keyframes pop{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.08)}22%{transform:none}78%{opacity:1}100%{opacity:0}}
@@ -74,7 +72,7 @@ button:focus-visible,.a:focus-visible{outline:3px solid #ffd56b;outline-offset:3
 <div class="lay mid" id="foto" hidden><img id="fi" alt="Muffin'in fotoğrafı"><div class="row"><button class="big" id="fs">Paylaş</button><button id="fx">Kapat</button></div></div>
 <div class="lay" id="film" hidden><p>Geçmek için dokun</p></div>
 <div class="lay" id="hud" hidden><div><div class="num sh" id="sc">0</div><div class="sh"><span id="dist">0</span> m</div><div class="sh" id="rv"></div><div class="pil sh"><i></i><span id="pc">0</span></div><div class="pil sh" id="mcb" style="visibility:hidden"><i class="mc"></i><span id="mc">0</span></div></div><button id="pause" aria-label="Duraklat">II</button><div id="pw" class="sh"></div><div id="zb"><div id="zf"></div></div></div>
-<div id="cut"></div><div id="heat"></div><div id="dg"></div><div id="mult"></div><div id="fl"><b></b><b></b><b></b></div><div id="laf"></div><div id="msg" role="status"></div>
+<div id="cut"></div><div id="mult"></div><div id="fl"><b></b><b></b><b></b></div><div id="laf"></div><div id="msg" role="status"></div>
 <div class="lay mid" id="pz" hidden><h2>Mola</h2><button class="big" id="res">Devam</button><div><button class="txt mus"></button><button class="txt snd"></button></div><button class="txt" id="quit">Menüye dön</button></div>
 <div class="lay mid" id="gone" hidden><h2>Muffin evden kaçtı</h2><div class="note"><p>“3 gündür mama yok. Kendime daha ilgili birini arıyorum.”</p><b>Muffin</b></div><p>Merak etme, keyfi yerinde: komşunun balkonunda güneşleniyor. Ama yastıkların, eşyaların, kıyafetlerin, rütben ve seviyen gitti. Rekorların duruyor.</p><button class="big" id="gb">Özür dile, eve çağır</button></div>
 <div class="lay mid" id="duel" hidden><h2 id="dn"></h2><div class="m" id="ds"></div><p id="dt"></p><button class="big" id="dgo">Yarış</button><button class="txt" id="dno">Tek başına oyna</button></div>
