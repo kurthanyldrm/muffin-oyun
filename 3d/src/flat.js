@@ -49,9 +49,9 @@ export function makeFlat(dress){
   {const W='#efece5',y=TOP-.03,a=2.85,b=-7.85,l=[part(box(4.5,.06,.07,.01),W,[0,y,b]),...[-1,1].flatMap(s=>[part(box(.07,.06,13,.01),W,[s*a,y,b+.6+6.5]),part(box(.36,.06,.07,.01),W,[s*2.43,y,b+.26]),part(box(.07,.06,.3,.01),W,[s*2.25,y,b+.13]),part(box(.07,.06,.4,.01),W,[s*2.61,y,b+.42]),part(box(.28,.06,.07,.01),W,[s*2.73,y,b+.6])]),part(new T.TorusGeometry(.5,.05,6,cut(34)),W,[LAMP[0],y,LAMP[2]],[Y90,0,0]),part(new T.TorusGeometry(.33,.04,6,cut(30)),W,[LAMP[0],y,LAMP[2]],[Y90,0,0]),part(cyl(.3,.3,.03,30),W,[LAMP[0],y,LAMP[2]])];F.moulding=prop({prop:l});}
   // six arms that cross each other, a loop in each, bulbs of amber glass
   {const K='#1c1b1b',ar=[],bu=[];for(let i=0;i<6;i++){const a=i*1.047+.3,c=Math.cos(a),s=Math.sin(a),e=.62+.16*(i%2),d=-1.02-.16*((i*2)%3),o=(r,y,q=0)=>[c*r-s*q,y,s*r+c*q];ar.push(part(tube([o(.03,-.22),o(-.1,-.5),o(-.02,-.72,.1),o(.12,-.6,.12),o(.08,-.48,0),o(.3,-.66,-.03),o(e,d+.16)],.017,34,5),K),part(cyl(.05,.05,.15,10),K,o(e+.03,d+.08),[s*.5,0,-c*.5]));bu.push(part(sph(.115,14,10),'#ffbf6a',o(e+.09,d-.07),[0,0,0],1,1.25));}
-    F.lamp=prop({shiny:[part(cyl(.17,.17,.05,18),K,[0,-.06,0]),part(cyl(.02,.02,.2,6),K,[0,-.14,0]),part(cyl(.15,.12,.05,16),K,[0,-.23,0]),...ar],glow:bu});F.lamp.position.set(...LAMP);}
+    F.lamp=prop({shiny:[part(cyl(.17,.17,.05,18),K,[0,-.06,0]),part(cyl(.02,.02,.2,6),K,[0,-.14,0]),part(cyl(.15,.12,.05,16),K,[0,-.23,0]),...ar],glow:bu});F.lamp.position.set(...LAMP);F.lamp.scale.y=LONG;}
   F.window.scale.y=.86;for(const k in F)dress(F[k]);for(const o of soft)o.traverse(q=>{if(q.isMesh){q.userData.k='camo';q.material=CAMO;}});
   F.lamp.traverse(q=>{if(q.userData.k==='glow'){q.material=q.material.clone();F.bulbs=q.material;}});
   return F;
 }
-export const LAMP=[-.12,TOP,-7.55]; // far enough back that no bulb hangs in front of a face
+export const LONG=.84,LAMP=[.32,TOP,-5.2]; // above every head as the room is seen from the door

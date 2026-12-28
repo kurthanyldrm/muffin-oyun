@@ -329,3 +329,10 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - People are built while the loading page still covers everything, not in the middle of things.
 - `tests/soak.py`: a hundred minutes in the room with everything at once; checks after every frame for people inside each other, things held by nobody, anybody stuck, Muffin where no cat can be.
 - Stroked while he was getting down from the sofa for a close picture, he walked on at the height of the sofa: whatever comes next, he gets down first (`first` in `draw`).
+
+## 21. Seen from the door (28 December, 21:50)
+"The camera has to be lower, as if from in front, this looks like a surveillance camera."
+- `whole()` in home.js: still the whole room, always from the same place, but at the height of the eyes of somebody in the doorway (4 units, 2.3 m, under the ceiling) and tilted by 6 degrees only, far back through a long lens so that the back of the room stays large. Width decides the lens; what is left of a tall screen goes to ceiling and floor (`OVER`).
+- So there is a ceiling with its mouldings, the lamp hangs in the middle of the room, the shell reaches to z=17, and whoever leaves goes out to the side in front, past the edge of the picture (`door` in folk.js).
+- The floor in front is part of the room now: Muffin, balls, the moth and the feather come up to `FRONT` (prey.js), called he comes there, the slipper lies there.
+- The end of the aquarium faces the player: water in layers, plants, bubbles. The mirror in the floor fades towards the front, where it only showed coloured stains.

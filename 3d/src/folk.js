@@ -83,7 +83,7 @@ export function makeFolk(k){
     return{cost,trace(s){const l=[];for(let c=s;c>=0;c=from[c])l.push([X(c%W),Z((c-c%W)/W)]);return l;}};} // from there back to where the field began
   const tight=l=>{const see=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/.1)),need=.32;for(let i=0;i<=n;i++)if(free(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n)<need-.02)return false;return true;},o=[l[0]];let i=0;while(i<l.length-1){let j=l.length-1;while(j>i+1&&!see(l[i],l[j]))j--;o.push(l[j]);i=j;}return o;};
   // the way in and out: past the camera, at the side rather than right in front of it
-  function door(x,z){const f=field(x,z);let best=-1,bc=1e9;for(let i=2;i<W-2;i++){const s=(H-1)*W+i,c=f.cost[s]+Math.max(0,2-Math.abs(X(i)))*1.6;if(c<bc){bc=c;best=s;}}const l=tight(f.trace(best));const[a]=l[0],s=Math.sign(a)||1;return[[a+s*1.3,4.6],...l.slice(0,-1),[x,z]];}
+  function door(x,z){const f=field(x,z);let best=-1,bc=1e9;for(let i=2;i<W-2;i++){const s=(H-1)*W+i,c=f.cost[s]+Math.max(0,2-Math.abs(X(i)))*1.6;if(c<bc){bc=c;best=s;}}const l=tight(f.trace(best));const[a]=l[0],s=Math.sign(a)||1;return[[s*4.7,6.4],[s*3.1,5],...l.slice(0,-1),[x,z]];}
   // ---- what each of them can do. A little world of verbs around one person
   for(const id of IDS){const a=cast[id],P=a.P,hs=a.hs,front=()=>SEATS[P.at].front;
     const way=(x,z)=>{const f=field(x,z),l=tight(f.trace(jz(P.z)*W+ix(P.x)));l[0]=[P.x,P.z];l[l.length-1]=[x,z];return l;},set=(m,o={})=>{P.mode=m;P.o=o;};

@@ -231,7 +231,7 @@ gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #ifdef REFL
-{vec4 q=uRoomM*vec4(vP,1.);vec2 u=q.xy/q.w+dn.xz*vec2(.05,.09);float f=(.10+.95*pow(1.-max(E.y,0.),3.))*(.4+.6*gls)*uRoomK;gl_FragColor.rgb=mix(gl_FragColor.rgb,textureLod(uRoom,u,.8+1.6*(1.-gls)).rgb,min(f,.75));} // the room in the polish
+{vec4 q=uRoomM*vec4(vP,1.);vec2 u=q.xy/q.w+dn.xz*vec2(.05,.09);float f=(.10+.95*pow(1.-max(E.y,0.),3.))*(.4+.6*gls)*uRoomK*(1.-.8*smoothstep(-2.6,1.2,vP.z));gl_FragColor.rgb=mix(gl_FragColor.rgb,textureLod(uRoom,u,.8+1.6*(1.-gls)).rgb,min(f,.75));} // the room in the polish
 #endif
 gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.03; // film grain
 }`;

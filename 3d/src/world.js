@@ -91,7 +91,7 @@ function part(g,color,p=[0,0,0],r=[0,0,0],s=1,gain=1){
 function prop(groups){const o=new T.Group();for(const[m,parts]of Object.entries(groups)){const x=new T.Mesh(mergeGeometries(parts),mats[m]);x.userData.k=m;o.add(x);}return o;}
 export {part,prop,Quads,yarn,mergeGeometries as merge};
 // The living room: open towards the camera, half as wide as `w`, from z=0 back to z=-d
-export function roomShell(m,th,w,d,CEIL){const F=new Quads(1),W=new Quads(.9),R=new Quads(1.6),front=9;
+export function roomShell(m,th,w,d,CEIL){const F=new Quads(1),W=new Quads(.9),R=new Quads(1.6),front=17;
   F.add([-w,0,front],[w,0,front],[w,0,-d],[-w,0,-d],[0,1,0],'#fff',.55,[(-w+4.4)/8.8,-front/8.8,(w+4.4)/8.8,-front/8.8,(w+4.4)/8.8,d/8.8,(-w+4.4)/8.8,d/8.8]);
   const wall=(a,b,n)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=L/2.9,at=(p,y,o=0)=>[p[0]+n[0]*o,y,p[1]+n[2]*o];W.add(at(a,0),at(b,0),at(b,CEIL),at(a,CEIL),n,'#fff',0,[0,0,u,0,u,1,0,1]);
     R.add(at(a,0,.07),at(b,0,.07),at(b,.32,.07),at(a,.32,.07),n,th.wood);R.add(at(a,.32,.07),at(b,.32,.07),at(b,.32),at(a,.32),[0,1,0],th.wood,.2,undefined,1.3);

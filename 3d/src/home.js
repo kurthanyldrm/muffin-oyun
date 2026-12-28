@@ -10,13 +10,13 @@ import {S,purr} from './sound.js';
 import {makeFood,makeComb} from './food.js';
 import {ICON} from './pet.js';
 import {Nav} from './nav.js';
-import {makeMoth,makePaper,makeFeather} from './prey.js';
+import {makeMoth,makePaper,makeFeather,FRONT} from './prey.js';
 import {makeTray,makeHabits,makeSchool} from './habits.js';
 import {makeFind} from './finds.js';
 import {makeFolk} from './folk.js';
 import {slipper} from './people.js';
 import {makeGuest} from './guest.js';
-import {makeFlat,LAP,COUCH,TV,LAMP,SEAT,TOP,TABLE_TOP as TT} from './flat.js';
+import {makeFlat,LAP,COUCH,TV,LAMP,LONG,SEAT,TOP,TABLE_TOP as TT} from './flat.js';
 import {makeTelly} from './telly.js';
 import {makeSeek} from './seek.js';
 import {makeGlass,makeDeco} from './glass.js';
@@ -44,7 +44,7 @@ function furniture(){
   F.nip=prop({prop:[part(box(.72,.66,.72,.03),'#9aa79a',[0,.33,0]),part(box(.74,.07,.74,.01),RED,[0,.1,0]),part(cyl(.2,.2,.75,18),'#e6d8b4',[0,.35,0],[Y90,0,0]),part(box(.64,.03,.64,.01),'#3a281c',[0,.66,0])],fabric:Array.from({length:22},(_,k)=>{const a=k*2.4,q=.05+k*.012;return part(sph(.17,8,5),k%3?'#6d8a4c':'#54703f',[Math.cos(a)*q,.78+(k%6)*.12,Math.sin(a)*q],[Math.sin(a)*.8,0,-Math.cos(a)*.8],[.32,1.15,.12]);})});
   F.tree=prop({fabric:[part(cyl(.15,.2,.7,10),WAD,[0,.55,0]),...[[1.25,1.4,1.3],[1.04,1.35,2.1],[.8,1.25,2.9],[.5,.95,3.65]].flatMap(([q,h,y],k)=>[part(cone(q,h,11),'#33522f',[0,y,0],[0,k*.7,0]),part(cone(q*.86,h*.9,9),'#466b3a',[0,y+.12,0],[0,k*1.1+.3,0])])],prop:[part(box(.9,.62,.9,.03),MUS,[0,.31,0]),part(box(.92,.08,.92,.01),RED,[0,.1,0])],shiny:Array.from({length:14},(_,k)=>part(sph(.1,12,9),[RED,BRASS,'#2f5a86','#d8cba8'][k%4],[Math.cos(k*2.4)*(1.0-k*.055),1.1+k*.19,Math.sin(k*2.4)*(1.0-k*.055)])),glow:[part(cone(.16,.36,5),'#ffd98a',[0,4.3,0],[0,0,0],1,1.4),...Array.from({length:20},(_,k)=>part(sph(.035,6,5),'#ffd9a0',[Math.cos(k*2.0+1)*(1.1-k*.047),.95+k*.155,Math.sin(k*2.0+1)*(1.1-k*.047)],[0,0,0],1,1.9))]});
   F.tower=prop({fabric:[part(box(1.8,.16,1.6,.06),'#6b5238',[0,.08,0]),part(box(1.25,.14,1.15,.06),'#8c7250',[-.2,1.35,.12]),part(box(1.25,.16,1.15,.06),'#8c7250',[.15,2.55,0]),part(tor(.52,.12,10,26),'#d9ccaa',[.15,2.68,0],[Y90,0,0]),part(box(1.0,.85,.95,.1),'#a58a64',[.2,.58,-.2]),part(cyl(.27,.27,.06,20),'#2a2019',[.2,.58,.29],[Y90,0,0])],prop:[...[[-.6,.7,.4,1.2],[.55,1.8,-.35,1.4],[-.35,1.95,.2,1.1]].map(q=>part(cyl(.12,.12,q[3],12),'#c9a874',[q[0],q[1],q[2]]))]});
-  F.tank=prop({prop:[part(box(2.2,1.15,.9,.02),WAL,[0,.58,0]),...[-.52,.52].map(x=>part(box(.92,.9,.05,.015),LT,[x,.58,.45]))],shiny:[part(box(2.24,.08,.94,.02),'#2b2724',[0,1.2,0]),part(box(2.24,.12,.94,.02),'#2b2724',[0,2.36,0]),...[-1,1].map(q=>part(sph(.05),BRASS,[q*.12,.62,.5]))],glow:[part(box(2.1,1.06,.7,.02),'#2f6f7c',[0,1.78,-.05],[0,0,0],1,.8),part(box(2.08,.12,.72,.02),'#c9b07a',[0,1.3,-.03],[0,0,0],1,.8),...[-.8,-.55,.75].flatMap((x,k)=>[0,1,2].map(q=>part(sph(.09,8,5),'#5c8a50',[x+q*.07,1.45+q*.13+k*.04,.32],[0,0,q*.4-.3],[.3,1.6,.3],.9)))]});
+  F.tank=prop({prop:[part(box(2.2,1.15,.9,.02),WAL,[0,.58,0]),...[-.52,.52].map(x=>part(box(.92,.9,.05,.015),LT,[x,.58,.45]))],shiny:[part(box(2.24,.08,.94,.02),'#2b2724',[0,1.2,0]),part(box(2.24,.12,.94,.02),'#2b2724',[0,2.36,0]),...[-1,1].map(q=>part(sph(.05),BRASS,[q*.12,.62,.5]))],glow:[...['#1f4d55','#275a62','#30686f','#3b777d','#4a878b','#5d999a'].map((c,i)=>part(box(2.1,.18,.7,.004),c,[0,1.34+i*.177,-.05],[0,0,0],1,.8)),...[-.2,.06,.17].flatMap((z,k)=>[0,1,2,3].slice(k%2).map(q=>part(sph(.08,8,5),k%2?'#6f9a5a':'#4f7f48',[-1.052,1.42+q*.13+k*.03,z+.05*Math.sin(q*1.7)],[q*.5-.6,0,0],[.12,1.7,.4],.9))),...[0,1,2,3,4].map(q=>part(sph(.018+.004*(q%3),7,5),'#a9d0cc',[-1.056,1.55+q*.15,-.09+.03*Math.sin(q*2.3)],[0,0,0],[.3,1,1],.9)),part(box(2.08,.12,.72,.02),'#c9b07a',[0,1.3,-.03],[0,0,0],1,.8),...[-.8,-.55,.75].flatMap((x,k)=>[0,1,2].map(q=>part(sph(.09,8,5),'#5c8a50',[x+q*.07,1.45+q*.13+k*.04,.32],[0,0,q*.4-.3],[.3,1.6,.3],.9)))]});
   // the stove: enamel, a pipe up the wall, a kettle that is always on
   F.fire=prop({shiny:[part(box(1.5,1.5,1.0,.08),'#6e3a24',[0,1.0,.66]),part(box(1.66,.1,1.14,.02),'#2b2724',[0,1.8,.66]),part(box(1.6,.14,1.08,.02),'#2b2724',[0,.26,.66]),part(cyl(.19,.19,2.3,18),'#8a8578',[-.42,2.95,.4]),part(cyl(.19,.19,.5,18),'#8a8578',[-.42,4.05,.24],[Y90,0,0]),part(sph(.2,14,10),'#8a8578',[-.42,4.05,.4]),part(cyl(.27,.27,.05,18),'#8a8578',[-.42,4.05,.05],[Y90,0,0]),part(lathe([[0,0],[.26,0],[.34,.14],[.31,.3],[.18,.44],[0,.46]],20),'#a5633a',[.36,1.86,.66]),part(cyl(.03,.06,.3,8),'#a5633a',[.7,2.08,.66],[0,0,-.8]),part(tor(.2,.022,6,18),'#2b2724',[.36,2.32,.66]),part(sph(.045,8,6),'#2b2724',[.36,2.34,.66]),...[-.55,.55].map(x=>part(cyl(.03,.03,.24,8),BRASS,[x,1.02,1.2]))],prop:[part(box(.98,.78,.04,.02),'#1d1712',[0,1.04,1.16]),...[-.6,.6].flatMap(x=>[.3,1.02].map(z=>part(cyl(.06,.04,.26,8),'#2b2724',[x,.13,z]))),part(box(2.2,.05,1.7,.01),'#8a8578',[0,.03,.86]),...[0,1,2].map(k=>part(cyl(.08,.08,.8,9),'#7d5a38',[1.35,.14+(k>1?.14:0),.5+(k%2)*.18+(k>1?.09:0)],[Y90,0,.1*k]))],glow:[part(box(.8,.6,.02,.004),'#5a1d08',[0,1.04,1.185],[0,0,0],1,.9)]});
   F.robot=prop({shiny:[part(cyl(.72,.76,.24,34),'#2c2b2b',[0,.2,0]),part(cyl(.6,.63,.1,34),'#444241',[0,.34,0])],glow:[part(box(.5,.05,.06,.01),'#ffcf7a',[0,.22,-.74],[0,0,0],1,1.5)]});
@@ -55,7 +55,7 @@ function furniture(){
   return F;
 }
 // where things stand and where Muffin stands to use them: x, z, turn / x, z, heading
-const AT={table:[.75,-6.6,0],rug:[0,-3.9,0],bowl:[3.55,-4.45,-1.57],shoe:[1.15,-1.42,-.6],photo:[-1.25,-D+.02,0],
+const AT={table:[.75,-6.6,0],rug:[0,-3.9,0],bowl:[3.55,-4.45,-1.57],shoe:[1.45,-.75,-.6],photo:[-1.25,-D+.02,0],
   yarn:[-.7,-2.6,0],bed:[-1.3,-6.7,0],post:[-3.35,-2.25,0],nip:[3.62,-3.35,0],tree:[-3.23,-8.2,0],tower:[-3.2,-1.05,.35],tank:[-3.5,-3.92,1.57],robot:[1.0,-4.9,0],fire:[-W+.02,-6.15,1.57],tray:[3.35,-2.2,1.57]};
 // what belongs to him has his size, the rest the size of people
 const SC={bed:Q,post:Q,nip:Q,tower:Q,bowl:Q,tray:Q,robot:Q};
@@ -87,7 +87,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
   const bowl=F.bowl,plainShades=[];const shade0=(...a)=>plainShades.push(shade(...a));shade0(2.2,-7.9,4.4,2.9);shade0(3.3,-6.2,2.0,2.7);shade0(TV[0],-8.4,2.9,1.6);shade0(.12,-8.45,1,1);shade0(.75,-6.6,1.9,1.9);shade0(AT.bowl[0],AT.bowl[1],Q,1.7*Q);
   F.photo.scale.set(.8,.8,1);const vase=dress(F.vase);vase.scale.setScalar(.72);g.add(vase);const vase0=()=>{vase.visible=true;vase.home=true;vase.position.set(1.0,TT,-6.5);vase.rotation.set(0,0,0);};vase0();
   const pane=flat.window;pane.position.set(1.9,0,-D+.02);g.add(pane);
-  {const p=[];for(let i=0;i<6;i++){const a=i*1.047+.3,e=.71+.16*(i%2);p.push(LAMP[0]+Math.cos(a)*e,LAMP[1]-1.1-.16*((i*2)%3),LAMP[2]+Math.sin(a)*e);}const h=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(p,3)),mats.halo.clone());h.material.size=1.5;flat.shine=h.material;h.renderOrder=3;g.add(h);}
+  {const p=[];for(let i=0;i<6;i++){const a=i*1.047+.3,e=.71+.16*(i%2);p.push(LAMP[0]+Math.cos(a)*e,LAMP[1]-(1.1+.16*((i*2)%3))*LONG,LAMP[2]+Math.sin(a)*e);}const h=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(p,3)),mats.halo.clone());h.material.size=1.5;flat.shine=h.material;h.renderOrder=3;g.add(h);}
   // owned things
   const own={};for(const[k]of GOODS)if(k!=='yarn'&&k!=='robot'){const o=own[k]=new T.Group();g.add(o);const q=dress(F[k]),[x,z,r]=AT[k];o.position.set(x,0,z);o.rotation.y=r;o.scale.setScalar(SC[k]||1);o.add(q);if(k==='tree')q.scale.setScalar(.85);const w={bed:[2.9,2.9],post:[2.1,2.1],nip:[1.2,1.2],tree:[3,3],tower:[2.6,2.4],tank:[2.9,1.7],fire:[0,0]}[k];if(w[0]){const b=new T.Mesh(catShade.geometry,catShade.material);b.scale.set(w[0],1,w[1]);b.position.y=.022;b.renderOrder=1;o.add(b);plainShades.push(b);}}
   const ball=own.yarn=prop({prop:yarn(RY,'#b5362a')});dress(ball);g.add(ball);const bv=new T.Vector3();const ball0=()=>{ball.position.set(AT.yarn[0],RY,AT.yarn[1]);bv.set(0,0,0);};ball0();const ballShade=shade(0,0,.52,.52);
@@ -132,7 +132,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
   const set=(p,o={})=>{C.pose=p;C.o=o;};
   function*wait(t,p,o,each){if(p)set(p,o);let q=0;while(q<t){const dt=yield;q+=dt;each?.(q,dt);}}
   // ---- finding her way: everything that stands on the floor, as it is modelled
-  const nav=new Nav(-W+.05,W-.05,-D+.05,.9,Q),tris=(()=>{const v=new T.Vector3();return o=>{const l=[];o.updateWorldMatrix(true,true);o.traverse(q=>{const p=q.isMesh&&q.geometry.attributes.position;if(!p||q.material===catShade.material||q.material.transparent)return;const ix=q.geometry.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(q.matrixWorld);l.push(v.x,v.y,v.z);}});return new Float32Array(l);};})();{
+  const nav=new Nav(-W+.05,W-.05,-D+.05,1.7,Q),tris=(()=>{const v=new T.Vector3();return o=>{const l=[];o.updateWorldMatrix(true,true);o.traverse(q=>{const p=q.isMesh&&q.geometry.attributes.position;if(!p||q.material===catShade.material||q.material.transparent)return;const ix=q.geometry.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(q.matrixWorld);l.push(v.x,v.y,v.z);}});return new Float32Array(l);};})();{
     for(const k of['chair','table','bowl'])nav.add(k,tris(F[k]));nav.add('tv',tris(flat.tv));nav.add('plant',tris(flat.plant),.1,.6);for(const k in own)if(k!=='yarn'&&k!=='robot')nav.add(k,tris(own[k]));nav.add('tray',tris(tray.g));}
   function room(){nav.use(['chair','table','bowl','tray','tv','plant',...Object.keys(own).filter(k=>nav.things[k]&&own[k].visible)]);nav.discs=folk.discs();for(const k in heaps)if(heaps[k].visible)nav.discs.push([AT[k][0],AT[k][1],.42]);{const q=guest.disc();if(q)nav.discs.push(q);}if(gift.visible&&gift.position.x>-5)nav.discs.push([gift.position.x,gift.position.z,.42]);if(bag.visible)nav.discs.push([bag.position.x,bag.position.z,.34]);if(bot.visible&&busy!=='ride')nav.discs.push([br.x,br.z,.76*Q]);return nav;}
   // turn on the spot, the way round that is free; where there is no room for it, find some first
@@ -148,7 +148,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
   const to=(x,z)=>(a,b)=>Math.atan2(a-x,b-z); // facing that point
   function*beside(x,z,tx,tz){const q=room().near(x,z,to(tx,tz));yield*walk(q.x,q.z,0,q.h,1);} // take up position in front of something
   function*hop(x,y,z,T0=.42){const a={x:C.x,y:C.y,z:C.z},h=Math.atan2(-(x-a.x),-(z-a.z));if(Math.hypot(x-a.x,z-a.z)>.2)yield*face(h);T0=Math.max(T0,Math.hypot(x-a.x,z-a.z)/6);const top=Math.max(a.y,y)+.3;let t=0;S.jump();while(t<T0){t+=yield;const u=Math.min(1,t/T0);C.x=lerp(a.x,x,u);C.z=lerp(a.z,z,u);C.y=(1-u)*(1-u)*a.y+2*u*(1-u)*(2*top-(a.y+y)/2)+u*u*y;set('air',{vy:1-2*u});}C.y=y;S.paw();}
-  function*down(){if(C.y>.05){const q=room().near(clamp(C.x*.75,-2.4,2),clamp(C.z+(C.z<-5?1.15:-.7),-7,-1.8),(a,b)=>Math.atan2(C.x-a,C.z-b));yield*hop(q.x,0,q.z);}C.roll=0;}
+  function*down(){if(C.y>.05){const q=room().near(clamp(C.x*.75,-2.4,2),clamp(C.z+(C.z<-5?1.15:-.7),-7,-.4),(a,b)=>Math.atan2(C.x-a,C.z-b));yield*hop(q.x,0,q.z);}C.roll=0;}
   const toCam=()=>Math.PI+clamp((cam.x-C.x)*.06,-.5,.5);
   const DO={
     *sit(){const q=room().roomy(rnd(-1.8,1.8),rnd(-5,-.6));yield*walk(q.x,q.z);yield*face(toCam());yield*wait(rnd(4,7),'sit');},
@@ -261,13 +261,13 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     let q=Math.random()*l.reduce((a,b)=>a+b[1],0),k=l[0][0];for(const[n,w]of l)if((q-=w)<=0){k=n;break;}next.last=k;done[k]=time;now=k;return DO[k]();}
   function*first(gen){yield*down();yield*gen;}
   // whatever he has in his mouth when something else comes up is dropped on the spot, not carried about for ever
-  function drop(){const p=carried;if(!p)return;carried=null;const x=clamp(C.x-Math.sin(C.h)*.7*Q,-3.4,3.4),z=clamp(C.z-Math.cos(C.h)*.7*Q,-7.4,-1.3),q=nav.gap(x,z,1)>.15?[x,z]:[C.x,C.z];p.p.set(q[0],p===gem?.04:PR,q[1]);p.v?.set(0,0,0);if(p===gem){gem.lie=1;api.onBring?.();}}
+  function drop(){const p=carried;if(!p)return;carried=null;const x=clamp(C.x-Math.sin(C.h)*.7*Q,-3.4,3.4),z=clamp(C.z-Math.cos(C.h)*.7*Q,-7.4,FRONT),q=nav.gap(x,z,1)>.15?[x,z]:[C.x,C.z];p.p.set(q[0],p===gem?.04:PR,q[1]);p.v?.set(0,0,0);if(p===gem){gem.lie=1;api.onBring?.();}}
   function act(k){drop();innocent();folk.leave();coming=-9;now=typeof k==='string'?k:'';hissing=0;moth.go();bowl.rotation.z=bowl.position.y=0;if(busy==='ride'){busy='';br.v=0;}run=first(typeof k==='string'?DO[k]():k());}
   // ---- the family, awake. What it needs to know about her, and how she comes to be stroked by somebody else
   const folkFree=()=>!film&&shoeT<0&&!plot&&now!=='slap'&&petting<=0&&!posing&&!absent&&!pet.asleep&&!grip&&!(gem&&!gem.lie)&&sulk<=0&&C.y<.05&&now!=='tray'&&!busy&&!pet.cross&&time>told;
   const folk=makeFolk({R,g,dress,lady,her,C,nav,room,puff,cat,hour:()=>hour,away:()=>absent,asleep:()=>pet.asleep,toCouch:()=>now==='sofa',busy:()=>C.y>.6&&Math.hypot(C.x-LAP[0],C.z-LAP[2])<.6,talk:t=>api.onTalk?.(t),spot:()=>room().roomy(-.3,-3.6,1),
     free:()=>folkFree()&&!guest.duet,
-    shoo(P){if(!this.free())return false;const a=Math.atan2(C.x-P.x,C.z-P.z)+(Math.random()<.5?1:-1),q=room().roomy(clamp(C.x+Math.sin(a)*1.7,-2.8,2.4),clamp(C.z+Math.cos(a)*1.7,-7,-1.8));act(function*(){S.brrt();yield*walk(q.x,q.z,1);yield*wait(1.6,'sit',{mood:'shock'});});return true;},
+    shoo(P){if(!this.free())return false;const a=Math.atan2(C.x-P.x,C.z-P.z)+(Math.random()<.5?1:-1),q=room().roomy(clamp(C.x+Math.sin(a)*1.7,-2.8,2.4),clamp(C.z+Math.cos(a)*1.7,-7,-.2));act(function*(){S.brrt();yield*walk(q.x,q.z,1);yield*wait(1.6,'sit',{mood:'shock'});});return true;},
     invite(s){act(function*(){now='petme';yield*walk(s.x,s.z,0,Math.PI,1);S.meow();folk.arrive();let n=0;const heart=dt=>{purrTill=time+.5;if((n-=dt)<0){n=1.1;drift(C.x,C.y+1.15,C.z+.3);}},nice=t=>wait(t,undefined,undefined,(q,dt)=>{heart(dt);set('sit',{eyes:.92,tilt:.28*Math.sin(time*1.6),nod:.14,yaw:.18*Math.sin(time*1.1)});});
       const side=folk.P.x>C.x?1:-1;yield*nice(rnd(6,8));yield*over(-side,1);yield*squirm(-side,()=>{heart(1/30);return n<-900;},rnd(6,8));yield*over(-side,0);yield*nice(3);folk.leave();yield*wait(1.6,'sit',{eyes:.4});});},
     parted(){},nudge(P){for(const q of[wool,paper])if(q.g.visible&&Math.hypot(q.p.x-P.x,q.p.z-P.z)<.42&&Math.hypot(q.v.x,q.v.z)<1){q.hit(Math.atan2(P.x-q.p.x,P.z-q.p.z),rnd(2.2,3.4));}}});
@@ -334,24 +334,24 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
   // ---- the room by itself
   // hide and seek: height, distance, what is looked at, lens, how far the picture is shifted down instead of tilting the camera
   const VIEW={true:[5.2,11.5,3.9,28,.2],false:[4.2,9.5,2.6,25,.04]};
-  // Otherwise the whole room at once, like a doll's house, always from the same place: everybody is in the picture and the camera
-  // follows nobody. From far away through a long lens. As steep as it takes to fill the space between the head and the bar
-  // (area: where the head ends and the bar begins, as parts of the height); the walls decide how wide
-  let fit=null,fitKey='';const FAR=20,LY=.6,LZ=-4.6,NEAR=-1.05;
+  // Otherwise the whole room at once, always from the same place, as somebody sees it who stands in the door: at the height of the
+  // eyes and almost level, everybody in the picture, the camera follows nobody. The walls decide how wide the lens is; what is left
+  // between the head and the bar (area: where the head ends and the bar begins, as parts of the height) goes to ceiling and floor
+  let fit=null,fitKey='';const FAR=21,LY=1.9,LZ=-4.6,NEAR=-.4,TILT=6*Math.PI/180,SIDE=3.6,OVER=.52;
   function whole(a){const[A,B]=api.area,key=[a,A,B].map(v=>v.toFixed(3)).join();if(key===fitKey)return fit;fitKey=key;
-    for(let d=42;d>=24;d--){const t=d*Math.PI/180,c=Math.cos(t),s=Math.sin(t),v=(y,z)=>((y-LY)*c-(z-LZ)*s)/(FAR-(y-LY)*s-(z-LZ)*c),top=v(TOP+.05,-D),low=v(0,NEAR),wide=3.8/a/(FAR-(NEAR-LZ)*.45*c),high=(top-low)/(2*(B-A-.02)),k=Math.max(wide,high);
-      if(d>24&&high>wide)continue;fit=[[0,LY+FAR*s,LZ+FAR*c],[0,LY,LZ],2*Math.atan(k)*180/Math.PI,(1-top/k)/2-A-.01];break;}return fit;}
+    const c=Math.cos(TILT),s=Math.sin(TILT),v=(y,z)=>((y-LY)*c-(z-LZ)*s)/(FAR-(y-LY)*s-(z-LZ)*c),top=v(TOP+.05,-D),low=v(0,NEAR),k=Math.max(SIDE/a/(FAR-(-2.4-LZ)*c),(top-low)/(2*(B-A-.02))),rest=B-A-(top-low)/(2*k);
+    return fit=[[0,LY+FAR*s,LZ+FAR*c],[0,LY,LZ],2*Math.atan(k)*180/Math.PI,(1-top/k)/2-A-rest*OVER];}
   let time=0,snore=1.5,sleepy=true;const cam={x:0},cp=new T.Vector3(0,5,8),cl=new T.Vector3(0,.9,-4.5);let jump=true,pan=0,shot=null,shift=0;
   let lens=.3;function life(dt){room();shoeStep(dt);glass.step(time,{wx,dark:halo>.7?1:0,boom:deco.kind==='lights'&&halo>.7});deco.step(time,Object.values(folk.cast).map(a=>a.m).filter(Boolean));tray.step(time);telly.step(time);if(wakeTill&&time>wakeTill){wakeTill=0;sleepy=true;}if(mend&&time>mend)vase1();if(carried){const m=mouth(tmp);carried.p.copy(m);carried.p.y-=.02;carried.v?.set(0,0,0);}if(gem){gem.g.position.copy(gem.p);if(gem.lie){gem.g.rotation.y+=dt*.9;gem.g.position.y=.08+.03*Math.sin(time*3);}GLOW.visible=!!gem.lie;GLOW.position.set(gem.p.x,.05,gem.p.z);GLOW.scale.setScalar(1.05+.1*Math.sin(time*4));}
     if(Math.abs(C.roll)>.05||petting>0){const far=(p,q)=>{const dx=p.x-C.x,dz=p.z-C.z,d=Math.hypot(dx,dz)||1;if(d<q){const x=p.x+(dx/d||1)*2.4*dt,z=p.z+dz/d*2.4*dt,k=p===br?.8*Q:.25;if(nav.gap(x,z,1)>=k||nav.gap(x,z,1)>nav.gap(p.x,p.z,1)){p.x=x;p.z=z;}}};far(br,2.1*Q);far(ball.position,1.9*Q);} // room to roll
     // yarn ball
     if(grip?.q!==wool){const p=ball.position;p.y=Math.max(RY,p.y-4*dt);p.addScaledVector(bv,dt);bv.multiplyScalar(1-1.5*dt);if(C.y<.05&&(C.pose==='walk'||C.pose==='run')){const dx=p.x-C.x+Math.sin(C.h)*.25,dz=p.z-C.z+Math.cos(C.h)*.25,d=Math.hypot(dx,dz)||1;if(d<.95*Q&&bv.length()<1.1)bv.x+=dx/d*9*dt,bv.z+=dz/d*9*dt;} // nudged along by her nose
-      {const g=nav.gap(p.x,p.z,1);if(g<.5){const e=.06,gx=nav.gap(p.x+e*2,p.z,1)-nav.gap(p.x-e*2,p.z,1),gz=nav.gap(p.x,p.z+e*2,1)-nav.gap(p.x,p.z-e*2,1),l=Math.hypot(gx,gz);if(l>.01){const nx=gx/l,nz=gz/l,v=bv.x*nx+bv.z*nz;if(g<.24){p.x+=nx*(.24-g);p.z+=nz*(.24-g);if(v<0){bv.x-=1.6*v*nx;bv.z-=1.6*v*nz;}}else bv.x+=nx*dt*1.2,bv.z+=nz*dt*1.2;}}if(p.z>-1.2){p.z=-1.2;bv.z=-Math.abs(bv.z)*.6;}}ball.rotation.x+=bv.z*dt/RY;ball.rotation.z-=bv.x*dt/RY;}ballShade.visible=ball.visible;ballShade.position.set(ball.position.x,.03,ball.position.z);
+      {const g=nav.gap(p.x,p.z,1);if(g<.5){const e=.06,gx=nav.gap(p.x+e*2,p.z,1)-nav.gap(p.x-e*2,p.z,1),gz=nav.gap(p.x,p.z+e*2,1)-nav.gap(p.x,p.z-e*2,1),l=Math.hypot(gx,gz);if(l>.01){const nx=gx/l,nz=gz/l,v=bv.x*nx+bv.z*nz;if(g<.24){p.x+=nx*(.24-g);p.z+=nz*(.24-g);if(v<0){bv.x-=1.6*v*nx;bv.z-=1.6*v*nz;}}else bv.x+=nx*dt*1.2,bv.z+=nz*dt*1.2;}}if(p.z>FRONT){p.z=FRONT;bv.z=-Math.abs(bv.z)*.6;}}ball.rotation.x+=bv.z*dt/RY;ball.rotation.z-=bv.x*dt/RY;}ballShade.visible=ball.visible;ballShade.position.set(ball.position.x,.03,ball.position.z);
     // moth and paper
     {const vv=Math.hypot(C.x-(C.lx??C.x),C.z-(C.lz??C.z))/Math.max(dt,1e-3);C.lx=C.x;C.lz=C.z;C.v=lerp(C.v||0,vv,damp(12,dt));feather.step(dt,time);moth.step(dt,time,C,(x,z)=>nav.gap(x,z)>.32);if(!carried&&grip?.q!==paper)paper.step(dt,nav);else paper.g.position.copy(paper.p);if(C.y<.05&&(C.pose==='walk'||C.pose==='run')&&paper.still&&Math.hypot(paper.p.x-C.x,paper.p.z-C.z)<.32)paper.hit(C.h+rnd(-.8,.8),rnd(.9,1.8));paperShade.visible=paper.g.visible;paperShade.position.set(paper.p.x,.03,paper.p.z);}
     // the robot wanders, and turns when it comes near anything
     if(bot.visible){br.t-=dt;if(busy!=='ride'&&br.t<0){br.v=br.v?0:.55;br.t=br.v?rnd(4,9):rnd(3,7);}const ride=busy==='ride',nx=br.x-Math.sin(br.h)*br.v*dt,nz=br.z-Math.cos(br.h)*br.v*dt,need=ride?1.0*Q:.85*Q,g0=nav.gap(br.x,br.z,1),g1=nav.gap(nx,nz,1),c0=Math.hypot(br.x-C.x,br.z-C.z),c1=Math.hypot(nx-C.x,nz-C.z),far=ride||c1>2.1*Q||c1>c0;
-      if(nav.gap(nx-Math.sin(br.h)*.3,nz-Math.cos(br.h)*.3,1)<need||nz>-1.9||!far)br.h+=dt*2.2;if((g1>=need||g1>g0)&&(nz<=-1.8||nz<br.z)&&far){br.x=nx;br.z=nz;}bot.position.set(br.x,0,br.z);bot.rotation.y=br.h;}botShade.visible=bot.visible;botShade.position.set(br.x,.031,br.z);
+      if(nav.gap(nx-Math.sin(br.h)*.3,nz-Math.cos(br.h)*.3,1)<need||nz>.2||!far)br.h+=dt*2.2;if((g1>=need||g1>g0)&&(nz<=.3||nz<br.z)&&far){br.x=nx;br.z=nz;}bot.position.set(br.x,0,br.z);bot.rotation.y=br.h;}botShade.visible=bot.visible;botShade.position.set(br.x,.031,br.z);
     if(own.fire.visible){flames.forEach((f,i)=>{f.scale.set(.6*(1+.2*Math.sin(time*9+i*2)),.55*(1+.35*Math.sin(time*11+i*1.7)+.15*Math.sin(time*23+i)),.1);f.rotation.z=.12*Math.sin(time*7+i);});const k=.3+.05*Math.sin(time*8)+.04*Math.sin(time*19);glow.material.opacity=k;spill.material.opacity=k*.8;}
     if(own.tank.visible)fish.forEach((f,i)=>{const a=time*(.5+i*.13)+i*2.1;f.position.x=Math.sin(a)*.82;f.position.y=1.6+i*.19+Math.sin(time*1.4+i)*.05;f.rotation.y=Math.cos(a)>0?0:Math.PI;f.children[0].rotation.y=Math.sin(time*9+i)*.12;});
     if(gift.visible){gift.scale.setScalar(.66*(1+.05*Math.sin(time*5)));gift.rotation.y=.3+.12*Math.sin(time*2.5);}
@@ -413,7 +413,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     zone(cam,nx,ny){let best='head',bd=9;const at=(n,b,x,y,z,w=1)=>{cat.bones[b].localToWorld(tmp.set(x,y,z)).project(cam);const d=Math.hypot((tmp.x-nx)*cam.aspect,tmp.y-ny)*w;if(d<bd){bd=d;best=n;}};at('head','head',0,.42,-.15);at('chin','head',0,-.12,-.3);at('back','hips',0,.3,-.1);at('back','hips',0,.25,.15);at(Math.abs(C.roll)>.4?'belly':'back','chest',0,Math.abs(C.roll)>.4?-.15:.2,.15);at('tail','t3',0,0,0,1.15);at('tail','t5',0,0,0,1.15);return best;},
     // the scoop follows the finger; what it meets goes over the rim into the bag
     scoop(x,z){if(x===undefined){tray.rest();return;}const[a,b,r]=AT.tray,c=Math.cos(r),n=Math.sin(r),u=clamp(((x-a)*c-(z-b)*n)/Q,-.62,.62),v=clamp(((x-a)*n+(z-b)*c)/Q,-.4,.4),s=tray.scoop;x=a+(u*c+v*n)*Q;z=b+(v*c-u*n)*Q;s.position.set(u,.24,v);s.rotation.set(-.25,0,0);if(Math.random()<.25)puff(tmp.set(x,.16,z),1,['#cdbf9f'],.6);const o=tray.take(u,v);if(o){puff(tmp.set(x,.26,z),7,['#a08a62','#cdbf9f','#8f7a55'],2.6);api.onScoop?.();}},
-    get plot(){return plot;},get guilty(){return time<guilty;},call(x,z){if(film||petting>0||absent||plot)return;told=time+4;act(function*(){const q=room().roomy(clamp(x,-3.2,3.2),clamp(z,-8,-1.7),1.05*Q);yield*walk(q.x,q.z,Math.hypot(q.x-C.x,q.z-C.z)>1.8,undefined,1);yield*face(toCam());yield*wait(4,'sit');});},
+    get plot(){return plot;},get guilty(){return time<guilty;},call(x,z){if(film||petting>0||absent||plot)return;told=time+4;act(function*(){const q=room().roomy(clamp(x,-3.2,3.2),clamp(z,-8,.3),1.05*Q);yield*walk(q.x,q.z,Math.hypot(q.x-C.x,q.z-C.z)>1.8,undefined,1);yield*face(toCam());yield*wait(4,'sit');});},
     spots(){const l=[['eat',{x:AT.bowl[0],z:AT.bowl[1]},.12],['tray',{x:AT.tray[0],z:AT.tray[1]},.2],['look',{x:1.9,z:-8.9},3.4]];for(const k in own)if(own[k].visible&&DO[k])l.push([k,own[k].position,{tree:2,tower:1,tank:1.7,fire:1,post:.65,nip:.4}[k]||.2]);if(has('bed'))l.push(['nap',own.bed.position,.2]);if(folk.couch)l.push(['sofa',{x:COUCH[0],z:COUCH[2]},COUCH[1]+.1]);return l;},telly,TV,
     quiet(){think.visible=false;},
     // for the photograph he turns round and poses, wherever he was going; a moment later he goes on as if nothing had happened
@@ -465,14 +465,14 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
       else if(view==='laser'){p=[0,port?10.6:8,port?9.2:7];l=[0,0,port?-3.9:-4];f=port?33:29;}
       else if(view==='move'){p=[0,port?21:15,port?9.4:6.6];l=[0,0,port?-3.8:-4.1];f=port?33:31;}
       else if(view==='seek'){p=[pan,VIEW[port][0],VIEW[port][1]-1];l=[pan,VIEW[port][2]-.25,-5];f=VIEW[port][3];sh=VIEW[port][4]+.055;}
-      else if(view==='wand'){p=[0,port?6.6:5.4,port?9.2:7.6];l=[0,.4,-4];f=port?32:28;}
+      else if(view==='wand'){p=[0,port?4.6:4.4,port?10.4:8.4];l=[0,.55,-4];f=port?31:27;}
       else if(view==='sand'){const[x,z]=AT.tray;p=[x-.5,port?3.7:3.1,z+(port?2.5:2.4)];l=[x-.06,port?-.12:.06,z];f=port?28:24;}
       else if(view==='train'){p=[0,port?2.0:1.7,port?1.9:1.4];l=[0,port?.16:.35,-3.4];f=port?30:27;}
       else if(view==='paint'){p=[Math.sin(time*.25)*1.2,port?4.2:3.6,port?12:10];l=[0,port?1.6:2.0,-5];f=port?36:32;}
       else if(view){const low=!port&&(view==='feed'||view==='cat');p=[(hand?0:Math.sin(time*.3)*.5),(low?1.5:1.75)*Q+.15,-3.6+(port?5.2:low?6.1:4.2)*Q*1.5];l=[0,(low?-.5:view==='cat'?.48:port?.5:.66)*Q,-3.6];f=port?34.5:28.5;}
       else{wide=true;[p,l,f,sh]=whole(camera.aspect);}
       const k=jump?1:damp(3.4,dt);cp.lerp({x:p[0],y:p[1],z:p[2]},k);cl.lerp({x:l[0],y:l[1],z:l[2]},k);camera.position.copy(cp);if(shot?.s)camera.position.add({x:rnd(-.05,.05),y:rnd(-.05,.05),z:0});camera.lookAt(cl);if(Math.abs(camera.fov-f)>.05){camera.fov=jump?f:lerp(camera.fov,f,k);camera.updateProjectionMatrix();}cam.x=cp.x;lens=Math.tan(camera.fov*Math.PI/360);{const b=folk.mover&&her;if(b&&!wide&&sleepy&&!film&&Math.hypot(cp.x-b.position.x,(cp.y-1.4)*.8,cp.z-b.position.z)<4.4&&cp.z-b.position.z<4.2){b.visible=false;folk.hush();}} // somebody who walks past right in front of a close picture
-      flat.lamp.visible=flat.shine.visible=wide||cp.y<TOP+1.2;flat.moulding.visible=!wide&&cp.y<TOP-.1;shift=jump?sh:lerp(shift,sh,k);jump=false;
+      flat.lamp.visible=flat.shine.visible=wide||cp.y<TOP+1.2;flat.moulding.visible=cp.y<TOP-.1;shift=jump?sh:lerp(shift,sh,k);jump=false;
     }};
   return api;
 }

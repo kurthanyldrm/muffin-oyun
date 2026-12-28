@@ -65,7 +65,7 @@ export function makeHabits(k){
       let t=0;const x=v.position.x,z=v.position.z;set('bat',{beat:12,nod:-.05});S.slide1();while(t<.26){t+=yield;const u=ease(Math.min(1,t/.26));v.position.x=x+.115*u;v.position.z=z+.035*u;v.rotation.z=-.15*Math.sin(u*Math.PI);}}
     k.tempt(false);k.smash();yield*wait(1.3,'sit',{mood:'shock',nod:-.3,yaw:-.3});yield*down();yield*walk(-.6,-3.4,1);yield*face(toCam());yield*wait(2.5,'loaf',{eyes:.3});}; // it was not me
   // brings the paper ball and lays it down in front of you
-  H.fetch=function*(){const p=k.paper;if(!p.g.visible)return;yield*beside(p.p.x-.12,p.p.z,p.p.x,p.p.z);yield*wait(.35,'eat',{nod:-.35});k.carry(p);const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-2.2);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.35,'eat',{nod:-.3});k.carry(null);p.p.set(C.x-Math.sin(C.h)*.75*Q,.075,C.z-Math.cos(C.h)*.75*Q);p.v.set(0,0,0);S.meow();k.say('Muffin topu getirdi, bir daha at');yield*wait(5,'sit',{nod:.12,mood:'wild'});};
+  H.fetch=function*(){const p=k.paper;if(!p.g.visible)return;yield*beside(p.p.x-.12,p.p.z,p.p.x,p.p.z);yield*wait(.35,'eat',{nod:-.35});k.carry(p);const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-1.1);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.35,'eat',{nod:-.3});k.carry(null);p.p.set(C.x-Math.sin(C.h)*.75*Q,.075,C.z-Math.cos(C.h)*.75*Q);p.v.set(0,0,0);S.meow();k.say('Muffin topu getirdi, bir daha at');yield*wait(5,'sit',{nod:.12,mood:'wild'});};
   // ---- the tray. In, a hole, turn round, the thousand-yard stare, turn again, bury it, out of there as fast as possible
   H.tray=function*(){const t=k.tray,{x,z}=t.g.position;k.onTray?.('go');yield*beside(...k.before('tray',1.5),x,z);yield*wait(.7,'eat',{nod:-.15});
     if(t.n>=FULL){ // not in there
@@ -74,11 +74,11 @@ export function makeHabits(k){
     yield*dig(1.7,1);yield*turn(h0+Math.PI);yield*wait(.5,'stand');yield*wait(3,undefined,undefined,q=>set('squat',{push:q>.5&&q<2.4?1:0,eyes:.12,nod:.12,yaw:.12*Math.sin(q*2)}));t.set(t.n+1);k.onTray?.('done');yield*turn(h0);yield*wait(.5,'eat',{nod:-.3});yield*dig(1.5,1);yield*dig(.9,-1);
     {const q=room().near(...k.before('tray',1.45),(a,b)=>Math.atan2(x-a,z-b));yield*hop(q.x,0,q.z,.36);}if(Math.random()<.6&&k.fast)yield*k.fast();};
   // ---- somebody is back: from wherever she is to the front as fast as her legs go, a word or two, once round, and over
-  H.greet=function*(){yield*wait(.5,'sit',{mood:'shock'});S.brrt();const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-2.3);yield*walk(q.x,q.z,1);yield*face(toCam());S.meow();yield*wait(1.1,'sit',{nod:.16,mood:'wild'});purrFor(7);drift(C.x,C.y+1.15,C.z+.3);
+  H.greet=function*(){yield*wait(.5,'sit',{mood:'shock'});S.brrt();const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-1.1);yield*walk(q.x,q.z,1);yield*face(toCam());S.meow();yield*wait(1.1,'sit',{nod:.16,mood:'wild'});purrFor(7);drift(C.x,C.y+1.15,C.z+.3);
     {const s=Math.random()<.5?1:-1;let a=0;while(a<Math.PI*2){const dt=yield;a+=dt*3.1;C.h+=s*dt*3.1;C.ph+=dt*1.1;set('walk',{duty:.2,speed:.4,tilt:-s*.3,yaw:-s*.35,turn:-s*.3,eyes:.7});}}
     yield*face(toCam());drift(C.x-.2,C.y+1.1,C.z+.3);yield*k.flop(3.2,1);S.meow();yield*wait(1.6,'sit',{eyes:.4,nod:.1});};
   // ---- something in her mouth, laid down in front of you with great ceremony. It stays there until it is taken
-  H.bring=function*(){const it=k.gift();if(!it)return;const b=[-.2,-7.3];if(Math.hypot(C.x-b[0],C.z-b[1])>1.5){yield*beside(b[0],b[1],b[0],b[1]-1);yield*wait(.8,'eat',{nod:-.35});}k.carry(it);const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-2.2);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.5,'eat',{nod:-.3});k.carry(null);it.p.set(C.x-Math.sin(C.h)*.85*Q,.04,C.z-Math.cos(C.h)*.85*Q);it.lie=1;S.meow();k.onBring?.();
+  H.bring=function*(){const it=k.gift();if(!it)return;const b=[-.2,-7.3];if(Math.hypot(C.x-b[0],C.z-b[1])>1.5){yield*beside(b[0],b[1],b[0],b[1]-1);yield*wait(.8,'eat',{nod:-.35});}k.carry(it);const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-1.1);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.5,'eat',{nod:-.3});k.carry(null);it.p.set(C.x-Math.sin(C.h)*.85*Q,.04,C.z-Math.cos(C.h)*.85*Q);it.lie=1;S.meow();k.onBring?.();
     for(let i=0;i<9&&it.lie;i++){yield*wait(2.4,'sit',{nod:-.12+.24*(i&1),mood:'wild'});if(i===4)S.meow();}yield*wait(.8,'sit',{eyes:.5});};
   return H;
 }
