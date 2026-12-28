@@ -265,3 +265,6 @@ Taken: soft shadows, colour grading, light through the ears, relief and gloss ma
 The owner ran 620 m in 218 s and said he is only caught when he wants to be: from 170 m on nothing got harder any more. Now `speedAt` goes on climbing (28 m/s at 150 m, 35 at 500 m, at most 42.6) and `steep` (150 m to 580 m) shortens the time between two obstacles from 0.70 to 0.42 of a second's way, doubles her attacks, and lets her stay close for up to 7 s after a trip. Corridors grow with the speed, so there is still room between two corners.
 - `tests/people.mjs`: players with reaction time and unsteady hands. One good run in ten used to pass 1448 m, now 714 m; half of the good ones get to about 300 m, newcomers as far as before.
 - The solver still gets through untouched, over 1000 m a run. Only the fattest cat meets something she cannot escape, after 550 m.
+
+## 15. Proportions and camera (28 December, evening)
+"The cat is bigger than the human" in the pictures, so everybody has a true size now: a person is as tall as the furniture asks for, Muffin a good third of that (`RUN`, `SIZE` in home.js, `LAP` in somebody's arms). The camera stands as in the big endless runners: further back and higher, all three lanes in view beside her, the chaser full-size right behind (`CLOSER`, `BESIDE`).

@@ -208,7 +208,7 @@ const tries=()=>3-dayRec().n;
 function dayScreen(){const q=dayRec(),r=DAY[ruleOf(daySeed(q.d))],nx=MEDAL[q.m];$('yn').textContent=r[0];$('yt').textContent=r[1];$('yb').textContent=q.best?nf(q.best):'';$('ym').textContent=(q.m?`${MEDAL[q.m-1][1]} madalya senin. `:'')+(nx?`${nx[1]} için ${nf(nx[0])} puan, ödülü ${nx[2]} yastık.`:'Bugün alınacak her şeyi aldın.')+(q.row>1&&q.n?` Üst üste ${q.row}. gün.`:'');$('yh').innerHTML=[0,1,2].map(i=>`<i class="${i<3-q.n?'on':''}"></i>`).join('');$('ygo').textContent=tries()>0?'Başla':'Antrenman yap';show('day');}
 function dayEnd(sc){const q=dayRec(),got=[];if(q.n>=3)return'Antrenman koşusu, sayılmadı.';q.n++;const was=q.best;q.best=Math.max(q.best,sc);while(q.m<3&&q.best>=MEDAL[q.m][0]){earn(MEDAL[q.m][2]);got.push(`${MEDAL[q.m][1]} madalya, ${MEDAL[q.m][2]} yastık!`);q.m++;}
   return[...got,sc>was?'Bugünkü en iyin.':`Bugünkü en iyin ${nf(q.best)}.`,tries()?`${tries()} hakkın kaldı.`:'Bugünkü hakların bitti.'].join(' ');}
-function start(seed){wake();if(pet.p.asleep)pet.sleep(false);$('night').style.opacity=0;ran=lives=won=0;downbeat();if(pet.heavy>3)setTimeout(()=>{if(mode==='run'&&P.time<4)say(pet.size==='obez'?'Muffin çok ağır: geç kaçıyor, az zıplıyor':'Muffin biraz ağır, kaçışları yavaşladı');},1300);atHome(false);wear(rec.wear);if(race){seed=race.seed;ghost=new Ghost(race);gA=gB=null;beaten=false;if(!rival){rival=makeGhost(ghostMat);rival.group.scale.setScalar(1.25);scene.add(rival.group);}rival.fat=race.fat/15;}else ghost=null;reset(seed);mis.begin();mode='run';show('hud');S.meow();S.alarm();shout('start',1);}
+function start(seed){wake();if(pet.p.asleep)pet.sleep(false);$('night').style.opacity=0;ran=lives=won=0;downbeat();if(pet.heavy>3)setTimeout(()=>{if(mode==='run'&&P.time<4)say(pet.size==='obez'?'Muffin çok ağır: geç kaçıyor, az zıplıyor':'Muffin biraz ağır, kaçışları yavaşladı');},1300);atHome(false);wear(rec.wear);if(race){seed=race.seed;ghost=new Ghost(race);gA=gB=null;beaten=false;if(!rival){rival=makeGhost(ghostMat);rival.group.scale.setScalar(RUN);scene.add(rival.group);}rival.fat=race.fat/15;}else ghost=null;reset(seed);mis.begin();mode='run';show('hud');S.meow();S.alarm();shout('start',1);}
 
 const input=k=>{if(mode==='run')P.input(k);};
 // ---- the way round a corner. The rules turn on a spot; what is drawn runs along a curve. A place is u, metres along the middle
@@ -256,7 +256,10 @@ function receive(){if(pet.p.gone)return false;const m=/^#c=([\w-]+)$/.exec(locat
   $('dgo').style.display='';$('ds').textContent='';if(!r||!r.same){$('dn').textContent=r?`${r.name} sana meydan okudu`:'Bu link bozuk';$('dt').textContent=r?'Ama link oyunun eski sürümünden. Yeni bir tane göndermesini iste.':'Eksik kopyalanmış olabilir. Yeniden göndermesini iste.';$('dgo').style.display='none';show('duel');return true;}
   const q=replay(r);r.score=q.score;race=r;$('dn').textContent=`${r.name} sana meydan okuyor`;$('ds').textContent=nf(q.score);$('dt').textContent=`${km(q.metres)} metre koştu. Hayaleti yanında, aynı parkurda koşacak.`;show('duel');return true;}
 addEventListener('hashchange',()=>{if(mode==='menu'||mode==='over'){if(mode==='over')home();receive();}});
-const LAP=.68; // in somebody's arms Muffin is drawn at the size of a cat, not of the hero of the game
+// How big everybody is. A person stands as tall as the furniture asks for, and Muffin is a cat beside them: a third of their height,
+// a little more than life, so that she can be read from behind
+const BESIDE=1.02,CLOSER=.72; // she is drawn this far to the side, and nearer than the rules have her
+const RUN=.92,LAP=.85,HUGE=1.24; // the cat in a run and in somebody's arms; the person there
 // where the two of them have room: no sofa, no hole, no wall. As close as possible to where it happened
 function hugSpot(g){const turned=P.why==='corner'?2.5:0,d=g.data,b0=clamp(P.s-P.gap,.6,g.len+HALF),x0=clamp(P.x,-2.4,2.4);let best=null,bs=1e9;
   const bad=(s,x,r)=>{let q=Math.max(0,Math.abs(x)+r-3.35);for(const b of d.blocks){const ds=Math.max(b.a-(b.ramp?RAMP:0)-.2-s,s-b.b-.2,0),dx=Math.max(Math.abs(x-b.lane*LANE)-1.1,0);q+=Math.max(0,r-Math.hypot(ds,dx));}for(const[u,v]of[[r,0],[-r,0],[0,r*.8],[0,-r*.8]])if(holeAt(d,s+u,x+v))q+=.5;return q;};
@@ -359,13 +362,13 @@ function draw(dt,alpha=1){
   else if(P.robot>0){holder.position.y+=.44;cat.pose(P.slide>0?'sleep':'sit',ph,time,{dt,nod:.05,yaw:clamp(W.roll*.8-slideX,-.8,.8),mood:'wild'});}
   else cat.pose(P.air?'air':P.slide>0?'splat':'run',ph,time,{dt,speed:P.speed/12,duty:contact(P.speed),vy:clamp(P.vy/JUMP,-1,1),land:P.land,turn:clamp(W.roll*.9-slideX*1.8,-1,1),mood:wild?'wild':P.near>0||dead?'shock':''});
   if(dead&&P.dead==='fall'&&!P.landed)cat.group.rotation.x=-Math.min(.9,P.t*2);else{const b=blockAt(P.seg,P.s,P.x);cat.group.rotation.x=lerp(cat.group.rotation.x,!menu&&b&&!P.air&&P.s<b.a?.42:0,damp(18,dt));}
-  W.sq=lerp(W.sq||0,0,damp(9,dt));{const k=1.25*(1-(1-LAP)*held*held*(3-2*held));
+  W.sq=lerp(W.sq||0,0,damp(9,dt));{const k=RUN+(LAP-RUN)*held*held*(3-2*held);
     // flat on her belly across the parquet: wide, long and low, dust behind her, the camera goes down with her
     const low=!dead&&!menu&&P.slide>0&&!P.air&&P.robot<=0,was=W.flat||0;W.flat=lerp(was,low?1:0,damp(low?30-14*P.fat/15:16,dt));if(low&&!W.low)W.sq=.5;if(!low&&W.low&&!P.air)W.sq=-.45;W.low=low;const f=W.flat;
     if(P.prep>0)W.sq=Math.max(W.sq,.7);
     cat.group.scale.set(k*(1+W.sq*.12+.16*f),k*(1-W.sq*.16-.2*f),k*(1+W.sq*.05+.16*f));cat.group.rotation.y=f*Math.sin(time*21)*.05;
     if(low&&(W.dust=(W.dust||0)-dt)<0){W.dust=.042;for(const q of[-1,1])puff(V.copy(pos).addScaledVector(D0.set(-Math.sin(W.face),0,-Math.cos(W.face)),-.9).add(D1.set(Math.cos(W.face),0,-Math.sin(W.face)).multiplyScalar(q*.55)).setY(pos.y+.12),1,['#ffe9c9','#fff','#e9c79a'],1.5);}}
-  bubble.visible=!menu&&(P.shield>0||P.safe>0);bubble.position.copy(pos).setY(P.y+1);bubble.scale.setScalar(1+Math.sin(time*5)*.03);
+  bubble.visible=!menu&&(P.shield>0||P.safe>0);bubble.position.copy(pos).setY(P.y+.8);bubble.scale.setScalar(.82+Math.sin(time*5)*.03);
   const at=b=>{const w=P.d-b;for(let i=1;i<trail.length;i++)if(trail[i].d<=w){const u=trail[i-1],v=trail[i],t=(w-v.d)/Math.max(1e-4,u.d-v.d);return{p:V.lerpVectors(v.p,u.p,t),y:lerp(v.y,u.y,t)};}return null;};
   const atk=P.atk,fly=atk?.kind==='broom'&&atk.warn<=0&&!caught;
   // a spot behind (from the trail) or ahead of Muffin
@@ -376,9 +379,9 @@ function draw(dt,alpha=1){
   {const on=P.robot>0&&!dead;if(on){board.visible=true;board.position.copy(pos).setY(pos.y+.27);board.rotation.set(0,W.face+Math.sin(time*2)*.08,slideX*-.5+W.roll*.2);board.scale.setScalar(1+W.sq*.08);if(Math.random()<dt*9)puff(V.copy(pos).setY(pos.y+.2),1,['#4aeaa0','#fff'],1.2);if(P.robot<2.5)board.visible=Math.sin(time*26)>-.4;}
     else if(W.off){const q=W.off;q.t+=dt;q.p.addScaledVector(q.v,dt).addScaledVector(g.f,P.speed*.5*dt);board.visible=q.t<.9;board.position.copy(q.p).setY(q.p.y+.3+5*q.t-6*q.t*q.t);board.rotation.set(q.t*7,q.t*5,q.t*4);if(q.t>1)W.off=null;}else board.visible=false;}
   // she runs at the bottom edge of the picture, between the camera and Muffin but below the line of sight
-  {const rr=at(P.gap);W.side=lerp(W.side,caught?.9:(P.lane>0?-1:P.lane<0?1:Math.sign(W.side)||1)*.62,damp(5,dt));W.size=lerp(W.size||1,caught?1.24:menu?1:.62,damp(caught?7:20,dt));her.scale.setScalar(W.size);
-    if(rr&&!menu){her.position.copy(rr.p).setY(caught?topAt(blockAt(P.seg,P.s,P.x),P.s):topAt(blockAt(P.seg,P.s-P.gap,P.x),P.s-P.gap));her.position.x+=Math.cos(rr.y)*W.side;her.position.z-=Math.sin(rr.y)*W.side;if(atk?.kind==='pin'&&!caught)her.position.y+=1.35*over(2.6);her.rotation.set(0,rr.y,0);}else{g.world(P.s-(menu?4.9:P.gap),menu?-3.2:W.side,0,her.position);her.rotation.set(0,g.h*Math.PI/2,0);}
-    her.visible=menu||P.gap<7.2;
+  {const gap=caught?P.gap:P.gap*CLOSER,rr=at(gap);W.side=lerp(W.side,caught?.9:(P.lane>0?-1:P.lane<0?1:Math.sign(W.side)||1)*BESIDE,damp(5,dt));W.size=lerp(W.size||1,caught?HUGE:1,damp(caught?7:20,dt));her.scale.setScalar(W.size);
+    if(rr&&!menu){her.position.copy(rr.p).setY(caught?topAt(blockAt(P.seg,P.s,P.x),P.s):topAt(blockAt(P.seg,P.s-gap,P.x),P.s-gap));her.position.x+=Math.cos(rr.y)*W.side;her.position.z-=Math.sin(rr.y)*W.side;if(atk?.kind==='pin'&&!caught)her.position.y+=1.35*over(2.6);her.rotation.set(0,rr.y,0);}else{g.world(P.s-(menu?4.9:gap),menu?-3.2:W.side,0,her.position);her.rotation.set(0,g.h*Math.PI/2,0);}
+    her.visible=menu||P.gap<8.2;
     if(!held)lady.pose(menu?'wait':'run',time,W.thr,{speed:P.speed,turn:W.roll});
     if(held){ // picked up, told off, and then squeezed: she never was all that angry
       lady.hide=1;W.spot??=hugSpot(g);const e=held*held*(3-2*held),h=hug*hug*(3-2*hug),turn=P.why==='corner'?2.5*e:0,w=lerp(her.rotation.y,head-Math.PI*2*Math.round((head-her.rotation.y)/(Math.PI*2)),e)+turn,fx=-Math.sin(w),fz=-Math.cos(w),rx=Math.cos(w),rz=-Math.sin(w),sw=Math.sin(time*3.2)*.1*h,tall=W.size*lady.now.tall,out=lerp(.98,.47,h)*tall/1.24,q=W.spot.side,sd=q*(.1*h+sw*.3);her.rotation.y=w-q*h*.12;her.position.lerp(g.world(W.spot.s,W.spot.x,0,V),e);
@@ -393,24 +396,24 @@ function draw(dt,alpha=1){
   strip.visible=!!atk&&!atk.hit&&!dead;if(strip.visible){strip.position.copy(g.world(P.s+.2,0,.035));strip.rotation.y=g.h*Math.PI/2;strip.material.color.copy(hue(atk.kind==='pin'?'#ff8a2a':'#4aa8ff'));strip.material.opacity=.35+.35*Math.sin(time*22);}
   // the braver, the hotter: fur stands up, eyes glow, the edge of the screen warms
   W.puff=lerp(W.puff,menu?1:1+(mult-1)*.13,damp(6,dt));cat.uni.uPuff.value=W.puff;cat.eyeGlow.copy(hue('#ff8a00')).multiplyScalar(.75+(mult>4?1.6+Math.sin(time*9)*.4:g.room==='dark'?1.4:0));
-  rain.visible=wild;if(wild){for(let i=0;i<RN;i++){const q=at(.8+i*.36)||{p:pos,y:yaw},cx=Math.cos(q.y),cz=-Math.sin(q.y),wv=Math.sin(i*.5-time*13)*.14,taper=1-(i/RN)**3;for(let b=0;b<6;b++)for(let e=0;e<2;e++){const u=(b+e-3)*.22*taper,o=(i*12+b*2+e)*3;rp[o]=q.p.x+cx*u;rp[o+1]=Math.max(.12,q.p.y+.75+wv);rp[o+2]=q.p.z+cz*u;}}rb.attributes.position.needsUpdate=true;}
+  rain.visible=wild;if(wild){for(let i=0;i<RN;i++){const q=at(.8+i*.36)||{p:pos,y:yaw},cx=Math.cos(q.y),cz=-Math.sin(q.y),wv=Math.sin(i*.5-time*13)*.14,taper=1-(i/RN)**3;for(let b=0;b<6;b++)for(let e=0;e<2;e++){const u=(b+e-3)*.16*taper,o=(i*12+b*2+e)*3;rp[o]=q.p.x+cx*u;rp[o+1]=Math.max(.12,q.p.y+.58+wv);rp[o+2]=q.p.z+cz*u;}}rb.attributes.position.needsUpdate=true;}
   // pillows from every visible stretch
-  let n=0;const next=P.seg.dirs.map(d=>views.get(P.seg.next[d])).filter(Boolean),segs=g.len-P.s<30?[g,...next]:[g];for(const q of segs)for(const c of q.data.coins){if(c.dead||n>=220)continue;if(q===g&&c.s<P.s-6)continue;q.world(c.s,c.x,c.y+Math.sin(time*3+c.s)*.09,V);Q.setFromEuler(EU.set(.45,time*1.9+c.s*.3,.2));M.compose(V,Q,ONE.setScalar(c.gold?1.3:.95));coinIM.setMatrixAt(n,M);const gold=c.gold?1:2;if(tint[n]!==gold){tint[n]=gold;coinIM.setColorAt(n,c.gold?GOLD:CREAM);coinIM.instanceColor.needsUpdate=true;}n++;}
+  let n=0;const next=P.seg.dirs.map(d=>views.get(P.seg.next[d])).filter(Boolean),segs=g.len-P.s<30?[g,...next]:[g];for(const q of segs)for(const c of q.data.coins){if(c.dead||n>=220)continue;if(q===g&&c.s<P.s-6)continue;q.world(c.s,c.x,c.y+Math.sin(time*3+c.s)*.09,V);Q.setFromEuler(EU.set(.45,time*1.9+c.s*.3,.2));M.compose(V,Q,ONE.setScalar(c.gold?1.05:.74));coinIM.setMatrixAt(n,M);const gold=c.gold?1:2;if(tint[n]!==gold){tint[n]=gold;coinIM.setColorAt(n,c.gold?GOLD:CREAM);coinIM.instanceColor.needsUpdate=true;}n++;}
   coinIM.count=n;coinIM.instanceMatrix.needsUpdate=true;
   fluffs(dt);
   for(const q of hearts){if(q.l>0){q.l-=dt*.8;q.position.y+=dt*.95;q.position.x+=dt*(q.v+Math.sin(time*4+q.v*20)*.35);q.quaternion.copy(cam.quaternion);q.scale.setScalar(.24*Math.min(1,(1-q.l)*8)*Math.min(1,q.l*4));}q.visible=q.l>0;}
   const old=views.get(P.old);for(const q of[old,...segs])if(q){q.arrows?.forEach(a=>{const k=.8+.3*Math.max(0,Math.sin(time*7-a.userData.i*1.1));a.scale.setScalar(k);a.visible=q===g&&!dead;});}
   // camera: always straight behind her. In a bend it comes round together with her, beginning a little before the corner and
   // done a little after it, over more metres the faster she runs. The new corridor is in sight before she is in it
-  const back=(port?6.7:6.1)+(wild?.3:0);{const h0=Math.atan2(-B.a.x,-B.a.z),h1=Math.atan2(-B.b.x,-B.b.z),span=1.9+P.speed*.1,t=clamp((B.u+span+.5)/(2*span),0,1);let d=h1-h0;d-=Math.PI*2*Math.round(d/(Math.PI*2));let a=h0+d*t*t*(3-2*t)-yaw;a-=Math.PI*2*Math.round(a/(Math.PI*2));if(!caught)yaw+=a*(first?1:damp(26,dt));}
+  const back=(port?8.1:7.2)+(wild?.3:0);{const h0=Math.atan2(-B.a.x,-B.a.z),h1=Math.atan2(-B.b.x,-B.b.z),span=1.9+P.speed*.1,t=clamp((B.u+span+.5)/(2*span),0,1);let d=h1-h0;d-=Math.PI*2*Math.round(d/(Math.PI*2));let a=h0+d*t*t*(3-2*t)-yaw;a-=Math.PI*2*Math.round(a/(Math.PI*2));if(!caught)yaw+=a*(first?1:damp(26,dt));}
   const F=V.set(-Math.sin(yaw),0,-Math.cos(yaw)).clone(),Rr=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let fov;
   if(menu){const a=Math.sin(time*.22)*.22;cp.copy(pos).addScaledVector(F,port?6.2:4.8).addScaledVector(Rr,1.5+a*4).setY(1.7);look.copy(pos).setY(port?.72:.95);if(!port)look.addScaledVector(Rr,0);fov=port?50:42;first=true;}
-  else{const tx=pos.clone();onBend(B,B.u,3.1,0,V,D0);tx.x+=D0.z*lat*.07;tx.z-=D0.x*lat*.07;const c=tx.clone().addScaledVector(F,-back).setY(Math.min(5.35,(port?4.25:3.7)+Math.max(-3,pos.y*.5))-1.15*(W.flat||0)),l=tx.addScaledVector(F,port?4.6:5.4).setY(.95+Math.max(-4,pos.y*.45));
+  else{const tx=pos.clone();onBend(B,B.u,3.1,0,V,D0);tx.x+=D0.z*lat*.07;tx.z-=D0.x*lat*.07;const c=tx.clone().addScaledVector(F,-back).setY(Math.min(5.5,(port?5.0:4.5)+Math.max(-3,pos.y*.35))-.9*(W.flat||0)),l=tx.addScaledVector(F,port?4.2:5).setY(.55+Math.max(-4,pos.y*.4));
     const k=first?1:damp(kick>0?4:22,dt);kick=Math.max(0,kick-dt);if(!dead){cp.lerp(c,k);look.lerp(l,k);}
     if(caught){W.orb=lerp(W.orb||0,P.why==='corner'?.6:2.75,damp(3.2,dt));const o=W.orb,q=o/2.75,R0=lerp(back,port?5.1:4.5,q),fx=-Math.sin(yaw+o),fz=-Math.cos(yaw+o); // swing round Muffin, never through
       cp.set(eyeAt.x-fx*R0,eyeAt.y*held+lerp(port?4.15:3.7,2.6,q),eyeAt.z-fz*R0);{const e=V.copy(cp).sub(g.o).dot(g.r),k=clamp(e,-3.1,3.1)-e;cp.addScaledVector(g.r,k);cp.y+=Math.abs(k)*.45;cp.y=Math.min(cp.y,4.9);} // stay inside the corridor, clear of the furniture
       look.lerp(l.copy(eyeAt).addScaledVector(F,-.6*q*(1-held)).setY(eyeAt.y*held+1.4+.42*held),damp(12,dt));}else W.orb=0;
-    if(dead&&!caught){c.copy(pos).addScaledVector(F,-1.35).setY(4.9);l.copy(pos).addScaledVector(F,.4).setY(Math.max(-3,pos.y)*.8);cp.lerp(c,damp(10,dt));look.lerp(l,damp(12,dt));}first=false;fov=(port?66:56)+Math.min(13,(wild?7:0)+clamp((P.speed-12)*.95,0,11))+4*(W.flat||0);}
+    if(dead&&!caught){c.copy(pos).addScaledVector(F,-1.35).setY(4.9);l.copy(pos).addScaledVector(F,.4).setY(Math.max(-3,pos.y)*.8);cp.lerp(c,damp(10,dt));look.lerp(l,damp(12,dt));}first=false;fov=(port?62:54)+Math.min(13,(wild?7:0)+clamp((P.speed-12)*.95,0,11))+4*(W.flat||0);}
   {let near=.2;if(!menu&&!dead&&NEAR&&B.a!==B.b){const w=2.75,ins=(x,z)=>{const p=x-B.c.x,q=z-B.c.z,ao=p*B.a.x+q*B.a.z,lo=Math.abs(p*-B.a.z+q*B.a.x),an=p*B.b.x+q*B.b.z,ln=Math.abs(p*-B.b.z+q*B.b.x);return lo<w&&ao<w||ln<w&&an>-w;};
       if(!ins(cp.x,cp.z))for(let i=1;i<18;i++){const t=i*.25;if(ins(cp.x-Math.sin(yaw)*t,cp.z-Math.cos(yaw)*t)){near=Math.min(3.9,t*.9+.35);break;}if(i===17)near=3.9;}}
     if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix();}}
@@ -418,11 +421,11 @@ function draw(dt,alpha=1){
   // only what can be seen gets drawn: side corridors stay hidden behind the walls until the corner is near
   const far=g.len-P.s;g.g.visible=true;if(g.spill)for(const l of g.spill)l.visible=far<60;for(const q of next){if(far<30&&!q.g.visible)cause|=8;q.g.visible=far<30;if(far<30)q.all();}if(old){old.g.visible=P.s<11&&!caught;old.lampOut.visible=P.s<-1.5;}
   U.uTime.value=time;U.uKey.value.copy(pos).addScaledVector(F,menu?2.6:-2.2).addScaledVector(Rr,menu?1.6:.6).setY(3.4);if(held)U.uKey.value.lerp(V.copy(eyeAt).lerp(cp,.5).setY(eyeAt.y+3.2),held);
-  const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held&&!fancy;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.7*sh,1,(menu?2:2.7)*sh);herShade.visible=her.visible&&!fancy;herShade.position.set(her.position.x,.021,her.position.z);
+  const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held&&!fancy;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.3*sh,1,2.05*sh);herShade.visible=her.visible&&!fancy;herShade.position.set(her.position.x,.021,her.position.z);
   cat.tone(actor);hud();
   if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();const L=lampsNear(g,P.s),k=g.room==='dark'?.5:.92,at=(c,o,s,x,top)=>{const u=c.m.material.uniforms;u.uAt.value.set(o.position.x,o.position.z,g.r.x,g.r.z);floorEnds(u.uCut.value,g.data,s,x,top);};
-      if(onFloor||held){const y=held?her.position.y:gy;at(catCast,holder,P.s,P.x,gy);if(held)catCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);catCast.draw(y,L,k,dt,holder.rotation.y);}else catCast.hide();
-      if(her.visible){const s=P.s-P.gap;at(herCast,her,s,caught?P.x:W.side,her.position.y);if(caught||s<1)herCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);herCast.h=2.9*W.size*lady.now.tall;herCast.w=1.7*W.size;herCast.l=herCast.f=1.05*W.size;herCast.draw(caught?her.position.y:0,L,k*.92,dt,her.rotation.y);}else herCast.hide();});
+      if(onFloor||held){const y=held?her.position.y:gy;at(catCast,holder,P.s,P.x,gy);if(held)catCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);{const q=cat.group.scale.x/1.25;catCast.w=1.15*q;catCast.f=1.5*q;catCast.l=2*q;catCast.h=1.95*q;}catCast.draw(y,L,k,dt,holder.rotation.y);}else catCast.hide();
+      if(her.visible){const s=P.s-P.gap*CLOSER;at(herCast,her,s,caught?P.x:W.side,her.position.y);if(caught||s<1)herCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);herCast.h=2.9*W.size*lady.now.tall;herCast.w=1.7*W.size;herCast.l=herCast.f=1.05*W.size;herCast.draw(caught?her.position.y:0,L,k*.92,dt,her.rotation.y);}else herCast.hide();});
     else{catCast.hide();herCast.hide();}scene.matrixWorldAutoUpdate=!fancy;}
   R.render(scene,cam);scene.matrixWorldAutoUpdate=true;warm(R,1.6,missing());
 }

@@ -1,7 +1,7 @@
 // Finding a way through the living room. Muffin is long, so she is three discs in a row and not a point:
 // a place is only good together with the direction she faces. Pure arithmetic, no drawing.
 const TAU=Math.PI*2,C=.1,wrap=a=>a-TAU*Math.round(a/TAU);
-export const BODY=[[.72,.46],[0,.52],[-.52,.44]]; // how far ahead of her middle, radius
+export const BODY=[[.62,.4],[0,.45],[-.45,.38]]; // how far ahead of her middle, radius
 // places around a point, the nearest first
 const AROUND=(()=>{const l=[];for(let i=-45;i<=45;i++)for(let j=-45;j<=45;j++)l.push([i*.2,j*.2,Math.hypot(i,j)*.2]);return l.sort((a,b)=>a[2]-b[2]);})();
 export class Nav{
