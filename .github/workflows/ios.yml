@@ -24,6 +24,7 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning: .*App/App|BUILD" || { tail -60 build.log; exit 1; }
       - name: Start it and look at it
+        timeout-minutes: 22
         run: bash simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
