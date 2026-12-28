@@ -2,12 +2,12 @@
 // under the window, dark curtains with a white net between them, the round grey table that slides over the seat, a low walnut
 // cabinet with the television, a tall plant next to it, a black radiator, a black lamp with amber bulbs, white mouldings.
 import * as T from 'three';
-import {part,prop,canvasTex,pillowGeo,cyl,sph,box,tor} from './world.js';
+import {part,prop,pillowGeo,cyl,sph,box} from './world.js';
 import {lit,cut} from './light.js';
 import {bird,windowParts} from './props.js';
 import {camoTex} from './walls.js';
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-const PI=Math.PI,Y90=PI/2,V=(...a)=>new T.Vector3(...a),lathe=(p,n=22)=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),cut(n)),tube=(pts,r,n=16,k=6)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),cut(n),r,cut(k));
+const PI=Math.PI,Y90=PI/2,V=(...a)=>new T.Vector3(...a),tube=(pts,r,n=16,k=6)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),cut(n),r,cut(k));
 const WHITE='#dad5cc',SEAM='#bdb7ac',GREY='#3c3b39',WALNUT='#7a5342',DARK='#2b2724',GREIGE='#6b6459';
 // where one sits, where Muffin lies on a lap, the long end of the sofa, the television
 export const SEAT={x:2.1,y:.02,z:-7.85,h:PI},LAP=[2.1,.79,-7.36],COUCH=[3.32,.55,-6.1],TV=[-1.25,-8.55];

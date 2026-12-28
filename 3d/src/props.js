@@ -2,12 +2,10 @@
 // Every thing is a few merged meshes with vertex colours, one per kind of surface: prop (wood, paint), fabric, shiny, glow,
 // art and view (pictures). Things on the walls are built facing +z with their back at z=0.
 import * as T from 'three';
-import {part,prop,cyl,sph,box,tor,pillowGeo,merge,LANE} from './world.js';
+import {part,prop,cyl,sph,box,tor,pillowGeo,merge} from './world.js';
 import {cut} from './light.js';
-const WAL='#6a4024',WAD='#4e2c17',OAK='#a87642',BRASS='#a98a4a',LACE='#ece4d2',STEEL='#a9abab',ENAM='#e4dfd2',RED='#9f2a20',PET='#2a535a',MUS='#c08a28',LEAF='#33522f',LEAF2='#466b3a',CLAY='#a5573c',NAVY='#343947',SAGE='#a4a78c',THROW='#8f857c',WALN='#7a5342',FRAME='#6b6459',BLK='#1f1f20',WHT='#ece9e2';
-const D=Math.PI/180,Y90=Math.PI/2,lathe=(p,s=24)=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),cut(s)),hoop=(r,t,y,c,x=0,z=0)=>part(tor(r,t),c,[x,y,z],[Y90,0,0]),plane=(w,h)=>new T.PlaneGeometry(w,h);
-// a lace edge hanging over something: a strip with small points
-const lace=(w,y,z,ry=0,x=0,c=LACE)=>{const n=Math.max(2,Math.round(w/.2)),a=[part(box(w,.13,.018,.004),c,[0,0,0])];for(let i=0;i<n;i++)a.push(part(new T.CylinderGeometry(.075,.075,.016,8),c,[(i+.5)*w/n-w/2,-.075,0],[Y90,0,0]));return a.map(g=>g.rotateY(ry).translate(x,y,z));};
+const BRASS='#a98a4a',STEEL='#a9abab',ENAM='#e4dfd2',RED='#9f2a20',PET='#2a535a',NAVY='#343947',SAGE='#a4a78c',THROW='#8f857c',WALN='#7a5342',FRAME='#6b6459',BLK='#1f1f20',WHT='#ece9e2';
+const Y90=Math.PI/2,lathe=(p,s=24)=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),cut(s)),hoop=(r,t,y,c,x=0,z=0)=>part(tor(r,t),c,[x,y,z],[Y90,0,0]),plane=(w,h)=>new T.PlaneGeometry(w,h);
 const wavy=(w,h,c,x,y,ph=0,amp=.12,z=0)=>{const g=new T.BoxGeometry(w,h,.05,10,8,1),p=g.attributes.position;for(let k=0;k<p.count;k++)p.setZ(k,p.getZ(k)+Math.sin((p.getX(k)+x)*4+ph)*amp*(1-(p.getY(k)+y-2.5)/1.4));g.computeVertexNormals();return part(g,c,[x,y,z]);};
 
 // the plant with the big leaves: where, how big, its leaves [x, y, lean, width, height, tilt], the pot. Used here and in the living room

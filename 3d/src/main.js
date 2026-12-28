@@ -273,10 +273,10 @@ function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.r
 const look=new T.Vector3(),cp=new T.Vector3(),pos=new T.Vector3(),D0=new T.Vector3(),D1=new T.Vector3();let first=true;
 const WHITE=new T.Color('#e6ecff');
 function applyTheme(dt){const sv=views.get(P.seg),a=THEMES[sv.ti],f=actor;light(f,a,first?1:damp(3,dt));f.uLamp.value.copy(C.copy(hue(a.lamp)).lerp(WHITE,.62));f.uSeg.value.copy(sv.m.f.uSeg.value);f.uLen.value=sv.len;f.uS0.value=sv.m.f.uS0.value;for(const m of[mats.free])m.uniforms.uSeg.value=f.uSeg.value;mats.halo.color.copy(hue(a.lamp));
-  if(theme&&theme!==a&&mode==='run')say(a.name);theme=a;}
+  if(theme!==a)R.setClearColor(a.top);if(theme&&theme!==a&&mode==='run')say(a.name);theme=a;}
 // ---- at home: Muffin's room instead of a menu
 const room=makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,herShade,puff,wall:{...props.wall,sconce:props.sconce}});rec.goods??=[];if(!Number.isFinite(rec.mama))rec.mama=6;rec.crumb=rec.crumb||0;if(!rec.broken||typeof rec.broken!=='object')rec.broken={};const owns=k=>rec.goods.includes(k),cracked=k=>owns(k)&&!!rec.broken[k],whole=k=>owns(k)&&!rec.broken[k];room.stock(whole,cracked);
-function atHome(on){room.show(on);for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;present();}first=true;}
+function atHome(on){room.show(on);if(on)R.setClearColor('#17130f');for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;present();}first=true;}
 // The picture of the room can be drawn closer without moving the camera: with two fingers, or by stroking Muffin, who then grows
 // under the hand and stays where he is on the screen. k: how close; x, y: the middle of what is shown, from the middle of the picture
 const zoom={k:1,x:0,y:0},eye={k:1,x:0,y:0,on:false,ax:0,ay:0},CLOSE=2.3;
@@ -294,7 +294,7 @@ function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.
 // A phone gets ready to draw a thing only when it is first drawn, and that costs it a late frame. So everything that can turn up
 // in a run is drawn once beforehand, a few things at a time, into a single dot in the corner while Muffin plays in the room
 let primed=null;const PS=new T.Scene();PS.matrixWorldAutoUpdate=false;
-function prime(){if(!primed){primed={m:segMats(0),l:[],s:SH?[...BIG,...LOW,'log','line','mini']:[]};const m=primed.m;for(const o of[...Object.values(props),...Object.values(props.wall)])if(o.isObject3D)o.traverse(c=>{if(!c.isMesh)return;const k=c.userData.k;primed.l.push([c.geometry,m.item[k]||c.material,0],[c.geometry,m[k]||c.material,1]);});}
+function prime(){if(!primed){primed={m:segMats(0),l:[],s:SH?[...BIG,...LOW,'log','line','mini']:[]};const m=primed.m;for(const o of[...Object.values(props),...Object.values(props.wall)])if(o.isObject3D)o.traverse(c=>{if(!c.isMesh)return;const k=c.userData.k;primed.l.push([c.geometry,m.item[k]||c.material,0],[c.geometry,m[k]||c.material,1]);});for(const id of['mother','father','daughter'])lady.prepare(id).root.traverse(c=>{if(c.isMesh)primed.l.push([c.geometry,c.material,0]);});}
   if(primed.s.length){shadeOf(primed.s.pop());return;}
   if(!primed.l.length){if(primed.m){freeMats(primed.m);primed.m=null;}return;}
   for(let i=0;i<5&&primed.l.length;i++){const[g,m,n]=primed.l.pop(),q=n?new T.InstancedMesh(g,m,1):new T.Mesh(g,m);if(n)q.setMatrixAt(0,q.matrix);q.frustumCulled=false;PS.add(q);}
@@ -334,7 +334,7 @@ room.onTray=w=>{if(w==='done'){pet.went();care();}else if(w==='no')say('Kum kabÄ
 room.onWash=()=>{pet.p.clean=Math.min(100,pet.p.clean+4);care();};room.onSmash=()=>{diary.note('vase');unread=true;say(pick(['Vazom!','Yine mi vazo!','Anneannemin vazosuydu o!']),1);};room.onSay=t=>say(t,1);
 // what somebody of the family says, over their head
 let talkTill=0;const talkAt=new T.Vector3();room.onTalk=t=>{if(mode!=='menu'||room.film)return;$('talk').textContent=t;$('talk').hidden=false;talkTill=time+2.2+t.length*.045;};
-function talking(){const e=$('talk');if(e.hidden)return;if(time>talkTill||mode!=='menu'||room.film||$('menu').hidden&&$('goods').hidden&&$('seek').hidden){e.hidden=true;return;}room.headOf(talkAt).project(cam);const w=e.offsetWidth,h=e.offsetHeight,x=(talkAt.x+1)/2*innerWidth,y=(1-talkAt.y)/2*innerHeight-innerHeight*.055,l=Math.max(10,Math.min(innerWidth-w-10,x-w*.6));e.style.transform=`translate(${l.toFixed(1)}px,${Math.max(96,y-h).toFixed(1)}px)`;e.style.setProperty('--x',Math.max(12,Math.min(w-26,x-l-8)).toFixed(0)+'px');}
+function talking(){const e=$('talk');if(e.hidden)return;if(time>talkTill||mode!=='menu'||room.film||$('menu').hidden&&$('goods').hidden&&$('seek').hidden){e.hidden=true;return;}room.headOf(talkAt).project(cam);const w=e.offsetWidth,h=e.offsetHeight,x=(talkAt.x+1)/2*innerWidth,y=(1-talkAt.y)/2*innerHeight-innerHeight*.055,l=Math.max(10,Math.min(innerWidth-w-10,x-w*.6));let top=y-h;for(const[a,b,c]of room.folk.tops()){talkAt.set(a,b,c).project(cam);const u=(talkAt.x+1)/2*innerWidth,v=(1-talkAt.y)/2*innerHeight;if(u>l-10&&u<l+w+10&&v<top+h+4&&v>top-60)top=Math.min(top,v-h-6);}const y1=Math.max(room.area[0]*innerHeight-4,top);e.style.transform=`translate(${l.toFixed(1)}px,${y1.toFixed(1)}px)`;e.style.setProperty('--x',Math.max(12,Math.min(w-26,x-l-8)).toFixed(0)+'px');}
 // ---- teaching her. She tries things out; the click has to come while she does the right one. Every fifth bite comes out of the food money
 rec.tricks??={};const known=()=>TRICKS.map(q=>q[0]).filter(id=>(rec.tricks[id]||0)>=LEARNT),TN=Object.fromEntries(TRICKS);room.learnt=known;room.school.skill=id=>rec.tricks[id]||0;let aim='sit';
 function lessons(){$('tl').innerHTML=TRICKS.map(([id,n])=>{const v=rec.tricks[id]||0;return`<button data-k="${id}" class="${id===aim&&v<LEARNT?'sel':''}${v>=LEARNT?' ok':''}" style="--p:${Math.min(1,v/LEARNT)}">${n}</button>`;}).join('');}
@@ -567,7 +567,7 @@ $('tk').onclick=()=>{wake();show('tasks');menuInfo();};$('tx').onclick=()=>show(
 // ---- a picture to keep: the room as it is now, printed on instant film
 let film=null;
 const eyeOf=new T.PerspectiveCamera();function snapPhoto(){const old=R.getPixelRatio(),w=innerWidth,h=innerHeight,k=1080/Math.min(w,h);R.setPixelRatio(Math.min(3,k));R.setSize(w,h,false);U.uRes.value.set(w*R.getPixelRatio(),h*R.getPixelRatio());cat.look(true,0);room.quiet();
-  {const c=eyeOf,p=holder.position,two=room.guest.here&&Math.hypot(room.guest.G.x-p.x,room.guest.G.z-p.z)<1.6,lap=p.y>.6&&room.folk.where==='seat',mx=two?(p.x+room.guest.G.x)/2:p.x,size=two?2.1:lap?2.5:1.62;c.position.set(cam.position.x*.5+mx*.5,Math.min(cam.position.y,3.2+p.y*.3),cam.position.z);c.aspect=w/h;c.near=.3;c.far=80;const d=c.position.distanceTo(p);c.fov=2*Math.atan(size/2/d*(w<h?h/w:1))*180/Math.PI;c.lookAt(mx,p.y+(lap?.75:.52),p.z);c.updateProjectionMatrix();c.updateMatrixWorld();c.layers.mask=cam.layers.mask;R.render(scene,c);}
+  {const c=eyeOf,p=holder.position,two=room.guest.here&&Math.hypot(room.guest.G.x-p.x,room.guest.G.z-p.z)<1.6,lap=p.y>.6&&room.folk.where==='seat',mx=two?(p.x+room.guest.G.x)/2:p.x,size=two?2.1:lap?2.5:1.62;c.position.set(mx*.7,3.1+p.y*.3,p.z+9.5);if(!two&&!lap)room.portrait();c.aspect=w/h;c.near=.3;c.far=80;const d=c.position.distanceTo(p);c.fov=2*Math.atan(size/2/d*(w<h?h/w:1))*180/Math.PI;c.lookAt(mx,p.y+(lap?.75:.52),p.z);c.updateProjectionMatrix();c.updateMatrixWorld();c.layers.mask=cam.layers.mask;R.render(scene,c);}
   const c=document.createElement('canvas');c.width=1200;c.height=1440;const g=c.getContext('2d'),src=R.domElement,q=Math.min(src.width,src.height),sx=(src.width-q)/2,sy=(src.height-q)/2;
   g.fillStyle='#f3ead6';g.fillRect(0,0,1200,1440);g.drawImage(src,sx,sy,q,q,60,60,1080,1080);g.strokeStyle='#0002';g.lineWidth=2;g.strokeRect(60,60,1080,1080);g.fillStyle='#b3261e';g.textAlign='center';g.font='400 128px S,serif';g.fillText('Muffin',600,1275);g.font='600 44px A,sans-serif';g.fillStyle='#51463a';g.fillText(new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}),600,1352);
   R.setPixelRatio(old);size();return c;}
@@ -628,7 +628,8 @@ function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)ret
   perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;
 }
 reset();size();atHome(true);show('menu');hang();document.fonts?.ready.then(()=>lifted());receiveVisit()||receive();back(lastSeen);
-setTimeout(()=>{$('load').classList.add('off');setTimeout(()=>$('load').remove(),500);},120);
+// the family is built while the first page still covers everything: a twentieth of a second each, which would be seen later on
+setTimeout(()=>{for(const id of['mother','father','daughter'])lady.prepare(id,R);$('load').classList.add('off');setTimeout(()=>$('load').remove(),500);},120);
 // ---- on the home screen, and without a connection
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 {let ev=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false;});if(ios&&!alone)$('inst').hidden=false;

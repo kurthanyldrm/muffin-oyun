@@ -317,3 +317,14 @@ The owner: others should come in now and then so that nobody sits there alone; M
 - Looking closer happens in the picture, not by moving the camera (`frameRoom` in main.js, `setViewOffset`): two fingers or the wheel, one finger moves it about; and Muffin grows under the hand that strokes him and stays where he is on the screen.
 - A tap takes whatever is nearest to the finger, measured by its size; fingers cover less when things are drawn small (`reach`).
 - The slipper is bigger, has a dark sole and lies on the bare floor in front of the rug. It hops when he is about to break something.
+
+## 20. A sweep for faults (28 December, 21:15 to 22:30)
+Every screen on three phone sizes, every activity close up, four hours of the day in the corridor, five corners step by step, feast days, weather, a visitor, broken things. Found and mended:
+- Whoever chases Muffin was invisible when a run began straight from the room (the body had been lent to the sofa). `rush()` gives it back; tests/folk.py watches it.
+- In corners the camera cuts through the walls and a black wedge showed. The ceiling's colour (`top` in THEMES) lies behind everything now.
+- Leaving hide and seek in the middle of a round left Muffin inside the wall. Interrupted in his bed or in the tray, he went on walking ten centimetres above the floor.
+- As long as something he had brought lay on the floor, he never came when he was called.
+- The slipper could be lost when somebody called him at the same moment. A tap on the sofa sent him into the lap of whoever sat at its end; somebody could sit down on him.
+- The photograph showed his back as often as not; he poses for it now (`portrait`). Speech bubbles stay off other people's faces (`tops`). Somebody who walks past right in front of a close picture is left out. Paper hats for everybody at New Year, not only for one.
+- People are built while the loading page still covers everything, not in the middle of things.
+- `tests/soak.py`: a hundred minutes in the room with everything at once; checks after every frame for people inside each other, things held by nobody, anybody stuck, Muffin where no cat can be.

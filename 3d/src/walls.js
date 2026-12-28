@@ -4,13 +4,14 @@ import * as T from 'three';
 import {OPT,CEIL} from './light.js';
 // The corridor belongs to the same flat as the living room: grey walls, laminate, white mouldings. What changes on the way is the
 // light: the run starts at the hour it really is, and every 65 m on the display it is a little later. lamp: light of the wall lamps,
-// amb: light from everywhere, dark: the far end, h: the hour that is painted in the windows
+// amb: light from everywhere, dark: the far end, h: the hour that is painted in the windows, top: the ceiling as it comes out in the
+// picture; it is put behind everything, because in a corner the camera cuts through the walls and would see nothing there
 const LIT={wall:'grey',floor:'laminate',wood:'#e2ded6',trim:'#e6e2d9',ceil:'#c9c5bd',rim:'#cfc3ad'};
 export const THEMES=[
- {name:'Öğle oldu',h:12.5,...LIT,lamp:'#efe8da',amb:'#b6b1a8',dark:'#6b665f'},
- {name:'Güneş batıyor',h:17.4,...LIT,lamp:'#ffd3a0',amb:'#87786a',dark:'#2c211a'},
- {name:'Gece oldu',h:22.5,...LIT,lamp:'#ffdba8',amb:'#6f6962',dark:'#14110f'},
- {name:'Sabah oldu',h:8.2,...LIT,lamp:'#f6e4c8',amb:'#a19b92',dark:'#524d46'}];
+ {name:'Öğle oldu',h:12.5,top:'#bba98f',...LIT,lamp:'#efe8da',amb:'#b6b1a8',dark:'#6b665f'},
+ {name:'Güneş batıyor',h:17.4,top:'#94744a',...LIT,lamp:'#ffd3a0',amb:'#87786a',dark:'#2c211a'},
+ {name:'Gece oldu',h:22.5,top:'#a98757',...LIT,lamp:'#ffdba8',amb:'#6f6962',dark:'#14110f'},
+ {name:'Sabah oldu',h:8.2,top:'#cdb79b',...LIT,lamp:'#f6e4c8',amb:'#a19b92',dark:'#524d46'}];
 let from=0;export const startAt=h=>{from=h<6||h>=20?2:h<10?3:h<16?0:1;};
 export const HOME_THEME={...LIT,trim:'#e9e5dc',ceil:'#aeaaa3',rim:'#cbb89a',lamp:'#ffd6a0',amb:'#7d7064',dark:'#120d09'};
 export const themeOf=d=>(from+Math.floor(d.start/650))%4;

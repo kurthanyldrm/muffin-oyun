@@ -133,7 +133,7 @@ export function makeFolk(k){
   const RA=.45,RB=1.1,RC=1.75,RD=2.4,RE=2.85,lift=u=>u<RA?0:ease(clamp((u-RA)/(RB-RA),0,1))*(1-ease(clamp((u-RC)/(RD-RC),0,1))),near=u=>u<0?0:ease(clamp(u/RA,0,1))*(1-ease(clamp((u-RD)/(RE-RD),0,1)));
   const night=()=>{const h=k.hour();return h>=23.5||h<7;},pause=t=>function*(){let q=0;while(q<t)q+=yield;}();
   // the place that is left; the middle one first, because that is where the lap is
-  const seatFor=()=>['mid','left',...(MANY>2?['end']:[])].find(s=>!taken(s)&&(s!=='end'||nav.gap(...SEATS.end.front,1)>.3&&nav.gap(SEATS.end.feet[0],SEATS.end.feet[1],1)>.12));
+  const seatFor=()=>['mid','left',...(MANY>2?['end']:[])].find(s=>!taken(s)&&(s!=='end'||!(C.y>.3&&holder()&&Math.hypot(C.x-3.3,C.z+6.1)<1.4)&&nav.gap(...SEATS.end.front,1)>.3&&nav.gap(SEATS.end.feet[0],SEATS.end.feet[1],1)>.12));
   // ---- who comes and who goes. Mostly there are two of them, now and then three, seldom somebody alone
   function*director(first){yield*pause(first?rnd(7,13):rnd(3,5));for(;;){
       while(view||mover||time<hush)yield;const l=seated(),n=l.length,want=night()?1+(n>1&&Math.random()<.5?1:0):pick(MANY>2?[2,2,2,2,3]:[2]);
@@ -182,6 +182,9 @@ export function makeFolk(k){
     // Muffin is on the lap now, or has left it
     onLap(v){const a=on('mid');if(a)a.lap=v?a.lap||time||1:0;},arrive(){here=true;},leave(){here=false;},get kneeler(){return mover;},
     points(){return people().map(a=>{at(a,q3,0,a.P.seat?1.75:a.P.mode==='kneel'?1.4:2.0,-.1);return[a.id,q3.x,q3.y,q3.z];});},
+    hush(){for(const o of ALL)if(mover&&(o===fold||o===dish||o===mine||o===phone||o===yours&&mover.P.hold==='tray'))o.visible=false;},
+    // the tops of the other heads, so that what one says does not cover somebody's face
+    tops(){return people().filter(a=>a!==speaker).map(a=>{at(a,q3,0,a.P.seat?2.38:a.P.mode==='kneel'?2.1:2.8,-.05);return[q3.x,q3.y,q3.z];});},
     // is one of them under the finger? near(x, y, z) tells
     tap(near){for(const a of people()){at(a,q3,0,a.P.seat?2.0:a.P.mode==='kneel'?1.7:2.35,-.1);if(near(q3.x,q3.y,q3.z)||near(q3.x,q3.y-.7,q3.z))return a.id;}return'';},
     poke(id){const a=cast[id]||lead();if(!a.P.on||a.wish||a.P.hold==='tray')return false;if(a.P.seat)a.wish='look';else say(a,a.chat());return true;},set extra(l){extra=l||[];},
