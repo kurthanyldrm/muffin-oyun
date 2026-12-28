@@ -179,6 +179,7 @@ export function makeFolk(k){
     get P(){return(mover||lead()).P;},get mover(){return mover;},get asleep(){return on('mid')?.P.mode==='sleep';},get sits(){const a=on('mid');return!!a&&!a.wish;},get reads(){return on('mid')?.P.mode==='read';},get where(){return mover?'room':seated().length?'seat':'';},get couch(){return!taken('end');},get count(){return people().length;},
     // Muffin is on the lap now, or has left it
     onLap(v){const a=on('mid');if(a)a.lap=v?a.lap||time||1:0;},arrive(){here=true;},leave(){here=false;},get kneeler(){return mover;},
+    points(){return people().map(a=>{at(a,q3,0,a.P.seat?1.75:a.P.mode==='kneel'?1.4:2.0,-.1);return[a.id,q3.x,q3.y,q3.z];});},
     // is one of them under the finger? near(x, y, z) tells
     tap(near){for(const a of people()){at(a,q3,0,a.P.seat?2.0:a.P.mode==='kneel'?1.7:2.35,-.1);if(near(q3.x,q3.y,q3.z)||near(q3.x,q3.y-.7,q3.z))return a.id;}return'';},
     poke(id){const a=cast[id]||lead();if(!a.P.on||a.wish||a.P.hold==='tray')return false;if(a.P.seat)a.wish='look';else say(a,a.chat());return true;},set extra(l){extra=l||[];},

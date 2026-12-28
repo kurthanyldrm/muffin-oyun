@@ -54,4 +54,4 @@ export function makeFlat(dress){
   F.lamp.traverse(q=>{if(q.userData.k==='glow'){q.material=q.material.clone();F.bulbs=q.material;}});
   return F;
 }
-export const LAMP=[.3,TOP,-6.2];
+export const LAMP=[-.12,TOP,-7.55]; // far enough back that no bulb hangs in front of a face

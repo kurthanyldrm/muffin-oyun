@@ -256,7 +256,7 @@ Taken: soft shadows, colour grading, light through the ears, relief and gloss ma
 - `shade.js`: takes the outline as seen from the lamp together with its height above the floor; the higher, the softer. Muffin and her chaser in every frame, obstacles and furniture once.
 - `walls.js` RELIEF: red and green are the lean, blue is the shine. Every finger of the parquet lies a little differently.
 - `light.js`: the film colours are part of the tone curve (`CustomToneMapping`); `THIN` ears, `RELIEF` floors, `REFL` the mirror.
-- `moon.js`: moonlight, dust, mirror. Never runs during a chase.
+- `moon.js`: the mirror. Never runs during a chase.
 - Nothing of this on weak phones (`WEAK`). Elsewhere shadows and mirror go first when frames get slow, come back if they were not to blame, and only then the picture loses sharpness (`extra` in quality.js).
 - The run list names what late frames had to do with: a piece of corridor built, numbers on the page, words, a new corridor in sight, nothing.
 - Gallop: at speed the stride gets longer, not the legs faster (`strideAt`), four strides a second at most.
@@ -281,13 +281,13 @@ The owner's idea: the room is where people want to be, and they run to be able t
 - Arranging (`MOVES` in home.js, tabs in the shop): furniture is dragged about from above and turned with a tap; a place counts only if nothing else stands there and the family can still get to the armchair and the table. Every activity asks `AT`, `rel` and `before` where its thing stands, so nothing is tied to one spot. Paper, floor and rug are bought, kept in `rec.room`.
 - The living room and the first corridor look like the real flat: dark grey walls (`grey`), wide grey-beige laminate (`laminate`), both drawn after a photo from the owner. The brown ovals and the finger parquet are still there for nothing.
 - `folk.js`, the family awake: dozes, reads the paper, drinks tea, looks at a phone; gets up, goes out past the camera, and somebody else comes in. Mother brings a glass of tea for the player (tap to drink), the daughter kneels down and strokes Muffin, the paper gets lain on. People walk by measured joint angles (`WHIP`, `WKNEE`, `WANK` in people.js), as far per stride as the feet really go. Their own way-finding keeps away from furniture and from Muffin. What they say stands over their head (`#talk`).
-- Light through the window is only a hint: the owner found the beams far too strong.
+- Light through the window: gone. The owner found the beams too strong, and the faint ones looked like haze.
 - `flat.js` is the real living room, drawn by eye after photos from the owner (the photos themselves are not in the repository and nobody in them is shown): off-white corner sofa under the window, dark curtains with white net, the round grey table that slides over the seat, walnut cabinet with the television, the tall plant, black radiator, black lamp with amber bulbs, white mouldings. `SEAT`, `LAP`, `COUCH`, `TV`, `LAMP` say where things are for everybody else.
 - `telly.js`: five channels, a tap changes them; the weather channel tells what `clock.js` has outside. Muffin watches, bats at birds and fish, and sits down in front of the screen, which is commented on from the sofa.
 - What was saved about furniture is checked against the new room when it is loaded; what no longer fits goes back to its first place.
 - `seek.js`: hide and seek, eight places. There is always a bit of her left over: ears, tail, two eyes in the dark. The body stands inside a wall or a piece of furniture. The family knows where she went: a tap on them is a hint. Five finds a day are paid.
 - Real measurements (the owner: "everything is badly out of proportion"). A person of 2.9 units is 1.70 m, so 1.7 units are a metre. Muffin sits 57 cm tall (`SIZE` .66; `K` and `Q` turn older distances into his), everything that belongs to him is scaled by `Q` (`SC`), sofa, table and ceiling are measured for people (`TOP`, `TABLE_TOP`, `SITS`). Muffin is a tom; older comments still say "she".
-- The room camera is a long lens from far away (`VIEW`, 28 degrees), looking almost level; what has to be seen further down is reached by shifting the picture (`shift`), not by tilting, so upright things stay upright.
+- The room camera: see section 19 (it used to follow Muffin through a long lens, looking almost level; hide and seek still has it, `VIEW`).
 - The bar is two low rows: five signs that are their own gauges, and Eşya, Dolap, the ticket "Koş", Görevler, Günlük. The line above it says what is going on and carries a button when there is something to do (`TODO`). The corridor of the day is gone, and since COURSE 20 its rules too.
 - Visits (`guest.js`, `packVisit` in race.js): `#v=` brings somebody's Muffin to the door: name, hat, weight, a thing from finds.js. He is a second cat with his own way-finding; noses first, then the present, then chases, boxing, naps side by side. Seeing him off makes a `#b=` link that brings the sender 60 pillows and something for the shelf. Every id counts once, five a day.
 - Album: a portrait through a long lens (`snapPhoto`), the last twelve kept small in the browser, one of them can hang in the frame on the wall.
@@ -309,3 +309,11 @@ The owner: others should come in now and then so that nobody sits there alone; M
 - The slipper lies on the rug. `slap()` in home.js: up, down on his behind, he jumps, hisses, sulks. It hurts his pride only. The family takes his side, unless he was caught in the act (vase, furniture): then it costs 3 and is never the last straw.
 - Breaking things (`FRAIL`, `DO.wreck`, `room.prey` in main.js): not within half an hour of buying something, then every four hours or so of looking in, more often when he is unhappy, less often when he is happy. A warning, about ten seconds, then it lies in pieces. The slipper saves it, so does a toy held out to him. Mending costs a twelfth of the price (`mending`). If he is unhappy (below 40) it can also happen while nobody is there. The fish always survive, in a jam jar.
 - The cardboard box is gone; he lies in wait beside the table now.
+
+## 19. The whole room at once (28 December, 21:00)
+"There is a strange haze", "a wider view, the camera should not follow Muffin, we cannot see the others and part of the room", "the slipper is camouflaged".
+- The haze: HOME_THEME had lost its `dark`, and three.js makes a missing colour white. `hue()` throws now when a colour is missing. The light from the window (beam, patch, dust) is gone as well.
+- `whole()` in home.js: the room like a doll's house, from 20 units away through a long lens, always from the same place. As steep (24 to 42 degrees) as it takes to fill the space between the head and the bar (`room.area`, measured in `lifted`).
+- Looking closer happens in the picture, not by moving the camera (`frameRoom` in main.js, `setViewOffset`): two fingers or the wheel, one finger moves it about; and Muffin grows under the hand that strokes him and stays where he is on the screen.
+- A tap takes whatever is nearest to the finger, measured by its size; fingers cover less when things are drawn small (`reach`).
+- The slipper is bigger, has a dark sole and lies on the bare floor in front of the rug. It hops when he is about to break something.

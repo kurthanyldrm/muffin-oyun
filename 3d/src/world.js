@@ -45,7 +45,7 @@ const rugTex={};export const rugOf=k=>rugTex[k]??=kilimTex(k);
 export const freeMats=m=>pool.push(m);
 export function light(f,th,k){for(const[u,c]of[['uLamp','lamp'],['uAmb','amb'],['uRim','rim'],['uDark','dark']])f[u].value.lerp(hue(th[c]),k);}
 // colours are read from their text once and then kept
-const HUES={};export const hue=c=>HUES[c]??=new T.Color(c);
+const HUES={};export const hue=c=>{if(!c)throw new Error('a colour is missing');return HUES[c]??=new T.Color(c);}; // three.js would quietly make it white: that was a fog over the whole room once
 class Quads{constructor(cut=1.1){this.cut=cut;this.p=[];this.n=[];this.u=[];this.c=[];this.g=[];this.i=[];this.k=new T.Color();}
   add(a,b,c,d,n,col,gl=0,uv=[0,0,1,0,1,1,0,1],mul=1){const len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),nu=Math.max(1,Math.round(len(a,b)/this.cut)),nv=Math.max(1,Math.round(len(a,d)/this.cut)),o=this.p.length/3;this.k.set(col).multiplyScalar(mul);
     for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const s=i/nu,t=j/nv,w=[(1-s)*(1-t),s*(1-t),s*t,(1-s)*t];for(let k=0;k<3;k++)this.p.push(a[k]*w[0]+b[k]*w[1]+c[k]*w[2]+d[k]*w[3]);for(let k=0;k<2;k++)this.u.push(uv[k]*w[0]+uv[2+k]*w[1]+uv[4+k]*w[2]+uv[6+k]*w[3]);this.n.push(...n);this.c.push(this.k.r,this.k.g,this.k.b);this.g.push(gl);}

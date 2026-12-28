@@ -12,7 +12,7 @@ export const THEMES=[
  {name:'Gece oldu',h:22.5,...LIT,lamp:'#ffdba8',amb:'#6f6962',dark:'#14110f'},
  {name:'Sabah oldu',h:8.2,...LIT,lamp:'#f6e4c8',amb:'#a19b92',dark:'#524d46'}];
 let from=0;export const startAt=h=>{from=h<6||h>=20?2:h<10?3:h<16?0:1;};
-export const HOME_THEME={...LIT,trim:'#e9e5dc',ceil:'#aeaaa3',lamp:'#ffd6a0',amb:'#7d7064'};
+export const HOME_THEME={...LIT,trim:'#e9e5dc',ceil:'#aeaaa3',rim:'#cbb89a',lamp:'#ffd6a0',amb:'#7d7064',dark:'#120d09'};
 export const themeOf=d=>(from+Math.floor(d.start/650))%4;
 
 export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=OPT.lite?2:4;return t;}
