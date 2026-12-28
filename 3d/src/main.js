@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {makeCat,makeGhost} from './cat.js';
 import {pack,unpack,replay,Ghost,cleanName} from './race.js';
-import {Sim,COURSE,daySeed,isDay,ruleOf,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt,strideAt} from './sim.js';
+import {Sim,COURSE,daySeed,isDay,ruleOf,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt,strideAt,steep} from './sim.js';
 import {THEMES,themeOf,WALL,EDGE,GAP,FIRST,mats,makeMats,makeHats,makeSky,segMats,freeMats,warm,ready,light,shell,hue} from './world.js';
 import {makeProps} from './props.js';
 import {actor,G as U,lit,OPT} from './light.js';
@@ -225,7 +225,7 @@ const BD=new T.Vector3();function onBend(B,u,r,x,out,dir=BD){const a=B.a,b=B.b;i
   out.x+=-dir.z*x;out.z+=dir.x*x;return out;}
 function step(){ // one tick of the rules
   const segWas=P.seg,uWas=P.s-(P.seg.len+HALF)+(W.eu||0),v0=P.speed*DT;W.x0=W.x1??P.x;
-  time+=DT;prev=cur;P.tick();if(P.seg!==segWas){W.eu=uWas+v0-(P.s+HALF);W.ex=(W.x1??0)-P.x;}else{const k=1-damp(4.6,DT);W.eu=(W.eu||0)*k;W.ex=(W.ex||0)*k;}W.x1=P.x+(W.ex||0);snap();rivalTick();if(P.n%20===0&&P.mode==='run'){mis.reach('dist',Math.floor(P.d));mis.reach('score',Math.floor(P.score));mis.reach('clean',Math.floor(P.d-mis.cleanFrom));}W.thr=Math.max(0,W.thr-DT*4);lady.hide-=DT;
+  time+=DT;prev=cur;P.tick();if(P.seg!==segWas){W.eu=uWas+v0-(P.s+HALF);W.ex=(W.x1??0)-P.x;}else{const k=1-damp(4.6,DT);W.eu=(W.eu||0)*k;W.ex=(W.ex||0)*k;}W.x1=P.x+(W.ex||0);{const q=Math.floor(steep(P.d)*4);if(q>(W.tier||0)&&P.mode==='run'){W.tier=q;say('Tempo artıyor!',1);}}snap();rivalTick();if(P.n%20===0&&P.mode==='run'){mis.reach('dist',Math.floor(P.d));mis.reach('score',Math.floor(P.score));mis.reach('clean',Math.floor(P.d-mis.cleanFrom));}W.thr=Math.max(0,W.thr-DT*4);lady.hide-=DT;
   if(P.mode==='run'){trail.unshift({d:P.d,p:W.at?W.at.clone().setY(cur.pos.y):cur.pos,y:W.face});while(trail.length>2&&trail[trail.length-1].d<P.d-24)trail.pop();}
   else if(P.t>(P.dead==='lady'?HUG+3:1.9))finish();}
 const HUG=1.4; // seconds after the catch at which the squeeze begins
@@ -498,7 +498,7 @@ function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)ret
   if(sharp.frame(raw)){size();if(mode==='run'&&perf.px.length<6)perf.px.push(Math.round(P.time)+' sn '+dpr.toFixed(2));if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
   if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
   cause=0;
-  if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:P.zoom>0?1.22:P.mult>4?1.07:1,{place:mode==='menu'?'home':P.seg.room,m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
+  if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:(P.zoom>0?1.22:P.mult>4?1.07:1)*(1+.12*steep(P.d)),{place:mode==='menu'?'home':P.seg.room,m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
   perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;
 }
 reset();size();atHome(true);show('menu');receive();

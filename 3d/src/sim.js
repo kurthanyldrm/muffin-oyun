@@ -1,7 +1,7 @@
 // The rules of the game, with no drawing, sound or clock in here. One tick is always 1/60 s and
 // every random choice comes from the seed, so a seed plus the list of inputs replays a run exactly
 // on any device. Only + - * / are used while running: sin/exp may differ in the last bit per browser.
-export const LANE=2.2,ROAD=6.6,HALF=3.3,DT=1/60,COURSE=18; // bump COURSE whenever the generator or rules change
+export const LANE=2.2,ROAD=6.6,HALF=3.3,DT=1/60,COURSE=19; // bump COURSE whenever the generator or rules change
 export const JUMP=11.2,GRAV=31,STEPS=[0,3,8,15,24],HOLD=5,CLOSE_SIDE=.45,CLOSE=.28,ZOOM_NEED=110,TOP=1.35,RAMP=2.8,CHASE=4,CUT=1.9,REVIVE=250;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 export const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -9,7 +9,10 @@ export const mix=(a,b)=>{let h=Math.imul(a^b+0x9E3779B9+(a<<6)+(a>>>2),0x85EBCA6
 const k=rate=>Math.round((1-Math.exp(-rate/60))*1e9)/1e9; // smoothing factor per tick, rounded so all engines agree
 const K={slow:k(3),fast:k(5),near:k(3.2),far:k(1.1),pull1:k(14),pull2:k(6),dead:k(6),dgap:k(4)};
 const fall=x=>{let e=1-x/1024;for(let i=0;i<10;i++)e*=e;return e;}; // e^-x
-export const speedAt=d=>16+13*(1-fall(d/900));
+// It never stops getting harder: a quick rise for the first minute, then on and on, slowly, until nobody can keep up
+export const speedAt=d=>16+12.6*(1-fall(d/800))+clamp((d-600)/700,0,14);
+// 0 up to 150 m on the display, 1 at 580 m: how far the second half of the climb has got
+export const steep=d=>clamp((d-1500)/4300,0,1);
 export const level=c=>{let l=1;while(l<5&&c>=STEPS[l])l++;return l;};
 // every third corridor past 200 m is a room with its own rule: kitchen = lots of worktops, bathroom = slippery,
 // dark = no lamps and nerve pays more, nursery = everything moves, roof = out in the snow, from house to house
@@ -23,7 +26,7 @@ export const WEAPONS=[['slipper',80],['pin',600],['broom',1200]];
 export function makeSeg(seed,i,h,start,single){
   const rule=ruleOf(seed),from=start;if(rule==='fast')start+=900;
   const r=rng(mix(seed,i)),rnd=(a,b)=>a+r()*(b-a),pick=a=>a[r()*a.length|0];
-  const cells=Math.round((i===0?74:start<900?rnd(60,88):rnd(74,110))/LANE),len=cells*LANE;
+  const cells=Math.round((i===0?74:start<900?rnd(60,88):rnd(74,110)*Math.max(1,speedAt(start)/29))/LANE),len=cells*LANE;
   const both=r()<.35,side=r()<.5?'L':'R',g={i,h,start:from,cells,len,holes:new Set(),items:[],blocks:[],coins:[],lines:[],slots:[],next:{},look:mix(seed,i+7777)};
   if(rule&&rule!=='fast'){if(i>0)g.room=rule==='tour'?ROOMS[(seed+i)%5]:rule;}else if(from>200&&i%3===0){const q=[...ROOMS],o=rng(mix(seed,4242));for(let a=3;a>0;a--){const b=o()*(a+1)|0;[q[a],q[b]]=[q[b],q[a]];}g.room=q[((i/3|0)+3)%5];}
   const skin=SKIN[g.room]||{big:['cucumber','cactus'],low:'books'};
@@ -34,15 +37,16 @@ export function makeSeg(seed,i,h,start,single){
   // a line is one set of pillows; taking all of it counts for the chain
   const put=(pts,o={})=>{if(!pts.length)return;const id=g.lines.length;g.lines.push({n:pts.length,got:0,risk:!!o.risk});pts.forEach((p,j)=>g.coins.push({s:p[0],x:p[1]*LANE,y:.62+(p[2]||0),gold:!!o.gold&&j===pts.length-1,line:id}));};
   const line=(lane,s,n,o={})=>put(Array.from({length:n},(_,j)=>{const t=n>1?j/(n-1):0;return[s+j*1.5,lane,(o.arc||0)*4*t*(1-t)+(o.up||0)];}),o);
-  const v=speedAt(start),hard=clamp(start/1700,0,1),beat=v*lerp(1.0,.76,hard);
+  const v=speedAt(start),hard=clamp(start/1700,0,1),tough=steep(start),beat=v*(lerp(1.0,.70,hard)-.28*tough);
   // pillows run straight at the obstacle in lane a and only swerve to lane b at the last moment
   const dare=(a,b,s)=>{const p=[],turn=s-v*.33;for(let q=turn-4.5;q<=turn;q+=1.5)p.push([q,a]);for(let q=s-v*.08;q<s+4.6;q+=1.5)p.push([q,b]);put(p,{gold:1,risk:1});};
   let s=from<20?17:Math.max(10,v*1.02),last='',row=0,done=2,pf=0;
-  const visit=start+len>90&&r()<lerp(.65,.9,hard)?1+(r()*2|0):-1,turnEnd=len-v*.92; // which row of this corridor is hers; past turnEnd a sideways swipe means the corner
+  const visit=start+len>90&&r()<lerp(.65,.9,hard)?1+(r()*2|0):-1,again=visit>0&&r()<tough*1.4?visit+2:-1,turnEnd=len-v*.92; // which row of this corridor is hers; past turnEnd a sideways swipe means the corner
   while(s<len-v*.42){
     const at=start+s,risky=at>250&&r()<.45,late=s>turnEnd;
-    if(!late&&row++===visit&&at>80&&s+v*1.35<turnEnd+v*.4){ // room for one of her attacks
-      const w=WEAPONS.filter(x=>at>x[1]).map(x=>x[0]),kind=pick(w),duo=at>2000&&kind!=='slipper'&&s+v*2.6<turnEnd+v*.4&&r()<.45;
+    const n=late?-9:row++;
+    if((n===visit||n===again)&&at>80&&s+v*1.35<turnEnd+v*.4){ // room for one of her attacks
+      const w=WEAPONS.filter(x=>at>x[1]).map(x=>x[0]),kind=pick(w),duo=at>1700&&kind!=='slipper'&&s+v*2.6<turnEnd+v*.4&&r()<lerp(.45,.85,tough);
       g.slots.push({s:Math.max(0,s-v*.75),kind});if(duo)g.slots.push({s:s+v*.5,kind:kind==='pin'?'broom':'pin'});
       line(pick([-1,0,1]),s-v*.1,5);s+=v*(duo?2.6:1.35);done=s-2;last='slot';continue;}
     const pool=late?['low','high']:['low','high','two','one','ride'];
@@ -58,12 +62,12 @@ export function makeSeg(seed,i,h,start,single){
     else if(t==='two'){others.forEach(l=>big(l,s));if(risky)dare(beside,f,s);else line(f,s-3,5);}
     else if(t==='one'){big(f,s);const o=pick(others);if(risky)dare(f,beside,s);else line(o,s-3,5);low(others.find(l=>l!==o),s);}
     else if(t==='mix'){big(others[0],s);low(others[1],s);low(f,s);line(f,s-4.5,7,{arc:1.7,gold:1});}
-    else if(t==='zig'){const f2=f===0?pick([-1,1]):0;others.forEach(l=>big(l,s));e=s+v*lerp(.68,.58,hard);[-1,0,1].filter(l=>l!==f2).forEach(l=>big(l,e));line(f,s-2.5,3);line(f2,e-2.5,4,{gold:risky});}
+    else if(t==='zig'){const f2=f===0?pick([-1,1]):0;others.forEach(l=>big(l,s));e=s+v*(lerp(.68,.58,hard)-.12*tough);[-1,0,1].filter(l=>l!==f2).forEach(l=>big(l,e));line(f,s-2.5,3);line(f2,e-2.5,4,{gold:risky});}
     else if(t==='gap'){const c=Math.round(s/LANE),n=at>280&&r()<.45?2:1;for(let i=0;i<n;i++)for(let j=0;j<3;j++)g.holes.add((c+i)*3+j);line(f,(c+n/2)*LANE-4.5,7,{arc:1.9});e=(c+n)*LANE;}
     else if(t==='ledge'){const c=Math.round(s/LANE),n=3+(r()*3|0);for(let i=0;i<n;i++)others.forEach(l=>g.holes.add((c+i)*3+l+1));line(f,c*LANE,Math.floor(n*LANE/1.5),{gold:1,risk:1});e=(c+n)*LANE;}
     else if(t==='mini'){add('mini',f,s,{jump:1,move:1,s0:s});low(pick(others),s);line(pick(others),s-4,5);}
     else if(t==='minis'){others.forEach(l=>add('mini',l,s,{jump:1,move:1,s0:s}));line(f,s-4,6);}
-    else if(t==='combo'){add('log',0,s,{jump:1,wide:1});line(f,s-4.5,7,{arc:1.7});e=s+v*.82;add('line',0,e,{slide:1,wide:1});line(f,e-2,4,{gold:1});}
+    else if(t==='combo'){add('log',0,s,{jump:1,wide:1});line(f,s-4.5,7,{arc:1.7});e=s+v*(.82-.14*tough);add('line',0,e,{slide:1,wide:1});line(f,e-2,4,{gold:1});}
     else if(t==='ride'){ // up the ramp, along the top, off the end; the floor beside it is busy
       const n=Math.min(8,Math.max(4,Math.min(4+(r()*4|0),Math.floor(room/2)))),b=sofa(f,s,n,1);put([[s-2.2,f,.35],[s-1,f,.95]]);line(f,s+.6,Math.floor((n*2-1)/1.5),{up:TOP,gold:1});
       if(f===0)others.forEach((l,k)=>low(l,s+n*(k?1.5:.7)));else{big(0,s+n*.5);if(n>4)big(-f,s+n*1.6);else low(-f,s+n*.6);}e=b.b;}
@@ -72,7 +76,7 @@ export function makeSeg(seed,i,h,start,single){
     else if(t==='hop'){ // from one piece of furniture straight across to the next
       const f2=f===0?pick([-1,1]):0,third=[-1,0,1].find(l=>l!==f&&l!==f2);sofa(f,s,5,1);const b=sofa(f2,s+6.5,5,0);put([[s-2.2,f,.35],[s-1,f,.95],[s+1,f,TOP],[s+2.6,f,TOP],[s+4.2,f,TOP],[s+5.8,f,TOP],[s+8,f2,TOP],[s+9.6,f2,TOP],[s+11.2,f2,TOP],[s+12.8,f2,TOP],[s+14.4,f2,TOP]],{gold:1,risk:1});low(third,s+8);e=b.b;}
     else if(t==='slalom'){ // one side lane stays clear for the careful; the gold snakes through the other two
-      const safe=pick([-1,1]),step=v*.64,p=[];for(let j=0;j<3;j++){const bad=j%2?-safe:0,ok=j%2?0:-safe;big(bad,s+j*step);for(const q of[-3,-1.5,0,1.5])p.push([s+j*step+q,ok]);}put(p,{gold:1,risk:1});e=s+step*2;}
+      const safe=pick([-1,1]),step=v*(.64-.14*tough),p=[];for(let j=0;j<3;j++){const bad=j%2?-safe:0,ok=j%2?0:-safe;big(bad,s+j*step);for(const q of[-3,-1.5,0,1.5])p.push([s+j*step+q,ok]);}put(p,{gold:1,risk:1});e=s+step*2;}
     if(late)break;done=e+2;pf=t==='zig'||t==='hop'?-9:t==='slalom'?-9:f;
     if(r()<.1&&at>100&&e+beat*.5<turnEnd)add(pick(['magnet','shield','double','paws','robot','robot']),f,e+beat*.5,{power:1});
     s=e+beat*rnd(1,1.12);
@@ -93,7 +97,7 @@ export class Sim{
   constructor(seed,{single=true,on=null,start=0,fat=0}={}){
     // fat: 0 to 15. The run gets faster for a heavy cat just the same, but every way out takes her longer: she changes lanes
     // at half the speed, has to gather herself before a jump, jumps lower, needs time to get down on her belly, and after a
-    // trip the family stays on her heels for longer. And she runs out of breath: all of it gets worse on the way. Every course stays possible, there is only less and less time for it
+    // trip the family stays on her heels for longer. And she runs out of breath: all of it gets worse on the way. For a cat of normal weight every course stays possible, however far; the fattest one will meet something she cannot escape, some time after 550 m
     this.fat=clamp(fat|0,0,15);this.prep=this.sink=this.puffed=0;this.weigh(0);
     Object.assign(this,{seed,single,on,mode:'run',n:0,log:[],queue:[],s:3,x:0,lane:0,y:0,vy:0,slide:0,d:0,pillows:0,speed:0,ph:0,land:0,want:null,near:2.6,gap:5,jumped:0,from:0,turnT:0,turned:'',rides:0,knock:0,kdir:0,stun:0,zoom:0,fill:0,magnet:0,shield:0,double:0,paws:0,robot:0,safe:0,buf:0,streak:0,last:-9,time:0,t:0,dead:'',why:'',air:false,dive:0,
       score:0,chain:0,hold:0,maxMult:1,nears:0,lineCount:0,evades:0,row:0,bumps:0,tired:0,sunk:0,atk:null,revived:0});
@@ -133,7 +137,7 @@ export class Sim{
     if(this.robot>0){this.robot=0;this.safe=1.1;this.emit('off',{crash:1});return;} // the robot takes the blow
     this.bumps++;this.row=0;const had=this.mult;this.chain=0;this.hold=0;this.emit('bump',{had,what});
     if(this.near>0)return this.die('lady',what);
-    this.near=this.chase;this.stun=.45;this.streak=0;}
+    this.near=this.chase+3*steep(this.d);this.stun=.45;this.streak=0;}
   // running into the end wall: a stumble, then round the corner on the nearer side
   bonk(){const g=this.seg;this.s=g.len+2*HALF-.35;this.want=null;this.emit('wall');this.hurt('corner');if(this.mode!=='run')return;this.speed*=.35;this.s=g.len+HALF;this.turn(g.dirs.length>1?(this.x>0?'R':'L'):g.dirs[0]);}
   // into a hole: a jump that lands short catches the edge and springs back; just running in is a fall
@@ -170,7 +174,7 @@ export class Sim{
       else{const q=P.at;P.vy-=GRAV*DT*.8;P.y=Math.max(-3.25,P.y+P.vy*DT);P.speed-=P.speed*K.dead;P.s=clamp(P.s+P.speed*DT*.4,q.a+.75,q.b-.75);P.x+=(q.x-P.x)*K.dead;if(P.y===-3.25&&!P.landed){P.landed=1;P.emit('downstairs');}}return;}
     if(P.mode!=='run')return;
     while(P.queue.length){P.act(P.queue.shift());}
-    const g=P.seg,wild=P.zoom>0||P.safe>0,target=speedAt(P.d+P.rush)*(P.zoom>0?1.5:P.robot>0?1.1:1)*(P.stun>0?.62:1)*(P.want&&P.s-(g.len+HALF)>-7||P.old&&P.s<3?.94:1); // a cat slows down a little for a corner
+    const g=P.seg,wild=P.zoom>0||P.safe>0,pace=speedAt(P.d+P.rush),target=(P.zoom>0?Math.min(pace*1.5,pace+13):P.robot>0?pace*1.1:pace)*(P.stun>0?.62:1)*(P.want&&P.s-(g.len+HALF)>-7||P.old&&P.s<3?.94:1); // a cat slows down a little for a corner
     P.speed+=(target-P.speed)*(P.speed<8?K.slow:K.fast);
     for(const f of['zoom','safe','stun','near','magnet','double','paws','robot','buf','tired'])if(P[f]>0){P[f]=Math.max(0,P[f]-DT);if(P[f]===0&&(f==='zoom'||f==='safe'||f==='robot')&&!P.clear())P[f]=DT;else if(P[f]===0&&f==='robot')P.emit('off');}
     if(P.chain>0){P.hold-=DT;if(P.hold<=0){const m=P.mult;P.chain=m>1?STEPS[m-1]-1:0;if(m>1){P.chain=Math.max(P.chain,m>2?STEPS[m-2]:0);P.emit('down',{m:P.mult});}P.hold=HOLD;}}

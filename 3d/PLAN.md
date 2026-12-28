@@ -251,12 +251,17 @@ The owner called the first look "AI slop", and it was: rim light on everything, 
 - `prey.js`: a moth and a paper ball that only know how to get away. `hunt()` is the cat's side: notice, freeze, creep up from behind, sway, leap at where it will be. She keeps the error of the last miss (`lead`) and corrects the next leap by it. About a quarter to a third of the leaps succeed.
 - Home screen, foot of the page: one cinema ticket (the run, with the corridor of the day as its stub; used turns are punched holes), four needs as a word and a line, three plain cupboards that turn yellow when something in them can be afforded. The line at the foot of the picture is a subtitle: a warning if there is one, otherwise what Muffin is doing (`DOES`). No grids of boxes.
 
-## 12. Işık ve malzeme (28 Aralık, 13 karelik video örneğinden)
-Alınanlar: yumuşak gölge, film rengi, kulaklardan geçen ışık, zeminde kabartma ve parlaklık haritası. Yalnız odada: ay ışığı ve parkenin yansıtması. Alınmayanlar: hareket bulanıklığı ve gökyüzü ışığı.
-- `shade.js`: lambadan bakıp siluet alır, yükseklikle yumuşar. Muffin ve kovalayan her karede, engeller ve oda eşyaları bir kez.
-- `walls.js` RELIEF: kırmızı ve yeşil eğim, mavi parlaklık. Her parke çıtası biraz farklı yatar.
-- `light.js`: film rengi ton eğrisinin içinde (`CustomToneMapping`), kulak ışığı `THIN`, kabartma `RELIEF`, oda yansıması `REFL`.
-- `moon.js`: ay ışığı, toz ve ayna. Koşuda çalışmaz.
-- Zayıf telefonda (`WEAK`) hiçbiri açılmaz. Diğerlerinde kare hızı düşerse önce gölge ve ayna kapanır, işe yaramazsa geri gelir, netlik ancak ondan sonra düşer.
-- Koşu listesi artık geciken karenin sebebini de yazar: kurulum, yazı, söz, yeni koridor, hiçbiri.
-- Dörtnal: hızlandıkça bacak değil adım büyür (`strideAt`), saniyede en çok dört adım.
+## 13. Light and material (28 December, after a reel about twelve rendering techniques)
+Taken: soft shadows, colour grading, light through the ears, relief and gloss maps on the floors. In the room only: moonlight and a parquet that mirrors. Left out: motion blur (a full-screen pass, and the picture was called blurry before) and an HDRI sky (we are indoors).
+- `shade.js`: takes the outline as seen from the lamp together with its height above the floor; the higher, the softer. Muffin and her chaser in every frame, obstacles and furniture once.
+- `walls.js` RELIEF: red and green are the lean, blue is the shine. Every finger of the parquet lies a little differently.
+- `light.js`: the film colours are part of the tone curve (`CustomToneMapping`); `THIN` ears, `RELIEF` floors, `REFL` the mirror.
+- `moon.js`: moonlight, dust, mirror. Never runs during a chase.
+- Nothing of this on weak phones (`WEAK`). Elsewhere shadows and mirror go first when frames get slow, come back if they were not to blame, and only then the picture loses sharpness (`extra` in quality.js).
+- The run list names what late frames had to do with: a piece of corridor built, numbers on the page, words, a new corridor in sight, nothing.
+- Gallop: at speed the stride gets longer, not the legs faster (`strideAt`), four strides a second at most.
+
+## 14. It keeps getting harder (28 December, COURSE 19)
+The owner ran 620 m in 218 s and said he is only caught when he wants to be: from 170 m on nothing got harder any more. Now `speedAt` goes on climbing (28 m/s at 150 m, 35 at 500 m, at most 42.6) and `steep` (150 m to 580 m) shortens the time between two obstacles from 0.70 to 0.42 of a second's way, doubles her attacks, and lets her stay close for up to 7 s after a trip. Corridors grow with the speed, so there is still room between two corners.
+- `tests/people.mjs`: players with reaction time and unsteady hands. One good run in ten used to pass 1448 m, now 714 m; half of the good ones get to about 300 m, newcomers as far as before.
+- The solver still gets through untouched, over 1000 m a run. Only the fattest cat meets something she cannot escape, after 550 m.
