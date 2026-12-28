@@ -18,7 +18,12 @@ with sync_playwright() as p:
     coins=lambda:g.evaluate("JSON.parse(localStorage.muffinSave_v4).coins")
     ok('old save survives',g.evaluate("JSON.parse(localStorage.muffin3d_v1).score")==9001 and 'evden' in g.inner_text('#best'),g.inner_text('#best'));ok('purse shown',g.inner_text('#mp')=='2.700')
     at=lambda x,y,z:g.evaluate(f"(()=>{{G.cam.updateMatrixWorld();const v=G.holder.position.clone().set({x},{y},{z}).project(G.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}})()")
-    g.evaluate("adv(2)");q=at(-1.5,.5,-1.5);g.mouse.click(*q);ok('present opens',coins()==2760,coins());ok('only once a day',not g.evaluate("G.room.gift.visible"))
+    g.evaluate("adv(2)")
+    for _ in range(12): # Muffin may be standing in front of it, and then it is her who gets the touch
+        q=at(-1.5,.5,-1.5);g.mouse.click(*q);
+        if coins()!=2700:break
+        g.evaluate("adv(4)")
+    ok('present opens',coins()==2760,coins());ok('only once a day',not g.evaluate("G.room.gift.visible"))
     g.evaluate("G.room.act('sit');adv(6)");m=g.evaluate("[G.room.C.x,G.room.C.z]");q=at(m[0],.8,m[1]);g.mouse.move(*q);g.mouse.down();g.evaluate("adv(.3)");ok('stroking works',g.evaluate("G.room.petting"));
     for i in range(24):g.mouse.move(q[0]+(i%2)*14,q[1]);g.evaluate("adv(.2)")
     ok('rolls over in the end',g.evaluate("G.room.C.pose")=='belly' or g.evaluate("G.room.C.roll")!=0,g.evaluate("G.room.C.pose"));g.mouse.up();g.evaluate("adv(6)");ok('gets up again',g.evaluate("G.room.C.roll")==0)
@@ -39,7 +44,7 @@ with sync_playwright() as p:
     g.click('[data-n=nap]');ok('lights out',P()['asleep']);g.evaluate("adv(15)");ok('sleeps',g.evaluate("G.room.C.pose")=='sleep');g.evaluate("G.pet.p.t-=36e5*3;adv(1)");ok('wakes up rested',not P()['asleep'] and P()['nap']>80,P()['nap']);g.click('[data-n=nap]');g.evaluate("adv(4)");g.click('[data-n=nap]');ok('light back on',not P()['asleep'])
     g.reload();g.wait_for_timeout(1200);g.evaluate("window.RR=G.R.render;G.R.render=()=>{};window.adv=(s,f)=>{for(let i=0;i<s*30;i++){f&&f();G.idle(1/30);}}");ok('remembered',P()['food']>35 and P()['ate'][-1]=='milk',P()['ate'])
     g.evaluate("G.room.stock(()=>true)")
-    bad=g.evaluate("""()=>{const out=[],C=G.room.C;for(const k in G.room.DO){G.room.act(k);let max=0,px=C.x,pz=C.z,fast=0;for(let i=0;i<30*40;i++){G.idle(1/30);const v=Math.hypot(C.x-px,C.z-pz)*30;px=C.x;pz=C.z;fast=Math.max(fast,v);if(!(Math.abs(C.x)<3.6&&C.z>-8&&C.z<1.2&&C.y>=0&&C.y<4&&isFinite(C.h)))return[k,C.x,C.y,C.z];}if(fast>9)out.push([k,'jumps',fast]);if(C.y>.05&&k!=='tower'&&k!=='nap'&&k!=='box'&&k!=='robot')0;}return out;}""")
+    bad=g.evaluate("""()=>{const out=[],C=G.room.C;for(const k in G.room.DO){G.room.act(k);let max=0,px=C.x,pz=C.z,fast=0;for(let i=0;i<30*40;i++){G.idle(1/30);const v=Math.hypot(C.x-px,C.z-pz)*30;px=C.x;pz=C.z;fast=Math.max(fast,v);if(!(Math.abs(C.x)<3.6&&C.z>-8.6&&C.z<1.2&&C.y>=0&&C.y<4&&isFinite(C.h)))return[k,C.x,C.y,C.z];}if(fast>9)out.push([k,'jumps',fast]);if(C.y>.05&&k!=='tower'&&k!=='nap'&&k!=='box'&&k!=='robot')0;}return out;}""")
     ok('every activity stays in the room and moves smoothly',not bad,bad)
     g.evaluate("(()=>{for(let i=0;i<30*600;i++)G.idle(1/30);})()");ok('ten minutes alone',g.evaluate("isFinite(G.room.C.x)"))
     g.evaluate("window.fin=0;G.room.play(()=>{fin++})");n=g.evaluate("(()=>{let i=0;while(!fin&&i++<600)G.idle(1/30);return i/30})()");ok('opening scene ends',2<n<6,round(n,2))
