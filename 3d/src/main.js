@@ -18,6 +18,10 @@ import {FINDS,NAMES,NOTES,makeFinds} from './finds.js';
 import {TRICKS,LEARNT} from './habits.js';
 import {Pet,FOODS,WANT,ICON,NEEDS,xpFor} from './pet.js';
 import {makeFood,foodPics} from './food.js';
+import {packSave,unpackSave} from './save.js';
+import {reminders} from './remind.js';
+
+const APP=window.MUFFIN_APP; // the shell of the app around the page, see app/native.js; nothing in a browser
 
 const seen={};
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-Math.exp(-k*dt);
@@ -157,7 +161,9 @@ function drawRival(alpha,dt){const on=ghost&&gB&&(ghost.sim.mode==='run'||ghost.
   const s=ghost.sim,g=rival.group;if(gA)g.position.lerpVectors(gA.p,gB.p,alpha);else g.position.copy(gB.p);g.rotation.y=gB.h*Math.PI/2;ghostMat.opacity=.2+.38*clamp(g.position.distanceTo(pos)/3,0,1);
   rival.pose(s.air?'air':s.slide>0||s.mode!=='run'?'splat':'run',gB.ph,time,{dt,speed:s.speed/12,duty:contact(s.speed),vy:clamp(s.vy/JUMP,-1,1),land:s.land,turn:0});}
 const trail=[],said=new Set();
-const lastSeen=rec.at||0,diary=new Diary(rec),saveRec=()=>{rec.at=Date.now();put('muffin3d_v1',rec);},mis=new Missions(rec,saveRec,t=>{say('Görev tamam: '+t);S.power();});
+// what the phone will say while nobody plays is worked out again whenever something has changed
+let foresee=0;const foretell=()=>{if(APP&&!foresee)foresee=setTimeout(tellNow,1500);},tellNow=()=>{clearTimeout(foresee);foresee=0;APP.reminders(rec.tell?reminders(rec.pet):[]);for(const k of KEPT)APP.keep(k,localStorage.getItem(k));},KEPT=['muffin3d_v1','muffinSave_v4','muffin3d_album'];
+const lastSeen=rec.at||0,diary=new Diary(rec),saveRec=()=>{rec.at=Date.now();put('muffin3d_v1',rec);foretell();},mis=new Missions(rec,saveRec,t=>{say('Görev tamam: '+t);S.power();});
 // wardrobe: hats hang on the head bone; what was bought in the first game still counts
 const hats=makeHats();for(const h of Object.values(hats)){h.visible=false;cat.bones.head.add(h);}
 rec.own??=[];const has=id=>{const w=WEAR.find(x=>x[0]===id);return rec.own.includes(id)||(w[3]?rec.mis.r>=w[3]:false)||!rec.noOld&&(get('muffinSave_v4').unlockedSkins||[]).includes(id);};
@@ -176,7 +182,7 @@ const LAF={start:['Parkeyi yeni sildim!','O yastıklar misafir içindi!','Terli�
   plant:['Çiçeğimi yeni sulamıştım!'],basket:['Onları yeni topladım!'],rolls:['Tuvalet kâğıtlarım!'],water:['Damacana devrilecek!'],cases:['O bavullar kapıda dursun demiştim!'],books:['Gazetemi bitirmemiştim!'],cushions:['Kırlentlerimi dağıtma!'],tray:['Çaylar döküldü!'],towels:['Havluları yeni katladım!'],log:['Halıyı yeni silkeledim!'],line:['Daha kurumamıştı!'],mini:['Robotumu bırak!'],caught:['Yakaladım seni!','Gel bakayım buraya!','Kime diyorum ben!'],robot:['Robotumu geri ver!','İn aşağı ondan!']};
 let lafAt=-9;function shout(k,force){if(!force&&time-lafAt<2.2)return;const l=(LAF[k]||[]).filter(x=>!said.has(x));if(!l.length)return;const t=pick(l);said.add(t);lafAt=time;$('laf').textContent=t;cause|=4;retrigger($('laf'));}
 const teach=(k,t)=>{const n=rec.seen[k]||0;if(n<3){rec.seen[k]=n+1;say(t);}}; // each hint is shown three times, ever
-const buzz=n=>{try{navigator.vibrate?.(n);}catch{}};
+const buzz=n=>{try{APP?APP.buzz(n):navigator.vibrate?.(n);}catch{}};
 function react(t,o){const v=views.get(P?.seg);
   switch(t){
     case'paw':S.paw();break;case'pant':say(P.fat>10?'Muffin nefes nefese kaldı!':'Muffin yoruldu',1);break;case'land':W.sq=1+P.fat*.07;if(P.fat>7){S.bump();shake=Math.max(shake,.1);}if(P.y>.5)S.paw();break;case'ride':mis.count('ride');v.world(P.s,P.x,P.y+.1,V);puff(V,5,['#fff','#d9c08a'],1.6);break;case'lane':S.turn();break;case'jump':S.jump();break;case'slide':S.slide();mis.count('slide');break;
@@ -237,11 +243,15 @@ function finish(){mode='over';if(P.dead==='lady')diary.note('hug');purr(0);if(!h
   if(extra)$('os').textContent+=` Muffin mutlu: ${extra} yastık daha.`;if(news)$('os').textContent=news+$('os').textContent;
   $('again').textContent='Tekrar koş';$('dare').textContent=race?'Rövanş gönder':'Arkadaşına meydan oku';$('dare').style.display=shot&&sc>=100?'':'none';
   const cost=REVIVE*2**lives,can=!race&&lives<3&&purse()>=cost;$('rev').textContent=`${nf(cost)} yastığa devam et`;$('rev').style.display=can?'':'none';$('rev').onclick=()=>{earn(-cost);revive();};show('over');}
+// ---- the app (see app/): the same game in a shell that can do what a page cannot. In a browser APP is not there
+const base=()=>APP?'https://kurthanyldrm.github.io/muffin-oyun/3d/':location.href.split('#')[0];
+// the share sheet of the phone; false where there is none
+async function handOut(o){if(APP){await APP.share(o);return true;}if(!navigator.share||o.files&&!navigator.canShare?.(o))return false;await navigator.share(o);return true;}
 // ---- sending a challenge
 let shot=null;
 async function send(){if(!shot)return;if(!rec.name)return ask(()=>{show('over');send();},()=>show('over'));
-  const url=location.href.split('#')[0]+'#c='+pack({seed:shot.seed,fat:shot.fat,log:shot.log,name:rec.name}),text=(shot.race?`Rövanş! ${nf(shot.score)} puan yaptım, sıra sende: `:`Muffin'le ${nf(shot.score)} puan yaptım. Hayaletimi geçebilir misin? `)+url;
-  try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==='AbortError')return;}
+  const url=base()+'#c='+pack({seed:shot.seed,fat:shot.fat,log:shot.log,name:rec.name}),text=(shot.race?`Rövanş! ${nf(shot.score)} puan yaptım, sıra sende: `:`Muffin'le ${nf(shot.score)} puan yaptım. Hayaletimi geçebilir misin? `)+url;
+  try{if(await handOut({text}))return;}catch(e){if(e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(text);$('dare').textContent='Link kopyalandı';}catch{prompt('Linki kopyala:',url);}}
 // asks for a name once; what was to be done with it goes on afterwards
 let asked=null;const ask=(ok,no)=>{asked={ok,no};show('ask');$('nm').value='';setTimeout(()=>$('nm').focus(),60);};
@@ -267,7 +277,7 @@ function log(e){const l=get('muffin3d_log').l||[];l.unshift(e);put('muffin3d_log
 function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}${e.js===undefined?'':`, geciken %${e.lt} (${e.ow} kod), kod ${e.js} ms${e.wy?`\n  hızlıyken %${e.hl}, sebep ${e.wy}${e.fx?', gölgeli':''}${e.pc?`, netlik ${e.pc}`:''}`:''}`}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
 function menuInfo(){line();$('mp').textContent=nf(purse());{$('gor').textContent=rec.score?`Rekorun ${nf(rec.score)}`:'';const n=rec.mis.done.filter(Boolean).length;$('tkn').textContent=n?`${n}/3`:'';const c=purse();$('gs').className=GOODS.some(w=>!owns(w[0])&&c>=w[2])?'new':'';$('cl').className=WEAR.some(w=>w[2]&&!has(w[0])&&c>=w[2])?'new':'';}$('mm').innerHTML=mis.html();}
 let lift=0,liftTo=0;const lifted=()=>{const e=mode==='menu'&&[...document.querySelectorAll('.lay:not([hidden])')].map(q=>q.querySelector('.low,.bot,.bot2')).find(Boolean),h=e?e.offsetHeight:0;liftTo=h&&h<innerHeight*.6&&innerWidth<innerHeight&&$('menu').hidden?h*.46:0;if(!$('menu').hidden){const tall=innerWidth<innerHeight,t=tall?Math.max($('joy').getBoundingClientRect().bottom,$('lvl').getBoundingClientRect().bottom)+7:innerHeight*.05,b=$('needs').getBoundingClientRect().top-(tall?38:22);if(b>t+80)room.area=[t/innerHeight,b/innerHeight];}};
-function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','foto','feed','comb','laser','sand','train','diary','find','seek','door'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
+function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','foto','feed','comb','laser','sand','train','diary','find','seek','door','haul'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
 
 // ---- drawing
 const look=new T.Vector3(),cp=new T.Vector3(),pos=new T.Vector3(),D0=new T.Vector3(),D1=new T.Vector3();let first=true;
@@ -373,9 +383,9 @@ $('skq').onclick=()=>{sk=null;$('dark').hidden=true;saveRec();show('menu');care(
     sk.miss++;S.bump();$('skt').textContent=pick(['Orada yok','Orada da yok','Soğuk, soğuk','Muffin kıkırdıyor','Bir daha bak']);});}
 // ---- visits. My Muffin goes to a friend by link, theirs comes to me; whoever has had a visitor sends him home with something
 rec.visits=Array.isArray(rec.visits)?rec.visits.slice(0,40):[];rec.got=Array.isArray(rec.got)?rec.got.slice(0,80):[];let host=null,gemFrom='';
-const HOMES=['Koltukları bizimkinden yumuşak.','Mama kabı daha derindi.','Halılarını tırmalamadım. Bir kere.','Pencereden aynı vapuru gördüm.','Orada da vazo var. Not aldım.','Beni çok sevdiler, normal.'],base=()=>location.href.split('#')[0],rid=()=>Math.random().toString(36).slice(2,8);
+const HOMES=['Koltukları bizimkinden yumuşak.','Mama kabı daha derindi.','Halılarını tırmalamadım. Bir kere.','Pencereden aynı vapuru gördüm.','Orada da vazo var. Not aldım.','Beni çok sevdiler, normal.'],rid=()=>Math.random().toString(36).slice(2,8);
 const ticket=id=>({id:id||rid(),name:rec.name,hat:WEAR.findIndex(w=>w[0]===rec.wear)+1,fat:pet.p.fat,lv:pet.p.lv,gift:Math.random()*FINDS.length|0});
-async function pass(text,url,b){try{if(navigator.share){await navigator.share({text:text+url});return true;}}catch(e){if(e.name==='AbortError')return false;}try{await navigator.clipboard.writeText(text+url);b.textContent='Link kopyalandı';return true;}catch{prompt('Linki kopyala:',url);return true;}}
+async function pass(text,url,b){try{if(await handOut({text:text+url}))return true;}catch(e){if(e.name==='AbortError')return false;}try{await navigator.clipboard.writeText(text+url);b.textContent='Link kopyalandı';return true;}catch{prompt('Linki kopyala:',url);return true;}}
 async function sendVisit(b){if(!rec.name)return ask(()=>{show('diary');leaf='v';pages();sendVisit($('dl').querySelector('.big'));},()=>{show('diary');pages();});
   if(await pass(`${named(rec.name,'gen')} Muffin'i sana misafirliğe geliyor, kapıyı aç: `,base()+'#v='+packVisit(ticket()),b)){rec.visits.unshift({t:Date.now(),k:'out'});diary.add('Valizimi topladım, misafirliğe davetliyim. Uzun kalmam, yatağım burada.');saveRec();}}
 const door=(h,t,b,f,x,g)=>{$('drn').textContent=h;$('drt').textContent=t;$('drb').textContent=b;$('drb').onclick=f;$('drx').textContent=x;$('drx').onclick=g;show('door');};
@@ -404,7 +414,8 @@ let feastNow='';function feastDay(){const f=feast(room.clock?new Date(room.clock
 // ---- somebody was away and is back
 function back(since){const n=Date.now(),h=(n-since)/36e5;if(!since||h<AWAY||pet.p.gone)return;if(h>=6&&pet.p.hap<40&&preys().length&&Math.random()<.6){const k=pick(preys());ruin(k);unread=true;setTimeout(()=>say(`Sen yokken Muffin ${PREY[k][0]} kırmış`,1),2600);}if(diary.away(since,n,{own:rec.goods.filter(whole),hungry:pet.p.food<30,sand:pet.p.box>=4,weather:room.weather}))unread=true;saveRec();
   if(mode==='menu'&&!$('menu').hidden&&!room.film&&!pet.p.asleep&&room.greet()){say(`Muffin ${ago(h)} seni bekliyordu`,1);if(h>1.5)later=time+17;}}
-$('fq').onclick=$('cq').onclick=$('lq').onclick=$('tq').onclick=$('sdq').onclick=()=>{saveRec();show('menu');care();};
+$('fq').onclick=()=>{saveRec();show('menu');care();if(APP&&rec.tell===undefined&&pet.p.ate.length)offerNews();};
+$('cq').onclick=$('lq').onclick=$('tq').onclick=$('sdq').onclick=()=>{saveRec();show('menu');care();};
 let pics=null;function meals(){pics??=foodPics(R,makeFood());$('fp').textContent=nf(rec.mama);$('fshelf').innerHTML=FOODS.map(([id,n,p,,,,lv])=>`<button data-f="${id}" class="${lv>pet.p.lv||p>rec.mama?'no':''}"><img src="${pics[id]}" alt="" draggable="false">${n}<small>${lv>pet.p.lv?`Seviye ${lv}`:`<i class="mc"></i>${p}`}</small></button>`).join('');}
 const SAY={eat:['Miyav, nefis!','Bir tane daha?','Mırrr','Oh, tam sevdiğim'],bored:['Hep aynı mama mı?'],stuffed:['Tıka basa dolu ama çok mutlu','Hayır diyemedi, keyfi yerinde','Göbek büyüdü, Muffin bayıldı'],scare:['SALATALIK!']};
 function serve(id){const f=FOODS.find(x=>x[0]===id);if(room.eating)return;const no=f[6]>pet.p.lv?`${f[1]} seviye ${f[6]} olunca açılır`:rec.mama<f[2]?`${f[2]-rec.mama} mama parası eksik. Koşuda her 100 yastık 1 mama parası`:'';if(no){$('ft').textContent=no;room.putDown();S.bump();return;}
@@ -561,6 +572,23 @@ function wares(){$('gp').textContent=nf(purse());$('gshelf').innerHTML=GOODS.map
 $('gs').onclick=()=>{wake();rouse();want=null;tab='buy';show('goods');goods();};$('gx').onclick=()=>{room.leave();painted();show('menu');};
 $('gshelf').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const x=$('gshelf').scrollLeft;want=b.dataset.g;if(tab==='buy')room.try(want);else painted({[tab]:want});S.pick(4);goods();$('gshelf').scrollLeft=x;};
 $('gbuy').onclick=()=>{if(tab==='move'){mine.at={};room.settle({});saveRec();S.turn();goods();return;}if(tab!=='buy'){const id=want;if(!id)return;const q=LOOKS[tab].find(x=>x[0]===id);if(!hasLook(tab,id)){if(purse()<q[2])return;earn(-q[2]);mine.own.push(tab+':'+id);S.meow();}mine[tab]=id;S.buy();painted();saveRec();want=null;goods();return;}const w=GOODS.find(x=>x[0]===want);if(!w)return;if(cracked(w[0])){const c=mending(w[0]);if(purse()<c)return;earn(-c);delete rec.broken[w[0]];pet.cheer(3);calmFor(3);saveRec();room.stock(whole);room.arrive(w[0]);S.power();$('mp').textContent=nf(purse());goods();return;}if(!owns(w[0])){if(purse()<w[2])return;earn(-w[2]);rec.goods.push(w[0]);{const q=rec.wreck??={next:0};q.next=Math.max(q.next,Date.now()+18e5);}saveRec();room.stock(whole);room.arrive(w[0]);S.meow();goods();}else{room.act(w[0]);room.leave();show('menu');}};
+// ---- messages while the game is shut: asked for once, after his first meal, and a switch among the tasks
+const telling=()=>{$('tell').textContent=rec.tell?'Bildirimleri kapat':'Bildirimleri aç';};
+async function tellMe(on){if(!on){rec.tell=false;saveRec();telling();return;}const ok=await APP.ask();rec.tell=ok;saveRec();telling();say(ok?'Muffin acıkınca haber verecek':'Bildirimlere Ayarlar\'dan izin ver',1);}
+const offerNews=()=>door('Haber versin mi?','Acıkınca ya da valizini toplayınca telefonuna bildirim gelir. Çoğu gün gelmez, gece hiç gelmez.','Haber versin',()=>{show('menu');tellMe(true);},'Gerek yok',()=>{rec.tell=false;saveRec();telling();show('menu');});
+if(APP){$('tell').hidden=false;telling();}$('tell').onclick=()=>tellMe(!rec.tell);
+// ---- moving house: the save as a code, or straight into the app
+const APPLE=!APP&&/iphone|ipod/i.test(navigator.userAgent);
+let bag='';// packed when the page opens: Safari only lets the finger itself copy or leave for an app, not something that took a moment
+function haul(){bag='';luggage().then(c=>bag=c);show('haul');$('hao').hidden=!APPLE;$('hac').className=APPLE?'':'big';$('hac').textContent='Kodu kopyala';$('hat').textContent=APPLE?'Uygulama bu telefonda kuruluysa Muffin tek dokunuşla oraya geçer. Başka telefon için kodu kopyala, orada “Kod gir” de.':'Kodu kopyala, Muffin\'in taşınacağı yerde “Kod gir” de. Albümdeki fotoğraflar burada kalır.';}
+const luggage=()=>{saveRec();return packSave({...rec,frame:0,coins:get('muffinSave_v4')});};
+async function moveIn(code){const o=await unpackSave(code);if(!o){say('Bu kod eksik ya da yanlış',1);return false;}
+  const lv=Math.max(1,o.pet.lv|0),go=()=>{const coins=o.coins;delete o.coins;o.tell=rec.tell;o.pet.t=Math.min(Date.now(),+o.pet.t||Date.now());for(const k in rec)delete rec[k];Object.assign(rec,o);put('muffin3d_v1',o);if(coins&&typeof coins==='object')put('muffinSave_v4',coins);if(APP)for(const k of KEPT)APP.keep(k,localStorage.getItem(k));setTimeout(()=>location.reload(),APP?400:60);};
+  if(rec.runs>0||rec.pet.lv>1)door('Muffin geldi!',`Seviye ${lv}, ${nf(o.coins?.coins|0)} yastık. Buradaki seviye ${rec.pet.lv} Muffin'in yerine geçecek.`,'Yerleşsin',go,'Vazgeç',()=>show('menu'));else go();return true;}
+$('hau').onclick=()=>{wake();haul();};$('hax').onclick=()=>show('menu');$('hao').onclick=()=>{if(bag)location.href='muffin://kayit/'+bag;};
+$('hac').onclick=async()=>{const c=bag;if(!c)return;try{await navigator.clipboard.writeText(c);$('hac').textContent='Kod kopyalandı';}catch{prompt('Kodu kopyala:',c);}};
+$('hai').onclick=()=>{const c=prompt('Kodu yapıştır:');if(c)moveIn(c);};
+if(APP){APP.onSave=moveIn;document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRec();tellNow();}});}
 $('tk').onclick=()=>{wake();show('tasks');menuInfo();};$('tx').onclick=()=>show('menu');
 // ---- a picture to keep: the room as it is now, printed on instant film
 let film=null;
@@ -578,7 +606,7 @@ const paper=()=>{$('fw').textContent=open1&&open1.t===rec.frame?'Duvardan indir'
 $('fw').onclick=()=>{if(!open1)return;rec.frame=rec.frame===open1.t?0:open1.t;saveRec();hang();S.pat();paper();if(rec.frame){say('Fotoğraf duvarda',1);$('fx').click();}};
 $('ph').onclick=()=>{wake();const c=snapPhoto();{const m=document.createElement('canvas');m.width=m.height=440;m.getContext('2d').drawImage(c,60,60,1080,1080,0,0,440,440);open1={t:Date.now(),s:m.toDataURL('image/jpeg',.8)};pictures().unshift(open1);const cut=shots.splice(12);if(cut.some(q=>q.t===rec.frame))shots[11]=cut.find(q=>q.t===rec.frame);keepShots();$('fs').style.display='';paper();}blink();S.shutter();c.toBlob(b=>{if(!b||mode!=='menu'||$('menu').hidden)return;film=new File([b],'Muffin.jpg',{type:'image/jpeg'});$('fi').src=URL.createObjectURL(b);show('foto');},'image/jpeg',.92);};
 $('fx').onclick=()=>{if(film)URL.revokeObjectURL($('fi').src);if(film)show('menu');else{leaf='a';show('diary');pages();}film=null;};
-$('fs').onclick=async()=>{try{if(navigator.canShare?.({files:[film]})){await navigator.share({files:[film]});return;}}catch(e){if(e.name==='AbortError')return;}const a=document.createElement('a');a.href=$('fi').src;a.download='Muffin.jpg';a.click();};
+$('fs').onclick=async()=>{try{if(await handOut({files:[film]}))return;}catch(e){if(e.name==='AbortError')return;}const a=document.createElement('a');a.href=$('fi').src;a.download='Muffin.jpg';a.click();};
 // ---- touching the room: stroke Muffin, tap a thing to have it used, tap the floor to call, drag to look round
 {const v=new T.Vector3(),unit=()=>innerHeight*zoom.k/(cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)*2),away=(x,y,z,e)=>{v.set(x,y,z).project(cam);return Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);},reach=r=>r*clamp(unit()/110,.6,1),on=(x,y,z,e,r)=>away(x,y,z,e)<reach(r), // a finger covers less when the room is drawn small
     hit=(e,k=1)=>{const c=room.C;return away(c.x,c.y+.4,c.z,e)<Math.max(34,unit()*.62)*k;},floor=(e,h)=>{v.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,.5).unproject(cam).sub(cam.position);const t=(h-cam.position.y)/v.y;return t>0?v.multiplyScalar(t).add(cam.position):null;},
@@ -632,7 +660,7 @@ reset();size();atHome(true);show('menu');hang();document.fonts?.ready.then(()=>l
 setTimeout(()=>{for(const id of['mother','father','daughter'])lady.prepare(id,R);$('load').classList.add('off');setTimeout(()=>$('load').remove(),500);},120);
 // ---- on the home screen, and without a connection
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-{let ev=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false;});if(ios&&!alone)$('inst').hidden=false;
+{let ev=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false;});if(ios&&!alone&&!APP)$('inst').hidden=false;if(location.hash==='#tasi'){history.replaceState(null,'',location.pathname+location.search);haul();}
   $('inst').onclick=()=>{if(ev){ev.prompt();ev=null;$('inst').hidden=true;}else say('Paylaş menüsünden “Ana Ekrana Ekle” seç',1);};}
 // draw the other rugs and compile everything while the menu is up, so nothing stalls mid-run
 setTimeout(()=>{rain.visible=bubble.visible=true;R.compile(scene,cam);rain.visible=bubble.visible=false;},60);

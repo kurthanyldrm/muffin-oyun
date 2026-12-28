@@ -1,0 +1,9 @@
+{
+  "appId": "com.ekursoft.muffin",
+  "appName": "Muffin",
+  "webDir": "www",
+  "backgroundColor": "#17130f",
+  "loggingBehavior": "debug",
+  "ios": {"contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false, "backgroundColor": "#17130f"},
+  "plugins": {"LocalNotifications": {"presentationOptions": []}}
+}
