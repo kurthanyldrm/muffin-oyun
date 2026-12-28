@@ -14,8 +14,10 @@ url(){ t 60 xcrun simctl openurl "$UD" "$1"; }
 t 60 xcrun simctl launch --terminate-running-process --stdout="$HERE/pictures/out.txt" --stderr="$HERE/pictures/err.txt" "$UD" $ID || exit 1
 sleep 25; pic 1-start
 url "muffin://kayit/$(cat sample-save.txt)"; sleep 4; pic 2-arrived; sleep 22; pic 3-moved-in
-url "muffin://dene"; sleep 2; pic asks-message; t 60 xcrun simctl launch "$UD" com.apple.Preferences; for i in 1 2 3 4 5 6; do sleep 3; pic 4-message-$i; done
-sleep 3; t 60 xcrun simctl launch "$UD" $ID; sleep 8; pic 5-back
-t 40 axe tap -x 200 -y 822 --udid "$UD"; sleep 9; pic 6-run
+# the sample message arrives while the phone is locked, where it stays to be photographed
+url "muffin://dene"; sleep 2; t 40 axe button lock --udid "$UD"; sleep 3; pic 4-locked; for i in 1 2 3; do sleep 8; pic 5-message-$i; done; t 40 axe button lock --udid "$UD"; sleep 2; pic 5-message-woken; t 40 axe button home --udid "$UD"; sleep 2; pic 5-message-home
+t 120 xcrun simctl spawn "$UD" log show --last 4m --style compact --predicate 'eventMessage CONTAINS "com.ekursoft.muffin" AND (subsystem == "com.apple.UserNotifications" OR process == "SpringBoard" OR process == "usernotificationsd")' | grep -iE "notif|deliver|present|sound|authoriz|alert" | cut -c1-330 | tail -60 > pictures/notes.txt
+sleep 2; t 60 xcrun simctl launch "$UD" $ID; sleep 8; pic 6-back
+t 40 axe tap -x 200 -y 822 --udid "$UD"; sleep 9; pic 7-run
 xcrun simctl spawn "$UD" launchctl list | grep $ID || { echo "the app is not running any more"; exit 1; }
 exit 0
