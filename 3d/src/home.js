@@ -1,7 +1,7 @@
 // Muffin's living room, shown in place of a menu. Muffin lives here: every activity is a small
 // script (a generator that is fed the time), picked at random from what the room has to offer.
 import * as T from 'three';
-import {segMats,roomShell,HOME_THEME,light,part,prop,yarn,mats,pillowGeo,hue} from './world.js';
+import {dressRoom,rugOf,segMats,roomShell,HOME_THEME,light,part,prop,yarn,mats,pillowGeo,hue} from './world.js';
 import {actor,G as U,cut,lit,OPT} from './light.js';
 import {makeMoon,SEEN} from './moon.js';
 import {sky,weather,bay} from './clock.js';
@@ -53,6 +53,11 @@ function furniture(){
 // where things stand and where Muffin stands to use them: x, z, turn / x, z, heading
 const AT={chair:[2.75,-6.7,Math.PI-.62],table:[.75,-6.6,0],rug:[0,-3.9,0],bowl:[3.3,-3.6,-1.57],carton:[2.3,-1.9,-.4],photo:[-1.35,-D+.02,0],
   yarn:[-.6,-2.2,0],bed:[-2.3,-6.2,0],post:[-3.2,-2.2,0],nip:[-3.3,-.7,0],tree:[-3.15,-8.15,0],tower:[3.0,.1,-.5],tank:[-3.5,-4.2,1.57],robot:[1.3,-4.6,0],fire:[-1.35,-D+.02,0],tray:[-3.2,.35,0]};
+// what can be moved, how it may stand (wall: only along the walls, its back to them), and its half width and depth
+export const MOVES={bed:{w:1,d:1},post:{w:.8,d:.8},nip:{w:.38,d:.38},tree:{w:1.1,d:1.1},tower:{w:.9,d:.8,turn:1},tank:{w:1.12,d:.47,wall:1},carton:{w:1.05,d:.75,turn:1},bowl:{w:.85,d:.42,turn:1},tray:{w:.8,d:.6,turn:1}};
+const AT0=JSON.parse(JSON.stringify(AT));
+// a place given in the frame of a thing, and the spot in front of it that looks into the room
+const rel=(k,x,z)=>{const[a,b,r]=AT[k],c=Math.cos(r),s=Math.sin(r);return[a+x*c+z*s,b-x*s+z*c];},before=(k,d)=>{const[x,z]=AT[k],u=-.2-x,v=-3.9-z,l=Math.hypot(u,v)||1;return[x+u/l*d,z+v/l*d];};
 
 // the light in the room as the walls and the furniture get it: the wall lamp, the ceiling lamp in front, and a little from the window; last a glow from everywhere
 const LAMPS=[[-3.78,3.55,-5.5,5.6,1.15],[0,4.3,3.3,6.5,1],[1.9,4.3,-11.3,4.5,1],[0,14,-4,0,.3]];
@@ -107,7 +112,7 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
   const set=(p,o={})=>{C.pose=p;C.o=o;};
   function*wait(t,p,o,each){if(p)set(p,o);let q=0;while(q<t){const dt=yield;q+=dt;each?.(q,dt);}}
   // ---- finding her way: everything that stands on the floor, as it is modelled
-  const nav=new Nav(-W+.05,W-.05,-D+.05,.9);{const v=new T.Vector3(),tris=o=>{const l=[];o.updateWorldMatrix(true,true);o.traverse(q=>{const p=q.isMesh&&q.geometry.attributes.position;if(!p||q.material===catShade.material||q.material.transparent)return;const ix=q.geometry.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(q.matrixWorld);l.push(v.x,v.y,v.z);}});return new Float32Array(l);};
+  const nav=new Nav(-W+.05,W-.05,-D+.05,.9),tris=(()=>{const v=new T.Vector3();return o=>{const l=[];o.updateWorldMatrix(true,true);o.traverse(q=>{const p=q.isMesh&&q.geometry.attributes.position;if(!p||q.material===catShade.material||q.material.transparent)return;const ix=q.geometry.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(q.matrixWorld);l.push(v.x,v.y,v.z);}});return new Float32Array(l);};})();{
     for(const k of['chair','table','bowl','carton'])nav.add(k,tris(F[k]));for(const k in own)if(k!=='yarn'&&k!=='robot')nav.add(k,tris(own[k]));nav.add('tray',tris(tray.g));}
   const FEET=[2.15,-5.9,.3]; // of the woman asleep in the chair
   function room(){nav.use(['chair','table','bowl','carton','tray',...Object.keys(own).filter(k=>nav.things[k]&&own[k].visible)]);nav.discs=[FEET];if(gift.visible&&gift.position.x>-5)nav.discs.push([gift.position.x,gift.position.z,.62]);if(bag.visible)nav.discs.push([bag.position.x,bag.position.z,.5]);if(bot.visible&&busy!=='ride')nav.discs.push([br.x,br.z,.76]);return nav;}
@@ -129,15 +134,15 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
   const DO={
     *sit(){const q=room().roomy(rnd(-1.8,1.6),rnd(-5,-2.2));yield*walk(q.x,q.z);yield*face(toCam());yield*wait(rnd(4,7),'sit');},
     *look(){yield*beside(.3,-4.6,.35,-6.75);yield*hop(.35,1.03,-6.75);yield*turn(-.6);yield*wait(rnd(5,8),'sit',{nod:.2});yield*wait(1.2,'sit',{yaw:.5});yield*down();},
-    *eat(){yield*walk(2.33,-3.99,0,-1.57,1);let b=0;yield*wait(4.5,'eat',{},(q)=>{C.o={nod:-.62+.1*Math.sin(q*13)};if(q>b){b+=.45;S.munch();namnam();}});yield*wait(1.4,'sit',{eyes:.6});},
-    *box(){yield*beside(.5,-2.5,2.3,-1.9);yield*hop(2.3,.06,-1.9);C.h=Math.PI-.2;yield*wait(rnd(6,10),'sleep',{});yield*wait(3,'sit');yield*down();},
-    *nap(){if(has('bed')){yield*beside(-1,-4.4,-2.3,-6.2);yield*hop(-2.3,.18,-6.2);yield*turn(Math.PI-.7);}else if(has('fire')){yield*walk(-1.0,-6.6,0,Math.PI-.8);}else{const q=room().roomy(0,-3.9);yield*walk(q.x,q.z,0,Math.PI-.6);}let z=1;yield*wait(rnd(12,18),'sleep',{},q=>{if(q>z){z+=1.3;drift(C.x-.35,C.y+1,C.z+.4,1);}});yield*wait(1.2,'sit',{eyes:.5});yield*down();yield*DO.stretch();},
+    *eat(){{const[x,z]=rel('bowl',-.39,.97);yield*walk(x,z,0,AT.bowl[2],1);}let b=0;yield*wait(4.5,'eat',{},(q)=>{C.o={nod:-.62+.1*Math.sin(q*13)};if(q>b){b+=.45;S.munch();namnam();}});yield*wait(1.4,'sit',{eyes:.6});},
+    *box(){const[x,z]=AT.carton;yield*beside(...before('carton',1.9),x,z);yield*hop(x,.06,z);C.h=Math.PI-.2;yield*wait(rnd(6,10),'sleep',{});yield*wait(3,'sit');yield*down();},
+    *nap(){if(has('bed')){const[x,z]=AT.bed;yield*beside(...before('bed',2.1),x,z);yield*hop(x,.18,z);yield*turn(Math.PI-.7);}else if(has('fire')){yield*walk(-1.0,-6.6,0,Math.PI-.8);}else{const q=room().roomy(0,-3.9);yield*walk(q.x,q.z,0,Math.PI-.6);}let z=1;yield*wait(rnd(12,18),'sleep',{},q=>{if(q>z){z+=1.3;drift(C.x-.35,C.y+1,C.z+.4,1);}});yield*wait(1.2,'sit',{eyes:.5});yield*down();yield*DO.stretch();},
     *yarn(){yield*play(wool);},
-    *post(){yield*walk(-2.54,-2.2,0,1.57,1);let n=0;yield*wait(3.8,'rear',{},q=>{if(q>n){n+=.55;S.scratch();}});yield*wait(1,'stand');},
-    *nip(){yield*beside(-2.1,-.7,-3.3,-.7);yield*wait(1.3,'eat',{nod:-.2});{const q=room().roomy(-1,-2.8,1.4);yield*walk(q.x,q.z,0,2.6,1);}yield*flop(5,1);yield*wait(1.5,'sit',{eyes:.4,tilt:.3});},
-    *tree(){yield*beside(-1.2,-7.3,-3.15,-8.15);let n=.4;yield*wait(3.6,'bat',{beat:8,nod:.25},q=>{own.tree.rotation.z=Math.sin(q*9)*.02;if(q>n){n+=.8;S.pick(2+Math.random()*5|0);}});own.tree.rotation.z=0;yield*wait(1.5,'sit');},
-    *tower(){yield*beside(1.1,-.2,2.75,0);yield*hop(2.75,1.42,0);yield*wait(.35,'stand');yield*hop(3.1,2.66,.05);C.h=Math.PI-.5;yield*wait(3,'sit');yield*wait(rnd(6,10),'sleep',{});yield*wait(1.6,'sit');yield*hop(2.75,1.42,0);yield*down();},
-    *tank(){yield*walk(-1.8,-4.2,0,1.57);yield*wait(3,'sit',{nod:.12});for(let i=0;i<2;i++){yield*wait(1,'bat',{beat:10,nod:.2});yield*wait(1.4,'sit',{nod:.12,yaw:(i-.5)*.5});}},
+    *post(){{const[x,z]=before('post',.66);yield*walk(x,z,0,Math.atan2(x-AT.post[0],z-AT.post[1]),1);}let n=0;yield*wait(3.8,'rear',{},q=>{if(q>n){n+=.55;S.scratch();}});yield*wait(1,'stand');},
+    *nip(){yield*beside(...before('nip',1.2),AT.nip[0],AT.nip[1]);yield*wait(1.3,'eat',{nod:-.2});{const q=room().roomy(-1,-2.8,1.4);yield*walk(q.x,q.z,0,2.6,1);}yield*flop(5,1);yield*wait(1.5,'sit',{eyes:.4,tilt:.3});},
+    *tree(){yield*beside(...before('tree',2),AT.tree[0],AT.tree[1]);let n=.4;yield*wait(3.6,'bat',{beat:8,nod:.25},q=>{own.tree.rotation.z=Math.sin(q*9)*.02;if(q>n){n+=.8;S.pick(2+Math.random()*5|0);}});own.tree.rotation.z=0;yield*wait(1.5,'sit');},
+    *tower(){const[a,b]=rel('tower',-.27,.03),[x,z]=rel('tower',.06,-.09);yield*beside(...before('tower',1.9),a,b);yield*hop(a,1.42,b);yield*wait(.35,'stand');yield*hop(x,2.66,z);C.h=Math.PI-.5;yield*wait(3,'sit');yield*wait(rnd(6,10),'sleep',{});yield*wait(1.6,'sit');yield*hop(a,1.42,b);yield*down();},
+    *tank(){yield*walk(...rel('tank',0,1.7),0,AT.tank[2]);yield*wait(3,'sit',{nod:.12});for(let i=0;i<2;i++){yield*wait(1,'bat',{beat:10,nod:.2});yield*wait(1.4,'sit',{nod:.12,yaw:(i-.5)*.5});}},
     *robot(){br.v=0;br.t=20;yield*beside(br.x*.4,br.z+1.4,br.x,br.z);busy='ride';yield*hop(br.x,.4,br.z,.34);let t=0;S.gold();C.h=br.h;set('sit');while(t<16){const dt=yield;t+=dt;br.v=1.25;C.x=br.x;C.z=br.z;C.y=.4;C.h=br.h;C.o={yaw:.35*Math.sin(t*.7)};}busy='';br.v=0;yield*down();},
     *fire(){yield*beside(-.9,-7.0,-1.35,-8.8);yield*wait(3,'sit');yield*face(Math.PI-.9);yield*wait(rnd(8,12),'sleep');},
   };
@@ -183,27 +188,32 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
   // for no reason at all, at full speed
   DO.zoom=function*(){yield*wait(.7,'creep',{low:1,wig:.6,mood:'wild'});let a=Math.random()*6.28;for(let i=0;i<rnd(5,8);i++){a+=rnd(1.8,2.9);const q=room().near(clamp(Math.sin(a)*2.3-.2,-2.4,2.2),clamp(-4+Math.cos(a)*2,-6,-2));yield*walk(q.x,q.z,1);C.o.mood='wild';if(Math.random()<.35)yield*hop(C.x-Math.sin(C.h)*.2,0,C.z-Math.cos(C.h)*.2,.28);}yield*wait(.5,'stand',{mood:'wild'});yield*wait(2.2,'sit',{mood:'wild',yaw:.3});};
   // hides in the box and falls upon whatever lies outside
-  DO.ambush=function*(){yield*beside(.5,-2.5,2.3,-1.9);yield*hop(2.3,.06,-1.9);C.h=Math.PI/2;paper.p.set(clamp(paper.p.x,-.6,.6),.14,clamp(paper.p.z,-3,-2.2));yield*wait(rnd(2.5,4.5),'creep',{low:1.3,mood:'wild',yaw:.1});yield*wait(.8,'creep',{low:1.2,wig:1,mood:'wild'});const q=room().near(paper.p.x+.7,paper.p.z,to(paper.p.x,paper.p.z));yield*hop(q.x,0,q.z,.4);S.meow();yield*hunt(paper);};
+  DO.ambush=function*(){const[x,z]=AT.carton,[u,v]=before('carton',2.1);yield*beside(...before('carton',1.9),x,z);yield*hop(x,.06,z);C.h=Math.atan2(x-u,z-v);if(paper.g.visible)paper.p.set(clamp(u,-2.6,2.6),.14,clamp(v,-6,-1.6));yield*wait(rnd(2.5,4.5),'creep',{low:1.3,mood:'wild',yaw:.1});yield*wait(.8,'creep',{low:1.2,wig:1,mood:'wild'});const q=room().near(paper.p.x+.7,paper.p.z,to(paper.p.x,paper.p.z));yield*hop(q.x,0,q.z,.4);S.meow();yield*hunt(paper);};
   DO.bed=DO.nap;
   // ---- her habits, written in habits.js
   let purrTill=-9,tempting=0,carried=null,wakeTill=0,mend=0;vase.home=true;
-  Object.assign(DO,makeHabits({C,set,wait,walk,face,turn,beside,hop,down,toCam,room,cat,drift,puff,tray,vase,paper,has:q=>has(q),purrFor:t=>{purrTill=time+t;},sleeper:()=>sleepy,lap:[2.47,1.16,-6.28],eyeX:()=>cam.x,
+  Object.assign(DO,makeHabits({C,set,wait,walk,face,turn,beside,hop,down,toCam,room,cat,drift,puff,tray,vase,paper,has:q=>has(q),purrFor:t=>{purrTill=time+t;},sleeper:()=>sleepy,lap:[2.47,1.16,-6.28],at:k=>AT[k],before,rel,eyeX:()=>cam.x,
     tempt(v){tempting=v?1:0;},caught:()=>tempting===2,stroke(v){purrTill=v?time+30:0;},carry(p){carried=p;},say:t=>api.onSay?.(t),onWash:()=>api.onWash?.(),onTray:w=>api.onTray?.(w),fast:()=>DO.zoom(),flop,gift:()=>gem,onBring:()=>api.onBring?.(),
     smash(){vase.visible=vase.home=false;S.crash();puff(new T.Vector3(vase.position.x+.5,.3,vase.position.z+.2),26,['#e6e1d4','#2f5a86','#b5362a','#e6e1d4'],4.2);sleepy=false;wakeTill=time+3.4;mend=time+75;S.shout();api.onSmash?.();}}));
   // what she carries home, until somebody picks it up
   let gem=null;const GLOW=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:mats.halo.map,color:'#f2b83a',transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}));GLOW.renderOrder=3;GLOW.visible=false;g.add(GLOW);
   const school=makeSchool({C,set,wait,face,turn,walk,toCam,room,munch(){S.munch();namnam();},onDone:id=>api.onTrick?.(id)});DO.trick=function*(){const l=api.learnt?.()||[];if(!l.length)return;const q=room().roomy(0,-3);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.6,'sit',{mood:'wild'});const id=l[Math.random()*l.length|0];yield*school.perform(id);api.onShow?.(id);};
   const vase1=()=>{vase0();vase.home=true;mend=0;};
+  // ---- where things stand, when they can be moved
+  const thing=k=>k==='tray'?tray.g:k==='carton'?F.carton:k==='bowl'?F.bowl:own[k],shown=k=>!!thing(k)&&(k==='tray'||k==='carton'||k==='bowl'||has(k));
+  function stand(k,loose){const o=thing(k);if(!o)return;const[x,z,r]=AT[k];o.position.set(x,0,z);o.rotation.y=r;o.updateMatrixWorld(true);if(!loose){nav.things[k]?.fill(0);nav.add(k,tris(k==='tree'||own[k]?own[k]:o));nav.key='';}}
+  function fits2(k){const corners=n=>{const[x,z,r]=AT[n],M=MOVES[n],c=Math.cos(r),s=Math.sin(r);return[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>[x+a*M.w*c+b*M.d*s,z-a*M.w*s+b*M.d*c]);},gapped=(A,B)=>{for(const P of[A,B])for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],nx=b[1]-a[1],nz=a[0]-b[0],r=Q=>Q.map(q=>q[0]*nx+q[1]*nz),p=r(A),q=r(B);if(Math.max(...p)<Math.min(...q)+.02||Math.max(...q)<Math.min(...p)+.02)return true;}return false;};
+    const me=corners(k),fixed=[[2.75,-6.7,1.05,.95],[.75,-6.6,.6,.6],[-1.35,-8.35,has('fire')?1.05:0,has('fire')?.75:0]];for(const n in MOVES)if(n!==k&&shown(n)&&!gapped(me,corners(n)))return false;for(const[x,z,a,b]of fixed)if(a&&!gapped(me,[[x+a,z+b],[x+a,z-b],[x-a,z-b],[x-a,z+b]]))return false;return true;}
   // ---- the hour. Looked at once a minute; the view from the window is painted anew when it has changed enough
   let checked=-99,seenH=-9,halo=1,hour=22,wx='';const view0=(()=>{let v=null;pane.traverse(q=>{if(q.userData.k==='view')v=q;});v.material=v.material.clone();return v;})();
   function daylight(force){if(time-checked<60&&time>=checked&&!force)return;checked=time;const d=api.clock?new Date(api.clock):new Date();hour=d.getHours()+d.getMinutes()/60;const w=weather(d),q=sky(hour);NOW.lamp=q.lamp;NOW.amb=q.amb;halo=.35+.65*q.lights;moon?.tint(q.beam,w);
     if(Math.abs(hour-seenH)>.24||w!==wx){seenH=hour;wx=w;view0.material.map?.userData?.mine&&view0.material.map.dispose();const t=bay(q,!!w);t.userData={mine:1};t.repeat.set(3/.992,1);t.offset.set(-2/.992*1-.004/.992,0);view0.material.map=t;view0.material.color.set('#e9e9e6');view0.material.needsUpdate=true;}}
   // lights out: stays in bed until morning
-  DO.rest=function*(){const b=has('bed')?[-2.3,.18,-6.2,Math.PI-.7]:has('fire')?[-1.3,0,-6.6,Math.PI-.8]:[0,0,-3.9,Math.PI-.6];if(Math.hypot(C.x-b[0],C.z-b[2])>.3){yield*down();if(b[1]){yield*beside(-.7,-4.3,b[0],b[2]);yield*hop(b[0],b[1],b[2]);}else{const q=room().roomy(b[0],b[2]);yield*walk(q.x,q.z);}}yield*turn(b[3]);let z=.6;while(pet.asleep){const dt=yield;set('sleep');if((z-=dt)<0){z=1.7;drift(C.x-.35,C.y+1,C.z+.4,1);}}
+  DO.rest=function*(){const b=has('bed')?[AT.bed[0],.18,AT.bed[1],Math.PI-.7]:has('fire')?[-1.3,0,-6.6,Math.PI-.8]:[0,0,-3.9,Math.PI-.6];if(Math.hypot(C.x-b[0],C.z-b[2])>.3){yield*down();if(b[1]){yield*beside(...before('bed',2.1),b[0],b[2]);yield*hop(b[0],b[1],b[2]);}else{const q=room().roomy(b[0],b[2]);yield*walk(q.x,q.z);}}yield*turn(b[3]);let z=.6;while(pet.asleep){const dt=yield;set('sleep');if((z-=dt)<0){z=1.7;drift(C.x-.35,C.y+1,C.z+.4,1);}}
     yield*wait(1.1,'sit',{eyes:.5});S.meow();yield*down();yield*wait(1.5,'eat',{nod:-.1});};
   // asks for what is missing
   DO.beg=function*(){if(pet.want==='food'){ // slaps the empty bowl about, then looks at whoever is responsible
-      yield*walk(2.23,-3.99,0,-1.57,1);yield*wait(.8,'stand',{nod:-.4});let n=.15;yield*wait(1.5,'bat',{beat:11,nod:-.35},q=>{if(q>n){n+=.55;S.pat();}bowl.rotation.z=Math.sin(q*22)*.13*Math.max(0,1-q%.55*2);bowl.position.y=Math.abs(bowl.rotation.z)*.4;});bowl.rotation.z=bowl.position.y=0;
+      {const[x,z]=rel('bowl',-.39,1.07);yield*walk(x,z,0,AT.bowl[2],1);}yield*wait(.8,'stand',{nod:-.4});let n=.15;yield*wait(1.5,'bat',{beat:11,nod:-.35},q=>{if(q>n){n+=.55;S.pat();}bowl.rotation.z=Math.sin(q*22)*.13*Math.max(0,1-q%.55*2);bowl.position.y=Math.abs(bowl.rotation.z)*.4;});bowl.rotation.z=bowl.position.y=0;
       {const q=room().roomy(.3,-3.7);yield*walk(q.x,q.z);}yield*face(toCam());S.growl();yield*wait(rnd(5,8),'sit',{nod:.06});return;}else{const q=room().roomy(rnd(-1,.8),-3.1);yield*walk(q.x,q.z);}yield*face(toCam());S.meow();yield*wait(rnd(5,8),'sit',{nod:.14,mood:'wild'});};
   // on the side, paws in the air
   // over she goes: shoulder first, along the side, onto the back; there she squirms, kneads the air and shows her belly
@@ -239,8 +249,10 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
         if(done&&Math.hypot(C.x-x0,C.z-z0)<.2){yield*turn(Math.atan2(-(lx-C.x),-(lz-C.z)),.3);yield*wait(.35,'bat',{beat:12,nod:-.3,mood:'wild'});}else if(i<2)yield;}}}
   // ---- the feather on a string: the real thing, hunted like anything else that flutters
   function*bird(){for(;;){if(!feather.on){yield*wait(.4,'sit',{mood:'wild',yaw:.3*Math.sin(time*1.3)});continue;}yield*hunt(feather);}}
+  // while the furniture is on the move she sits on the rug and waits for it to be over
+  function*bide(){yield*walk(0,-3.6,0,Math.PI,1);for(;;)yield*wait(3,'loaf',{eyes:.4+.3*Math.sin(time*.6),yaw:.5*Math.sin(time*.4)});}
   // while her tray is being cleaned she sits next to it and makes sure it is done properly
-  function*guard(){const[x,z]=AT.tray;yield*beside(x+1.7,z-1.1,x,z);for(;;)yield*wait(3,'sit',{nod:-.2+.05*Math.sin(time),yaw:.1*Math.sin(time*.7),mood:'wild'});}
+  function*guard(){const[x,z]=AT.tray;yield*beside(...before('tray',2),x,z);for(;;)yield*wait(3,'sit',{nod:-.2+.05*Math.sin(time),yaw:.1*Math.sin(time*.7),mood:'wild'});}
   // enough is enough: a hiss, and then her back
   const limit=()=>pet.cross?1.5:10;
   function*hiss(){hissing=1;petting=0;petT=0;back0();yield*down();{const t=C.x>0?1:-1;yield*face(toCam()+.75*t);C.side=t;}S.hiss();api.onHiss?.(pet.cross);puff(tmp.set(C.x,C.y+.9,C.z),8,['#8f8a86','#a39d98'],2.6);yield*wait(1.25,'arch',{},q=>{C.o={hiss:Math.min(1,q*7)*Math.min(1,(1.25-q)*6),mood:'angry',lash:1,nod:.12,yaw:-.62*C.side};});
@@ -301,7 +313,15 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     // she has found something: g is what it looks like. taken: the player has picked it up
     offer(id){if(gem)g.remove(gem.g);const o=dress(makeFind(id));o.scale.setScalar(1.15);g.add(o);gem={id,g:o,p:new T.Vector3(-1.2,-1,-8),lie:0};act('bring');},
     get gem(){return gem;},taken(){if(!gem)return'';const id=gem.id;puff(gem.g.position,22,['#f2b83a','#fff2b0','#e6d8b4'],3);g.remove(gem.g);gem.lie=0;gem=null;GLOW.visible=false;return id;},
-    greet(){if(film||absent||pet.asleep)return false;const b=has('bed')?[-2.3,.18,-6.2]:[.4,0,-5.6];Object.assign(C,{x:b[0],y:b[1],z:b[2],h:Math.PI-.7,roll:0,pose:'sleep'});act('greet');return true;},
+    greet(){if(film||absent||pet.asleep)return false;const b=has('bed')?[AT.bed[0],.18,AT.bed[1]]:[.4,0,-5.6];Object.assign(C,{x:b[0],y:b[1],z:b[2],h:Math.PI-.7,roll:0,pose:'sleep'});act('greet');return true;},
+    // ---- moving the furniture. A place is good when nothing else stands there and she can still get to it
+    where:()=>Object.fromEntries(Object.keys(MOVES).filter(k=>AT[k].some((v,i)=>Math.abs(v-AT0[k][i])>.01)).map(k=>[k,AT[k].map(v=>Math.round(v*100)/100)])),
+    settle(at){for(const k in MOVES)AT[k]=Array.isArray(at?.[k])&&at[k].length===3&&at[k].every(Number.isFinite)?[...at[k]]:[...AT0[k]];for(const k in MOVES)stand(k);},
+    grabAt(x,z){let best='',bd=1e9;for(const k in MOVES){const o=thing(k);if(!o||!shown(k))continue;const[a,b,r]=AT[k],c=Math.cos(r),s=Math.sin(r),u=(x-a)*c-(z-b)*s,v=(x-a)*s+(z-b)*c,M=MOVES[k],d=Math.max(Math.abs(u)-M.w,Math.abs(v)-M.d);if(d<.3&&d<bd){bd=d;best=k;}}return best;},
+    lug(k,x,z,r){const M=MOVES[k];let h=r??AT[k][2];if(M.wall){const L=[[x+W,1.57],[W-x,-1.57],[z+D,0]].sort((a,b)=>a[0]-b[0])[0][1];h=L;if(L===0)z=-D+M.d+.03;else x=(L>0?-1:1)*(W-M.d-.03);}
+      const c=Math.abs(Math.cos(h)),s=Math.abs(Math.sin(h)),a=M.w*c+M.d*s,b=M.w*s+M.d*c;AT[k]=[clamp(x,-W+a+.04,W-a-.04),clamp(z,-D+b+.04,1-b),h];stand(k,1);return fits2(k);},
+    get movable(){return Object.keys(MOVES).filter(shown);},spot:k=>AT[k],turns:k=>!!MOVES[k].turn,set:k=>stand(k),back(k,was){AT[k]=[...was];stand(k);},
+    paint(o){dressRoom(m,o);if(o.rug)F.rug.traverse(q=>{if(q.userData.k==='kilim'){q.material=q.material===mats.kilim?mats.kilim.clone():q.material;q.material.uniforms.uMap={value:rugOf(o.rug)};}});},
     // ---- things you can pick up and throw
     toy(q){return q==='yarn'?wool:paper;},
     lift(q){q=api.toy(q);grip={q};q.v.set(0,0,0);if(!pet.asleep&&!absent&&C.y<.6)act(function*(){yield*face(bearing(q));while(grip){yield;set('sit',eye(q));}});},
@@ -313,7 +333,7 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     // the scoop follows the finger; what it meets goes over the rim into the bag
     scoop(x,z){if(x===undefined){tray.rest();return;}const[a,b]=AT.tray,u=clamp(x-a,-.62,.62),v=clamp(z-b,-.4,.4),s=tray.scoop;s.position.set(u,.24,v);s.rotation.set(-.25,0,0);if(Math.random()<.25)puff(tmp.set(a+u,.25,b+v),1,['#cdbf9f'],.6);const o=tray.take(u,v);if(o){puff(tmp.set(a+u,.4,b+v),7,['#a08a62','#cdbf9f','#8f7a55'],2.6);api.onScoop?.();}},
     call(x,z){if(film||petting>0||absent)return;act(function*(){const q=room().roomy(clamp(x,-3.2,3.2),clamp(z,-8,-1.7),1.05);yield*walk(q.x,q.z,Math.hypot(q.x-C.x,q.z-C.z)>2.2,undefined,1);yield*face(toCam());yield*wait(4,'sit');});},
-    spots(){const l=[['eat',{x:3.3,z:-3.6},.2],['box',{x:2.3,z:-1.9},.4],['tray',{x:AT.tray[0],z:AT.tray[1]},.3],['look',{x:1.9,z:-8.9},3.4]];for(const k in own)if(own[k].visible&&DO[k])l.push([k,own[k].position,{tree:2,tower:1.6,tank:1.7,fire:1,post:1,nip:.6}[k]||.3]);if(has('bed'))l.push(['nap',own.bed.position,.3]);return l;},
+    spots(){const l=[['eat',{x:AT.bowl[0],z:AT.bowl[1]},.2],['box',{x:AT.carton[0],z:AT.carton[1]},.4],['tray',{x:AT.tray[0],z:AT.tray[1]},.3],['look',{x:1.9,z:-8.9},3.4]];for(const k in own)if(own[k].visible&&DO[k])l.push([k,own[k].position,{tree:2,tower:1.6,tank:1.7,fire:1,post:1,nip:.6}[k]||.3]);if(has('bed'))l.push(['nap',own.bed.position,.3]);return l;},
     quiet(){think.visible=false;},
     // moved out: the room goes on without her. Back again: in through the front, tail up
     set away(v){if(v===absent)return;absent=v;holder.visible=!v;if(!v){Object.assign(C,{x:.2,z:.2,y:0,h:0,roll:0});act(function*(){yield*walk(0,-3.4);yield*face(Math.PI);S.meow();yield*wait(3,'sit');});}},get away(){return absent;},set packed(v){bag.visible=v;},
@@ -329,7 +349,7 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     pan(d){pan=clamp(pan+d,-3.4,3.4);},
     play(end){film=mischief(()=>{film=null;end();});},
     // real shadows: one sheet for all that stands still, taken again when something is bought or the parcel is opened
-    shadows(H,mine,hers,dt){const l=[F.chair,F.table,F.bowl,F.carton,tray.g,...GOODS.filter(q=>q[0]!=='yarn'&&q[0]!=='robot'&&own[q[0]].visible).map(q=>own[q[0]])];if(gift.visible&&gift.position.x>-5)l.push(gift);if(bag.visible)l.push(bag);const key=l.map(o=>o.id).join();
+    shadows(H,mine,hers,dt){const l=[F.chair,F.table,F.bowl,F.carton,tray.g,...GOODS.filter(q=>q[0]!=='yarn'&&q[0]!=='robot'&&own[q[0]].visible).map(q=>own[q[0]])];if(gift.visible&&gift.position.x>-5)l.push(gift);if(bag.visible)l.push(bag);const key=l.map(o=>o.id+':'+o.position.x.toFixed(2)+','+o.position.z.toFixed(2)+','+o.rotation.y.toFixed(1)).join();
       if(key!==sheetKey){sheetKey=key;const A=[0,-3.75,W,5.25];sheet=H.room(sheet,l,LAMPS,...A);if(!sheetM){sheetM=H.sheet(sheet,...A,.027);g.add(sheetM);sheetM.updateMatrixWorld();}}
       mine.w=1.15*K;mine.f=1.5*K;mine.l=2*K;mine.h=1.95*K;const u=mine.m.material.uniforms,bed=C.y>.05;u.uAt.value.set(C.x,C.z,1,0);if(bed)u.uCut.value.set(-.8,.8,-.8,.8);else u.uCut.value.set(-W-C.x,W-C.x,C.z-1.5,C.z+D);if(!absent&&(C.y<.5||C.pose==='sleep'&&C.y<.6))mine.draw(bed?C.y+.01:.004,LAMPS,.9,dt,C.h);else mine.hide();
       if(!sleepy){hers.h=2.9*lady.now.tall;hers.w=1.7;hers.l=hers.f=1.05;hers.m.material.uniforms.uCut.value.set(-99,99,-99,99);hers.draw(.004,LAMPS,.75,dt,her.rotation.y);}else hers.hide();},
@@ -340,9 +360,9 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     skip(end){film=null;shot=null;jump=true;sleepy=true;vase0();run=null;C.y=0;Object.assign(C,{x:0,z:-3.4,h:Math.PI});end();},
     // t: seconds; view: '' room, 'cat' close to Muffin (wardrobe)
     draw(dt,now,camera,view){time=now;moon?.step(now,pet.asleep?1.5:1);const port=camera.aspect<.8;life(dt);
-      if(film)film.next(dt);else if(!absent){if(!run)run=posing==='laser'?chase():posing==='wand'?bird():posing==='sand'?guard():posing==='train'?school.run():posing?pose():next();if(run.next(dt).done)run=null;}
-      if(!film&&(view||'')!==posing){if(eating){eating=false;if(held){held.visible=false;held.scale.setScalar(1.15);}held=hand=null;}putDown();posing=view||'';C.roll=0;if(posing){busy='';act(posing==='laser'?chase:posing==='wand'?bird:posing==='sand'?guard:posing==='train'?school.run:pose);}else run=null;}
-      petting-=dt;combing-=dt;sulk-=dt;petT=petting>0?petT+dt:Math.max(0,petT-dt*.6);laserOff+=dt;{const near=!!view&&view!=='laser'&&view!=='wand'&&view!=='sand';if(near&&gem&&!gem.lie){g.remove(gem.g);gem=null;}feather.show(view==='wand');ball.visible=!near&&!film&&has('yarn');paper.g.visible=!near&&!film;if(near||film||petting>0&&moth.on)moth.go();bot.visible=!near&&!film&&has('robot');gift.position.x=near?-9:-1.5;}dot.visible=view==='laser'&&!!laser&&laserOff<.4;if(laser)dot.position.set(laser.x+rnd(-.01,.01),.05,laser.z);if(view!=='comb')comb.visible=false;else comb.rotation.z=Math.sin(time*2)*.05;
+      if(film)film.next(dt);else if(!absent){if(!run)run=posing==='laser'?chase():posing==='wand'?bird():posing==='sand'?guard():posing==='train'?school.run():posing==='move'||posing==='paint'?bide():posing?pose():next();if(run.next(dt).done)run=null;}
+      if(!film&&(view||'')!==posing){if(eating){eating=false;if(held){held.visible=false;held.scale.setScalar(1.15);}held=hand=null;}putDown();posing=view||'';C.roll=0;if(posing){busy='';act(posing==='laser'?chase:posing==='wand'?bird:posing==='sand'?guard:posing==='train'?school.run:posing==='move'||posing==='paint'?bide:pose);}else run=null;}
+      petting-=dt;combing-=dt;sulk-=dt;petT=petting>0?petT+dt:Math.max(0,petT-dt*.6);laserOff+=dt;{const near=!!view&&view!=='laser'&&view!=='wand'&&view!=='sand'&&view!=='move'&&view!=='paint';if(near&&gem&&!gem.lie){g.remove(gem.g);gem=null;}feather.show(view==='wand');ball.visible=!near&&!film&&has('yarn');paper.g.visible=!near&&!film;if(near||film||petting>0&&moth.on)moth.go();bot.visible=!near&&!film&&has('robot');gift.position.x=near?-9:-1.5;}dot.visible=view==='laser'&&!!laser&&laserOff<.4;if(laser)dot.position.set(laser.x+rnd(-.01,.01),.05,laser.z);if(view!=='comb')comb.visible=false;else comb.rotation.z=Math.sin(time*2)*.05;
       if(hand&&held&&!eating){held.position.lerp(hand,damp(24,dt));held.rotation.y=Math.sin(time*2)*.4;if(C.pose==='sit'){mouth(headAt);C.o={yaw:clamp((held.position.x-headAt.x)*.75,-.75,.75),nod:clamp((held.position.y-headAt.y)*.5,-.5,.45),mood:'wild'};}}else if(held)held.rotation.y=.35;
       if(!film&&pet.cross&&!pet.asleep&&C.pose!=='sleep'&&!C.o.mood)C.o={...C.o,mood:'angry',lash:1};
       if(!film&&!petting&&pet.tired&&C.pose!=='sleep')C.o={...C.o,eyes:Math.max(C.o.eyes||0,.42)};
@@ -357,9 +377,11 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
       let p,l,f;if(shot){p=shot.p;l=shot.l;f=shot.f+(port?12:0);}
       else if(focus){const[x,z]=AT[focus],tall={tree:2.2,tower:1.7,tank:1.5,fire:1.6,post:1.1}[focus]||.6;p=[x*.55,tall+2.4,z+(port?8:6.4)];l=[x*.94,tall-(port?.9:.3),z];f=port?50:44;if(focus==='tank'){p=[port?1.6:.4,3.0,-2.4];l=[-3.2,port?1.0:1.4,-5.1];}}
       else if(view==='laser'){p=[0,port?7.4:5.6,port?5.2:3.6];l=[0,.2,port?-3.9:-4];f=port?56:48;}
+      else if(view==='move'){p=[0,port?13.2:9.6,port?5.2:2.9];l=[0,0,port?-3.7:-4.1];f=port?55:50;}
       else if(view==='wand'){p=[0,port?5.4:4.6,port?5.0:3.8];l=[0,.55,-4];f=port?52:46;}
       else if(view==='sand'){const[x,z]=AT.tray;p=[x+.3,port?3.6:3,z+(port?2.7:2.6)];l=[x+.06,port?-.1:.1,z];f=port?46:40;}
       else if(view==='train'){p=[0,port?2.5:2.2,port?1.9:1.4];l=[0,port?.35:.6,-3.4];f=port?46:42;}
+      else if(view==='paint'){p=[Math.sin(time*.25)*1.1,port?3.6:3,port?6.4:5];l=[0,port?1.7:1.9,-5];f=port?58:48;}
       else if(view){const low=!port&&(view==='feed'||view==='cat');p=[(hand?0:Math.sin(time*.3)*.6),low?1.5:1.75,-3.6+(port?5.2:low?6.1:4.2)];l=[0,low?-.5:view==='cat'?.48:port?.5:.66,-3.6];f=port?50:42;}
       else{const k=petting>0||hissing||purrV>.3&&time>=purrTill?1:time<purrTill&&!busy?.38:0;far=lerp(far,k,damp(2.2,dt));far>.02&&k&&(pan*=1-damp(3,dt));const tx=clamp(C.x*(C.y>1?.9:port?.85:.45)+pan,-3.2,3.2),lie=Math.min(1,Math.abs(C.roll)); // stroking: Muffin herself is what the camera looks at
        p=[lerp(tx*.85,C.x*.94,far),lerp(port?4.7:4,C.y+2.4+lie*1.4,far),lerp(port?6.1:5,C.z+(port?4.8:4),far)];l=[lerp(tx,C.x-Math.sin(C.h)*.6*lie-(port?.2:0),far),lerp((port?1.1:1.15)+(C.y>1?C.y*.5:0),C.y+(port?.36:.6)-lie*.25,far),lerp(-5,C.z,far)];f=port?lerp(52,44,far):44;}

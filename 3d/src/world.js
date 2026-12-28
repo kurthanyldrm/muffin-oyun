@@ -36,6 +36,9 @@ let job=null;const raw=th=>!OPT.lite&&!reliefs[th.floor];export const ready=ti=>
     const c=document.createElement('canvas'),rel=!!rugs[th.floor],n=rel?1024:BIG();c.width=c.height=n;job={k:th.floor,c,rel,it:(rel?reliefJob:floorJob)(th,c.getContext('2d'),n)};}
   const t=performance.now();while(performance.now()-t<ms)if(job.it.next().done){const put=g=>g.drawImage(job.c,0,0);if(job.rel){if(!reliefs[job.k])R.initTexture(reliefs[job.k]=reliefTex(put));}else if(!rugs[job.k])R.initTexture(rugs[job.k]=canvasTex(BIG(),BIG(),put));job=null;break;}
   return true;}
+// the living room in other paper, on another floor. The drawings are the ones the corridors use, plus some that only the room has
+export function dressRoom(m,{wall,floor}){const w={wall:wall||HOME_THEME.wall},f={floor:floor||HOME_THEME.floor};m.wall.uniforms.uMap.value=paper(w);m.floor.uniforms.uMap.value=rugs[f.floor]??=drawFloor(f);if(!OPT.lite)m.floor.uniforms.uRel.value=relief(f);}
+const rugTex={};export const rugOf=k=>rugTex[k]??=kilimTex(k);
 export const freeMats=m=>pool.push(m);
 export function light(f,th,k){for(const[u,c]of[['uLamp','lamp'],['uAmb','amb'],['uRim','rim'],['uDark','dark']])f[u].value.lerp(hue(th[c]),k);}
 // colours are read from their text once and then kept
