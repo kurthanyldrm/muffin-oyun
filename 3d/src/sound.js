@@ -37,7 +37,6 @@ export const S={
   smash:()=>{hiss(.18,900,.4,300);tone(180,.12,{to:80,type:'square',v:.1});},power:()=>[0,5,9,12,17].forEach((k,i)=>tone(440*2**(k/12),.24,{type:'triangle',v:.15,t:i*.06})),
   near:()=>{hiss(.12,2400,.2,5200);tone(880,.1,{type:'triangle',to:1320,v:.12});},up:m=>[0,4,7,12].slice(0,m).forEach((k,i)=>tone(523*2**((k+m)/12),.2,{type:'triangle',v:.16,t:i*.055})),down:()=>tone(420,.16,{to:300,v:.07}),
   lost:m=>{for(let i=0;i<m;i++)tone(520-i*70,.2,{to:260-i*40,type:'triangle',v:.13,t:i*.07});},roll:()=>{hiss(1.2,190,.7,260);tone(70,1.1,{to:95,type:'square',v:.08});},whoosh:()=>{hiss(1.1,500,.35,1900);tone(300,1,{to:620,v:.05});},huff:()=>[0,.42,.84].forEach(t=>hiss(.22,900,.16,500,t)),
-  thunder:()=>{hiss(1.6,140,.9,60);tone(60,1.2,{to:34,type:'sawtooth',v:.12,t:.05});},
   // at home
   // a spit, then air pressed out between tongue and palate: loud from 2 to 8 kHz, with a flutter in it
   hiss(){if(!A)return;noise();const s=A.currentTime,b=A.createBufferSource(),g=A.createGain(),fl=A.createGain(),l=A.createOscillator(),lg=A.createGain(),hp=A.createBiquadFilter();b.buffer=nb;b.loop=true;hp.type='highpass';hp.frequency.value=1500;b.connect(hp);
@@ -75,10 +74,9 @@ function note(k,t,len,{type='triangle',v=.1,cut=0,q=1,a=.006,vib=0,oct=0}={}){co
   g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(v,s+a);g.gain.setTargetAtTime(vib?v*.6:.0001,s+a,vib?.2:len*.32);if(vib)g.gain.setTargetAtTime(.0001,s+len*.8,.03);
   if(cut){const f=A.createBiquadFilter();f.type='lowpass';f.Q.value=q;f.frequency.setValueAtTime(cut,s);f.frequency.exponentialRampToValueAtTime(cut*.35,s+len);o.connect(f);f.connect(g);}else o.connect(g);g.connect(bus);o.start(s);o.stop(s+len+.2);}
 const hat=(t,v,d=.035)=>hiss(d,8200,v,7600,t,bus),brush=(t,v)=>hiss(.13,2600,v,1500,t,bus),kick=(t,v)=>tone(135,.16,{to:44,v,t,dst:bus}),bell=(k,t,v)=>{note(k,t,.7,{type:'sine',v,oct:1});note(k+7.02,t,.35,{type:'sine',v:v*.35,oct:2});};
-let wind;function breeze(v){if(!A)return;if(!wind){if(!v)return;hiss(.01,500,.0002);const b=A.createBufferSource(),q=A.createBiquadFilter(),l=A.createOscillator(),lg=A.createGain();wind=A.createGain();wind.gain.value=0;b.buffer=nb;b.loop=true;q.type='bandpass';q.Q.value=1.6;q.frequency.value=520;l.frequency.value=.17;lg.gain.value=230;l.connect(lg);lg.connect(q.frequency);b.connect(q);q.connect(wind);wind.connect(out);b.start();l.start();}wind.gain.setTargetAtTime(v,A.currentTime,.5);}
-// play: anything at all; rate: tempo; o.m multiplier, o.place 'home' or the room, o.near she is close, o.wild zoomies or robot
-export function music(play,rate,o={}){if(!A||!play||!tunes||!on||A.state!=='running'){next=0;breeze(0);return;}if(!bus)band();
-  const home=o.place==='home',e=(home?.33:.218)/rate;breeze(o.place==='roof'?.05:0);if(next<A.currentTime)next=A.currentTime+.05; // e: one eighth note
+// play: anything at all; rate: tempo; o.m multiplier, o.place 'home', or 'night' or 'morning' in the corridor, o.near she is close, o.wild zoomies or robot
+export function music(play,rate,o={}){if(!A||!play||!tunes||!on||A.state!=='running'){next=0;return;}if(!bus)band();
+  const home=o.place==='home',e=(home?.33:.218)/rate;if(next<A.currentTime)next=A.currentTime+.05; // e: one eighth note
   while(next<A.currentTime+.2){const b8=step%8,bar=(step>>3)%32,t=next-A.currentTime,c=CHORD[HARM[bar]],mel=TUNE[bar][b8],m=home?0:o.m||1,sw=b8&1?0:0;
     if(home){ // a slow music box over soft chords
       if(mel!==null&&bar%16<8||mel!==null&&b8%4===0)bell(mel,t,.085);if(b8===0)for(const k of c.slice(0,3))note(k,t,2.6,{type:'triangle',v:.06,a:.12,oct:-1});if(b8===0||b8===4)note(c[b8?2:0],t,.9,{v:.13,oct:-2});if(b8%2===0&&bar%2)brush(t,.012);}
@@ -87,11 +85,10 @@ export function music(play,rate,o={}){if(!A||!play||!tunes||!on||A.state!=='runn
       if(b8%2===0){const n=CHORD[HARM[(bar+1)%32]][0],w=[c[0],c[1],c[2],n+(n>c[2]?-1:1)][b8>>1];note(w>9?w-12:w,t,e*1.7,{type:'triangle',v:.16,oct:-2});note(w>9?w-12:w,t,e*.9,{type:'sawtooth',v:.075,cut:1100,oct:-1});}
       // swung brushes and hats
       if(b8%4===0)kick(t,m>1?.34:.22);if(b8%4===2)brush(t,.32);if(b8%2===0)hat(t,.11);else hat(t,.15);if(m>2&&b8===7)brush(t,.09);
-      const box=o.place==='kids',cold=o.place==='roof',dark=o.place==='dark',wet=o.place==='bath';
+      const box=o.place==='morning',dark=o.place==='night';
       if(mel!==null){
-        if(box||cold)bell(mel,t,.14);else if(dark)note(mel,t,e*2.2,{type:'sine',v:.2,vib:1});else note(mel,t,e*1.2,{type:'triangle',v:.24,oct:wet?1:0,cut:wet?1700:0}); // plucked by default
+        if(box)bell(mel,t,.14);else if(dark)note(mel,t,e*2.2,{type:'sine',v:.2,vib:1});else note(mel,t,e*1.2,{type:'triangle',v:.24,oct:0}); // plucked by default
         if(m>3||o.wild)note(mel,t,e*1.5,{type:'square',v:.032,cut:2600,oct:1});if(m>1&&!dark)note(mel,t,e*1.6,{type:'square',v:.085,cut:2000,vib:1});}
-      if(cold&&b8%2===0)hiss(.05,9500,.05,9000,t,bus); // sleigh bells
       if(m>1&&(b8===3||b8===6))for(const k of c.slice(1))note(k,t,e*.6,{type:'triangle',v:.045});
       if(m>4&&b8&1)note(c[(step>>1)%4],t,e*.6,{type:'sawtooth',v:.028,cut:3200,oct:1});
       if(o.near&&b8%2===0)note(c[0]+(b8%4?1:0),t,e*.8,{type:'sawtooth',v:.055,cut:700,oct:-1});

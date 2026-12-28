@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {makeCat,makeGhost} from './cat.js';
 import {pack,unpack,replay,Ghost,cleanName,packVisit,unpackVisit,named} from './race.js';
-import {Sim,COURSE,daySeed,isDay,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt,strideAt,steep} from './sim.js';
-import {THEMES,themeOf,WALL,EDGE,GAP,FIRST,mats,makeMats,makeHats,makeSky,segMats,freeMats,warm,ready,light,shell,hue} from './world.js';
+import {Sim,COURSE,BIG,LOW,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt,strideAt,steep} from './sim.js';
+import {THEMES,themeOf,startAt,WALL,EDGE,GAP,FIRST,mats,makeMats,makeHats,segMats,freeMats,warm,ready,light,shell,hue} from './world.js';
 import {makeProps} from './props.js';
 import {actor,G as U,lit,OPT} from './light.js';
 import {Missions,RANKS,WEAR} from './meta.js';
@@ -31,7 +31,7 @@ if(!window.TESTING&&location.hash!=='#test')R.debug.checkShaderErrors=false; // 
 const PHONE=matchMedia('(pointer:coarse)').matches;
 R.toneMapping=T.CustomToneMapping;R.toneMappingExposure=1.25;R.setClearColor('#17130f');
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.2,400);
-makeMats();const props=makeProps(),sky=makeSky(scene);
+makeMats();const props=makeProps();
 const dress=(o,set)=>{o.traverse(m=>{const k=m.userData.k;if(k&&set[k])m.material=set[k];});return o;};
 const cat=makeCat(14);cat.group.scale.setScalar(1.25);const holder=new T.Group();holder.add(cat.group);scene.add(holder);
 const lady=makeFamily(),her=lady.root;her.scale.setScalar(1);scene.add(her);props.slipper=new T.Group().add(lady.throwable);lady.throwable.scale.setScalar(3.1);scene.add(lady.pin,lady.broom);lady.pin.visible=lady.broom.visible=false;
@@ -49,9 +49,9 @@ let dpr=1,lite=false;
 const SH=WEAK?null:makeShade(R),catCast=SH&&new SH.Moving(holder,1.15,1.5,2.0,1.95,.025),herCast=SH&&new SH.Moving(her,1,1,1,2.7);if(SH){holder.userData.skin=1;cat.meshes[0].layers.enable(LIVE);scene.add(catCast.m,herCast.m);}
 const glass=WEAK?null:makeMirror(R);const LL=[];let fancy=false;
 // the lamps of a corridor that reach her, the same ones the walls and the fur are lit by
-function lampsNear(v,s){LL.length=0;if(v.room==='dark')return LL;const put=(a,x,y,k)=>{const p=v.world(a,x,y);LL.push([p.x,p.y,p.z,k]);},k0=Math.round((s-FIRST)/GAP);for(let k=k0-1;k<=k0+1;k++){const a=FIRST+GAP*k;if(a>v.s0&&a<v.len-2)put(a,(((k%2)+2)%2?1:-1)*(WALL-.62),3.55,5.6);}put(v.len+HALF,0,4.3,6.5);if(v.start>0)put(-HALF,0,4.3,6.5);return LL;}
+function lampsNear(v,s){LL.length=0;const put=(a,x,y,k)=>{const p=v.world(a,x,y);LL.push([p.x,p.y,p.z,k]);},k0=Math.round((s-FIRST)/GAP);for(let k=k0-1;k<=k0+1;k++){const a=FIRST+GAP*k;if(a>v.s0&&a<v.len-2)put(a,(((k%2)+2)%2?1:-1)*(WALL-.62),3.55,5.6);}put(v.len+HALF,0,4.3,6.5);if(v.start>0)put(-HALF,0,4.3,6.5);return LL;}
 // what lies in the way throws one shadow, taken once for each kind of thing. Things that get turned at random are lit from above
-const TURNED={cucumber:1,cactus:1,books:1},under={},shadeOf=k=>under[k]??=SH.under(props[k],TURNED[k]?0:.42);
+const TURNED={plant:1,basket:1,water:1,books:1,cushions:1,towels:1,tray:1},under={},shadeOf=k=>under[k]??=SH.under(props[k],TURNED[k]?0:.42);
 // where the floor under her ends: a hole, the edge of a sofa, the wall. right and forward, in metres from her
 function floorEnds(c,d,s,x,top){const b=top>0?blockAt(P.seg,s,x):null;if(b){c.set(b.lane*LANE-.97-x,b.lane*LANE+.97-x,b.a-s,b.b-s);return;}
   const w=Math.abs(s-(P.seg.len+HALF))<7||s<5?99:WALL;c.set(-w-x,w-x,-99,99);if(!d.holes.size)return;const j=Math.round(x/LANE);if(holeAt(d,s,x-LANE))c.x=Math.max(c.x,(j-.5)*LANE-x);if(holeAt(d,s,x+LANE))c.y=Math.min(c.y,(j+.5)*LANE-x);
@@ -76,7 +76,7 @@ const fwd=h=>new T.Vector3(-Math.sin(h*Math.PI/2),0,-Math.cos(h*Math.PI/2)),righ
 const M=new T.Matrix4(),Q=new T.Quaternion(),V=new T.Vector3(),C=new T.Color(),ONE=new T.Vector3(1,1,1);
 class View{ // the visible side of one stretch of corridor; the data comes from sim.js
   constructor(data,o){this.data=data;const {h,start,len}=data;this.o=o;this.h=h;this.f=fwd(h);this.r=right(h);this.len=len;this.dirs=data.dirs;this.start=start;
-    this.g=new T.Group();this.g.position.copy(o);this.g.rotation.y=h*Math.PI/2;this.g.updateMatrixWorld(true);scene.add(this.g);this.s0=start>0?0:-38;this.ti=themeOf(data);this.room=data.room;this.m=segMats(this.ti);this.m.f.uSeg.value.copy(this.g.matrixWorld).invert();this.m.f.uLen.value=len;this.m.f.uS0.value=start>0?0:this.s0;
+    this.g=new T.Group();this.g.position.copy(o);this.g.rotation.y=h*Math.PI/2;this.g.updateMatrixWorld(true);scene.add(this.g);this.s0=start>0?0:-38;this.ti=themeOf(data);this.m=segMats(this.ti);this.m.f.uSeg.value.copy(this.g.matrixWorld).invert();this.m.f.uLen.value=len;this.m.f.uS0.value=start>0?0:this.s0;
     this.items=new Map();this.inst=[];this.shell=[];this.cap=[];
     // built bit by bit, one step a frame, so that no frame has to do it all; all() does the rest at once if it is needed now
     this.todo=[()=>this.tiles(),()=>{for(const it of data.items)this.add(it);},...data.blocks.map(b=>()=>this.furnish(b)),()=>this.heap(),()=>this.dressing(),()=>this.scenery(-1),()=>this.scenery(1),()=>this.batch()];}
@@ -85,12 +85,12 @@ class View{ // the visible side of one stretch of corridor; the data comes from 
   world(s,x,y=0,out=new T.Vector3()){return out.copy(this.o).addScaledVector(this.f,s).addScaledVector(this.r,x).setY(y);}
   tiles(){this.shell=shell(this,this.m,THEMES[this.ti]);this.g.add(...this.shell);
     // the wall at the end has something hanging on it, like any other; which way to go is painted on the floor
-    if(this.room!=='roof'&&this.room!=='kitchen'){const p=dress(props.wall[this.room==='dark'?'window':pick(['photo','art','window'])].clone(),this.m);p.position.set(0,0,-(this.len+ROAD+EDGE-.02));this.g.add(p);}
+    {const p=dress(props.wall[pick(['photo','art','window','window'])].clone(),this.m);p.position.set(0,0,-(this.len+ROAD+EDGE-.02));this.g.add(p);}
     for(const d of this.dirs){const s=d==='L'?-1:1;
       for(let i=0;i<3;i++){const a=new T.Mesh(ARROW,ARROWF);a.position.set(s*(-.6+i*1.5),.03,-(this.len+HALF-.4));a.scale.set(1.25,1.5,.1);a.rotation.set(-Math.PI/2,0,s<0?Math.PI:0);a.renderOrder=2;this.g.add(a);}
       const l=new T.Mesh(SPILL,SPILLM);l.position.set(s*3.4,.025,-(this.len+HALF));l.scale.set(13,1,ROAD*1.5);l.renderOrder=1;this.g.add(l);(this.spill??=[]).push(l);}
   }
-  add(it){const {kind,lane,s}=it,m=dress(props[kind].clone(),this.m.item);m.position.set(lane*LANE,it.power?1.1:0,-s);if(!it.power&&!it.fly)m.add(SH?shadeOf(kind)():it.wide?blob(8,1.7):blob(2.3,2.3));if(kind==='cucumber'||kind==='cactus')m.rotation.y=rnd(0,6);if(kind==='books')m.rotation.y=rnd(-.12,.12);this.g.add(m);this.items.set(it,m);
+  add(it){const {kind,lane,s}=it,m=dress(props[kind].clone(),this.m.item);m.position.set(lane*LANE,it.power?1.1:0,-s);if(!it.power&&!it.fly)m.add(SH?shadeOf(kind)():it.wide?blob(8,1.7):blob(2.3,2.3));if(kind==='plant'||kind==='basket'||kind==='water')m.rotation.y=rnd(0,6);else if(TURNED[kind])m.rotation.y=rnd(-.16,.16);this.g.add(m);this.items.set(it,m);
     if(it.fly){const t=new T.Mesh(TARGET,TARGETM);t.position.set(lane*LANE,.03,-s);t.renderOrder=2;this.g.add(t);it.mark=t;}return m;}
   furnish(b){const n=(b.b-b.a)/2,x=b.lane*LANE,k='sofa'+b.style;for(const c of props[k].children){const m=new T.InstancedMesh(c.geometry,this.m.item[c.userData.k],n);for(let i=0;i<n;i++)m.setMatrixAt(i,M.makeTranslation(x,0,-(b.a+1+i*2)));m.computeBoundingSphere();this.g.add(m);this.inst.push(m);}
     const f=dress(props[b.ramp?'ramp':k+'end'].clone(),this.m.item);f.position.set(x,0,-b.a+(b.ramp?0:.12));this.g.add(f);const s=blob(3,(b.b-b.a)*1.12+1.2);s.position.set(x,.018,-(b.a+b.b)/2);this.g.add(s);}
@@ -104,21 +104,17 @@ class View{ // the visible side of one stretch of corridor; the data comes from 
     if(it.slide)m.position.y=ds<-.7?(-.7-ds)*1.9:0;                 // passed laundry flies up, out of the camera's way
     else if(ds<-2)m.scale.setScalar(Math.max(.01,1+(ds+2)/2.6));}}  // the rest shrinks before it fills the camera
   dressing(){const pts=[],sets=this.sets=new Map(),hang=this.hang=(o,side,s)=>{o.position.set(side*(WALL-.02),0,-s);o.rotation.y=side<0?Math.PI/2:-Math.PI/2;o.updateMatrix();const zone=Math.floor(s/30);for(const c of o.children)if(c.visible){const k=c.geometry.id+'/'+zone;(sets.get(k)||sets.set(k,{c,m:[]}).get(k)).m.push(o.matrix.clone());}};
-    for(let k=Math.ceil((this.s0-FIRST+1)/GAP),s;(s=FIRST+GAP*k)<this.len-2;k++){const side=((k%2)+2)%2?1:-1;const sc=(this.room==='roof'?props.post:props.sconce).clone();if(this.room==='dark')sc.children.forEach(c=>{if(c.userData.k==='glow')c.visible=false;});hang(sc,side,s);pts.push(side*(WALL-.62),3.6,-s);}
-    const p=dress(props.pendant.clone(),this.m);p.position.z=-(this.len+HALF);this.g.add(p);this.lampOut=p;if(this.room==='roof')p.visible=false;if(this.room==='dark')p.children.forEach(c=>{if(c.userData.k==='glow')c.visible=false;});pts.push(0,5.15,-(this.len+HALF));
-    const h=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),mats.halo);h.renderOrder=3;h.visible=this.room!=='dark';this.g.add(h);this.halo=h;}
+    for(let k=Math.ceil((this.s0-FIRST+1)/GAP),s;(s=FIRST+GAP*k)<this.len-2;k++){const side=((k%2)+2)%2?1:-1;hang(props.sconce.clone(),side,s);pts.push(side*(WALL-.6),3.55,-s);}
+    const p=dress(props.pendant.clone(),this.m);p.position.z=-(this.len+HALF);this.g.add(p);this.lampOut=p;pts.push(0,4.6,-(this.len+HALF));
+    const h=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),mats.halo);h.renderOrder=3;this.g.add(h);this.halo=h;}
   scenery(side){const hang=this.hang;
     // between two lamps of one wall there is room for a few things
-    const kinds={kitchen:['fridge','stove','pans','window','stove','clock','plant','pans'],bath:['sink','towel','window','plant','sink','towel'],dark:['window','door','window','clock','photo','shelf','window'],roof:['tree','antenna','snowpile','gifts','tree','snowpile'],kids:['toys','window','art','photo','toys','plant','shelf']}[this.room]||['door','window','photo','art','console','shelf','clock','plant','coat','door','window'];let last='';
+    const kinds=['door','window','photo','art','cabinet','shelf','table','coat','radiator','door','window'];let last='';
     for(let s=this.s0+3.4;s<this.len-3.2;s+=rnd(3.5,4.3)){const k=Math.round((s-FIRST)/GAP),ls=FIRST+GAP*k,lit=(((k%2)+2)%2?1:-1)===side;if(lit&&Math.abs(s-ls)<1.9){s=ls+1.95-3.5+rnd(0,.4)+1.6;if(Math.abs(s-ls)<1.9)s=ls+2;if(s>this.len-3.2)break;}
       let t;do t=pick(kinds);while(t===last);last=t;const o=props.wall[t].clone();hang(o,side,s);}}
-  batch(){const sets=this.sets;if(this.room==='roof')this.town(sets);
+  batch(){const sets=this.sets;
     for(const{c,m}of sets.values()){const im=new T.InstancedMesh(c.geometry,this.m[c.userData.k]||c.material,m.length);m.forEach((q,i)=>im.setMatrixAt(i,q));im.renderOrder=c.renderOrder;im.computeBoundingSphere();this.g.add(im);this.inst.push(im);}
     this.sets=this.hang=null;}
-  // strings of coloured bulbs from post to post, and the houses across the street
-  town(sets){const put=(g,m,mat='glow')=>{const k='t'+g.id;(sets.get(k)||sets.set(k,{c:{geometry:g,userData:{k:mat},material:mats[mat],renderOrder:0},m:[]}).get(k)).m.push(m);};
-    for(const side of[-1,1]){const ks=[];for(let k=0,s;(s=FIRST+GAP*k)<this.len-2;k++)if((k%2?1:-1)===side)ks.push(s);for(let i=0;i+1<ks.length;i++)for(let j=1;j<14;j++){const u=j/14;put(props.bulbs[j%4],new T.Matrix4().makeTranslation(side*(WALL-.6),3.75-Math.sin(u*Math.PI)*.95,-lerp(ks[i],ks[i+1],u)));}}
-    for(const side of[-1,1])for(let q=10;q<this.len-9;q+=rnd(9,12)){const h=pick(props.house),m=new T.Matrix4().makeTranslation(side*rnd(14,24),rnd(-3.5,2.6),-q);for(const c of h.children)put(c.geometry,m,c.userData.k);}}
   // closes the corner behind; only built if she catches Muffin and the camera turns round
   close(){if(this.start>0&&!this.cap.length){this.cap=shell(this,this.m,THEMES[this.ti],true);this.g.add(...this.cap);}}
   open(){for(const m of this.cap){this.g.remove(m);m.geometry.dispose();}this.cap=[];} // and taken away again if the run goes on
@@ -127,7 +123,7 @@ class View{ // the visible side of one stretch of corridor; the data comes from 
 const ARROW=(()=>{const s=new T.Shape();s.moveTo(-.4,.7);s.lineTo(.05,.7);s.lineTo(.6,0);s.lineTo(.05,-.7);s.lineTo(-.4,-.7);s.lineTo(.15,0);return new T.ShapeGeometry(s);})();
 const ARROWF=new T.MeshBasicMaterial({side:T.DoubleSide,color:'#efe4cb',transparent:true,opacity:.55,depthWrite:false}),SPILLM=new T.MeshBasicMaterial({color:'#ffd49a',transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,map:mats.halo.map});
 const SPILL=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
-const views=new Map(),viewOf=(g,par,later)=>{let v=views.get(g);if(!v){const o=par?par.o.clone().addScaledVector(par.f,par.len+HALF).addScaledVector(fwd(g.h),HALF):new T.Vector3();if(par&&par.room==='roof')g.face=g.h>par.h?-1:1;v=new View(g,o);views.set(g,v);}return later?v:v.all();};
+const views=new Map(),viewOf=(g,par,later)=>{let v=views.get(g);if(!v){const o=par?par.o.clone().addScaledVector(par.f,par.len+HALF).addScaledVector(fwd(g.h),HALF):new T.Vector3();v=new View(g,o);views.set(g,v);}return later?v:v.all();};
 // keep views for the corridors around Muffin; new ones are built one per frame, away from the turn
 function syncViews(){const g=P.seg,cur=viewOf(g,views.get(P.old)),keep=new Set([g,P.old]);for(const d of g.dirs)keep.add(g.next[d]);for(const[k,v]of views)if(!keep.has(k)){v.drop();views.delete(k);}
   if(P.s>8||P.d<8)for(const d of g.dirs)if(!views.has(g.next[d])){if(ready(themeOf(g.next[d]))||g.len-P.s<42)viewOf(g.next[d],cur,true);break;}else if(views.get(g.next[d]).todo.length){views.get(g.next[d]).more();break;}return cur;}
@@ -167,9 +163,9 @@ const hats=makeHats();for(const h of Object.values(hats)){h.visible=false;cat.bo
 rec.own??=[];const has=id=>{const w=WEAR.find(x=>x[0]===id);return rec.own.includes(id)||(w[3]?rec.mis.r>=w[3]:false)||!rec.noOld&&(get('muffinSave_v4').unlockedSkins||[]).includes(id);};
 const wear=id=>{for(const k in hats)hats[k].visible=k===id;};wear(rec.wear);
 const snap=()=>{const v=views.get(P.seg)||viewOf(P.seg,views.get(P.old));cur={pos:v.world(P.s,P.x,P.y),ph:P.ph};DIR.copy(v.f);};
-const roll=()=>{let s;do s=(Math.random()*2**31)|0;while(isDay(s));return s;};
+const roll=()=>(Math.random()*2**31)|0;
 let pet=null; // looked after below; her weight counts in a run
-function reset(seed=roll()){for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf=clean();trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
+function reset(seed=roll()){theme=null;{const d=room?.clock?new Date(room.clock):new Date();startAt(d.getHours()+d.getMinutes()/60);}for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf=clean();trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
 const retrigger=(e,c='on')=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);};
 let hold=-9;function say(t,keep){if(!keep&&time<hold&&time>hold-3)return;if(keep)hold=time+1.5;$('msg').className=t.length>24?'long':''; // the big moments are not talked over
   const m=$('msg');m.textContent=t;cause|=4;retrigger(m);}
@@ -177,7 +173,7 @@ let fli=0;const floats=$('fl').children;function float(t){for(const x of floats)
 // what she shouts; nothing is repeated within a run
 const LAF={start:['Parkeyi yeni sildim!','O yastıklar misafir içindi!','Terliğim nerede?!'],throw:['Al sana terlik!','Bu da senin için!','Dur şurada!','Bir tane daha var!','Nişanım iyidir benim!'],
   pin:['Hamur gibi açacağım seni!','Oklavam seni bulur!','Yuvarlan bakalım!'],broom:['Süpürgeyle geldim!','Tozunu alacağım senin!','Eğ kafanı!'],near:['Yakaladım seni!','Gel buraya!','Ensendeyim!'],tired:['Dur, bir soluklanayım...','Ah dizlerim...','Belim tuttu, bekle!'],
-  cactus:['Kaktüsümü yeni sulamıştım!'],books:['O kitabı bitirmemiştim!'],cucumber:['O turşuluktu!'],log:['Örgüm bozuldu!'],line:['Daha kurumamıştı!'],mini:['Robotumu bırak!'],snowman:['Kardan adamıma dokunma!'],chimney:['Bacayı yıktın!'],gift:['Onlar yılbaşı hediyesiydi!'],caught:['Yakaladım seni!','Gel bakayım buraya!','Kime diyorum ben!'],robot:['Robotumu geri ver!','İn aşağı ondan!'],pot:['Çorbam!'],kettle:['Çayım döküldü!'],pan:['Yumurtam!'],duck:['Ördeğe dokunma!'],soap:['Her yer köpük oldu!'],sponge:['Süngerim!'],teddy:['Ayıcık ne yaptı sana?'],bricks:['Onu ben dizmiştim!'],car:['Arabaya bastın!']};
+  plant:['Çiçeğimi yeni sulamıştım!'],basket:['Onları yeni topladım!'],rolls:['Tuvalet kâğıtlarım!'],water:['Damacana devrilecek!'],cases:['O bavullar kapıda dursun demiştim!'],books:['Gazetemi bitirmemiştim!'],cushions:['Kırlentlerimi dağıtma!'],tray:['Çaylar döküldü!'],towels:['Havluları yeni katladım!'],log:['Halıyı yeni silkeledim!'],line:['Daha kurumamıştı!'],mini:['Robotumu bırak!'],caught:['Yakaladım seni!','Gel bakayım buraya!','Kime diyorum ben!'],robot:['Robotumu geri ver!','İn aşağı ondan!']};
 let lafAt=-9;function shout(k,force){if(!force&&time-lafAt<2.2)return;const l=(LAF[k]||[]).filter(x=>!said.has(x));if(!l.length)return;const t=pick(l);said.add(t);lafAt=time;$('laf').textContent=t;cause|=4;retrigger($('laf'));}
 const teach=(k,t)=>{const n=rec.seen[k]||0;if(n<3){rec.seen[k]=n+1;say(t);}}; // each hint is shown three times, ever
 const buzz=n=>{try{navigator.vibrate?.(n);}catch{}};
@@ -227,7 +223,7 @@ function step(){ // one tick of the rules
   if(P.mode==='run'){trail.unshift({d:P.d,p:W.at?W.at.clone().setY(cur.pos.y):cur.pos,y:W.face});while(trail.length>2&&trail[trail.length-1].d<P.d-24)trail.pop();}
   else if(P.t>(P.dead==='lady'?HUG+3:1.9))finish();}
 const HUG=1.4; // seconds after the catch at which the squeeze begins
-const nf=n=>Math.floor(n).toLocaleString('tr-TR'),km=d=>nf(d/10),WHY={hole:'Muffin alt kata düştü',corner:'Köşede yakalandın',side:'Duvara çarpıp yakalandın',pin:'Oklava yakaladı',broom:'Süpürge yakaladı',cactus:'Kaktüse tosladın',cucumber:'Salatalığa tosladın',snowman:'Kardan adama tosladın',chimney:'Bacaya tosladın',pot:'Tencereye tosladın',kettle:'Çaydanlığa tosladın',duck:'Ördeğe tosladın',soap:'Sabuna tosladın',teddy:'Ayıcığa tosladın',bricks:'Oyuncaklara tosladın',sofa:'Kanepeye tosladın'};
+const nf=n=>Math.floor(n).toLocaleString('tr-TR'),km=d=>nf(d/10),WHY={hole:'Muffin alt kata düştü',corner:'Köşede yakalandın',side:'Duvara çarpıp yakalandın',pin:'Oklava yakaladı',broom:'Süpürge yakaladı',plant:'Saksıya tosladın',basket:'Çamaşır sepetine tosladın',rolls:'Tuvalet kâğıtlarına tosladın',water:'Damacanaya tosladın',cases:'Bavullara tosladın',sofa:'Kanepeye tosladın'};
 let heir=''; // who sits in the chair next time; built while the score is on the screen, when nobody notices
 let ran=0,lives=0; // lives bought in this run: the first costs 250 pillows, each one after that twice as much, and there are three
 function finish(){mode='over';if(P.dead==='lady')diary.note('hug');purr(0);if(!heir)setTimeout(()=>{if(mode!=='over')return;heir=lady.other();lady.prepare(heir,R);},700);news='';const m=Math.floor(P.d),sc=Math.floor(P.score),nb=sc>rec.score;rec.score=Math.max(rec.score,sc);rec.best=Math.max(rec.best,m);if(!P.revived)rec.runs++;const gone=Math.floor(P.score);mis.reach('dist',m);mis.reach('score',gone);const got=P.pillows-paid,extra=race?0:Math.round(got*pet.bonus);pet.tick();pet.run(P.d-ran);ran=P.d;{const c=rec.crumb+got+extra;won+=Math.floor(c/100);rec.mama+=Math.floor(c/100);rec.crumb=c%100;}saveRec();earn(got+extra);paid=P.pillows;
@@ -275,20 +271,19 @@ function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.r
 
 // ---- drawing
 const look=new T.Vector3(),cp=new T.Vector3(),pos=new T.Vector3(),D0=new T.Vector3(),D1=new T.Vector3();let first=true;
-const WHITE=new T.Color('#e6ecff'),FLASH=new T.Color('#aebcff').multiplyScalar(1.6);
-function applyTheme(dt){const sv=views.get(P.seg),a=THEMES[sv.ti],f=actor;light(f,a,first?1:damp(3,dt));f.uLamp.value.copy(C.copy(hue(a.lamp)).lerp(WHITE,.62));f.uSeg.value.copy(sv.m.f.uSeg.value);f.uLen.value=sv.len;f.uS0.value=sv.m.f.uS0.value;for(const m of[mats.free])m.uniforms.uSeg.value=f.uSeg.value;if(sv.room!=='dark')mats.halo.color.copy(hue(a.lamp));
-  if(sv.room==='dark'){if(time>(W.bolt||0)){W.bolt=time+2.2+Math.random()*2.2;W.flash=1;if(mode==='run')S.thunder();}W.flash=Math.max(0,(W.flash||0)-dt*2.6);const k=W.flash*(.6+.4*Math.sin(time*60));sv.m.f.uAmb.value.set(a.amb).lerp(FLASH,k*.75);f.uAmb.value.copy(sv.m.f.uAmb.value);}
+const WHITE=new T.Color('#e6ecff');
+function applyTheme(dt){const sv=views.get(P.seg),a=THEMES[sv.ti],f=actor;light(f,a,first?1:damp(3,dt));f.uLamp.value.copy(C.copy(hue(a.lamp)).lerp(WHITE,.62));f.uSeg.value.copy(sv.m.f.uSeg.value);f.uLen.value=sv.len;f.uS0.value=sv.m.f.uS0.value;for(const m of[mats.free])m.uniforms.uSeg.value=f.uSeg.value;mats.halo.color.copy(hue(a.lamp));
   if(theme&&theme!==a&&mode==='run')say(a.name);theme=a;}
 // ---- at home: Muffin's room instead of a menu
 const room=makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,herShade,puff,wall:{...props.wall,sconce:props.sconce}});rec.goods??=[];if(!Number.isFinite(rec.mama))rec.mama=6;rec.crumb=rec.crumb||0;const owns=k=>rec.goods.includes(k);room.stock(owns);
-function atHome(on){room.show(on);for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;sky.update(cam.position,time,false,false,1);present();}first=true;}
+function atHome(on){room.show(on);for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;present();}first=true;}
 function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)<1.75;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));{const o=lift+room.shift*innerHeight;if(Math.abs(o)>.5)cam.setViewOffset(innerWidth,innerHeight,0,o,innerWidth,innerHeight);else if(cam.view)cam.clearViewOffset();}cat.tone(actor);careTick(dt);fluffs(dt);talking();
   if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();room.shadows(SH,catCast,herCast,dt);});else{catCast.hide();herCast.hide();}room.plain(!fancy);scene.matrixWorldAutoUpdate=!fancy;room.reflect(glass,scene,cam,fancy?innerWidth*.6:0,innerHeight*.6);}
   R.render(scene,cam);scene.matrixWorldAutoUpdate=true;if(time>.8&&!cat.ready(3)&&!warm(R))prime();}
 // A phone gets ready to draw a thing only when it is first drawn, and that costs it a late frame. So everything that can turn up
 // in a run is drawn once beforehand, a few things at a time, into a single dot in the corner while Muffin plays in the room
 let primed=null;const PS=new T.Scene();PS.matrixWorldAutoUpdate=false;
-function prime(){if(!primed){primed={m:segMats(0),l:[],s:SH?['cucumber','cactus','log','line','mini','books',...Object.values({a:['pot','kettle','pan'],b:['duck','soap','sponge'],c:['teddy','bricks','car'],d:['snowman','chimney','gift']}).flat()]:[]};const m=primed.m;for(const o of[...Object.values(props),...Object.values(props.wall)])if(o.isObject3D)o.traverse(c=>{if(!c.isMesh)return;const k=c.userData.k;primed.l.push([c.geometry,m.item[k]||c.material,0],[c.geometry,m[k]||c.material,1]);});}
+function prime(){if(!primed){primed={m:segMats(0),l:[],s:SH?[...BIG,...LOW,'log','line','mini']:[]};const m=primed.m;for(const o of[...Object.values(props),...Object.values(props.wall)])if(o.isObject3D)o.traverse(c=>{if(!c.isMesh)return;const k=c.userData.k;primed.l.push([c.geometry,m.item[k]||c.material,0],[c.geometry,m[k]||c.material,1]);});}
   if(primed.s.length){shadeOf(primed.s.pop());return;}
   if(!primed.l.length){if(primed.m){freeMats(primed.m);primed.m=null;}return;}
   for(let i=0;i<5&&primed.l.length;i++){const[g,m,n]=primed.l.pop(),q=n?new T.InstancedMesh(g,m,1):new T.Mesh(g,m);if(n)q.setMatrixAt(0,q.matrix);q.frustumCulled=false;PS.add(q);}
@@ -465,7 +460,7 @@ function draw(dt,alpha=1){
   const pin=lady.pin,ps=atk?.kind==='pin'&&atk.warn<=0?spot(atk.rel):null;pin.visible=!!ps;if(ps){pin.position.copy(ps.p).setY(.44);pin.rotation.set(-(P.d+atk.rel)/.42,ps.y,0,'YXZ');}
   strip.visible=!!atk&&!atk.hit&&!dead;if(strip.visible){strip.position.copy(g.world(P.s+.2,0,.035));strip.rotation.y=g.h*Math.PI/2;strip.material.color.copy(hue(atk.kind==='pin'?'#ff8a2a':'#4aa8ff'));strip.material.opacity=.35+.35*Math.sin(time*22);}
   // the braver, the hotter: fur stands up, eyes glow, the edge of the screen warms
-  W.puff=lerp(W.puff,menu?1:1+(mult-1)*.13,damp(6,dt));cat.uni.uPuff.value=W.puff;cat.eyeGlow.copy(hue('#ff8a00')).multiplyScalar(.75+(mult>4?1.6+Math.sin(time*9)*.4:g.room==='dark'?1.4:0));
+  W.puff=lerp(W.puff,menu?1:1+(mult-1)*.13,damp(6,dt));cat.uni.uPuff.value=W.puff;cat.eyeGlow.copy(hue('#ff8a00')).multiplyScalar(.75+(mult>4?1.6+Math.sin(time*9)*.4:0));
   rain.visible=wild;if(wild){for(let i=0;i<RN;i++){const q=at(.8+i*.36)||{p:pos,y:yaw},cx=Math.cos(q.y),cz=-Math.sin(q.y),wv=Math.sin(i*.5-time*13)*.14,taper=1-(i/RN)**3;for(let b=0;b<6;b++)for(let e=0;e<2;e++){const u=(b+e-3)*.16*taper,o=(i*12+b*2+e)*3;rp[o]=q.p.x+cx*u;rp[o+1]=Math.max(.12,q.p.y+.58+wv);rp[o+2]=q.p.z+cz*u;}}rb.attributes.position.needsUpdate=true;}
   // pillows from every visible stretch
   let n=0;const next=P.seg.dirs.map(d=>views.get(P.seg.next[d])).filter(Boolean),segs=g.len-P.s<30?[g,...next]:[g];for(const q of segs)for(const c of q.data.coins){if(c.dead||n>=220)continue;if(q===g&&c.s<P.s-6)continue;q.world(c.s,c.x,c.y+Math.sin(time*3+c.s)*.09,V);Q.setFromEuler(EU.set(.45,time*1.9+c.s*.3,.2));M.compose(V,Q,ONE.setScalar(c.gold?1.05:.74));coinIM.setMatrixAt(n,M);const gold=c.gold?1:2;if(tint[n]!==gold){tint[n]=gold;coinIM.setColorAt(n,c.gold?GOLD:CREAM);coinIM.instanceColor.needsUpdate=true;}n++;}
@@ -487,13 +482,13 @@ function draw(dt,alpha=1){
   {let near=.2;if(!menu&&!dead&&NEAR&&B.a!==B.b){const w=2.75,ins=(x,z)=>{const p=x-B.c.x,q=z-B.c.z,ao=p*B.a.x+q*B.a.z,lo=Math.abs(p*-B.a.z+q*B.a.x),an=p*B.b.x+q*B.b.z,ln=Math.abs(p*-B.b.z+q*B.b.x);return lo<w&&ao<w||ln<w&&an>-w;};
       if(!ins(cp.x,cp.z))for(let i=1;i<18;i++){const t=i*.25;if(ins(cp.x-Math.sin(yaw)*t,cp.z-Math.cos(yaw)*t)){near=Math.min(3.9,t*.9+.35);break;}if(i===17)near=3.9;}}
     if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix();}}
-  shake=Math.max(0,shake-dt);cam.position.copy(cp);if(shake>0)cam.position.add(V.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(shake*.35));cam.lookAt(look);cam.rotateZ(menu?0:W.roll*.07);{const vs=[g,...views.values()],near=vs.some(v=>v.room==='roof'&&v.g.visible);sky.update(cam.position,time,near,g.room==='roof'||near&&g.len-P.s<6,dpr*R.domElement.clientHeight/844);}if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,menu?1:damp(5,dt));cam.updateProjectionMatrix();}
+  shake=Math.max(0,shake-dt);cam.position.copy(cp);if(shake>0)cam.position.add(V.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(shake*.35));cam.lookAt(look);cam.rotateZ(menu?0:W.roll*.07);if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,menu?1:damp(5,dt));cam.updateProjectionMatrix();}
   // only what can be seen gets drawn: side corridors stay hidden behind the walls until the corner is near
   const far=g.len-P.s;g.g.visible=true;if(g.spill)for(const l of g.spill)l.visible=far<60;for(const q of next){if(far<30&&!q.g.visible)cause|=8;q.g.visible=far<30;if(far<30)q.all();}if(old){old.g.visible=P.s<11&&!caught;old.lampOut.visible=P.s<-1.5;}
   U.uTime.value=time;U.uKey.value.copy(pos).addScaledVector(F,menu?2.6:-2.2).addScaledVector(Rr,menu?1.6:.6).setY(3.4);if(held)U.uKey.value.lerp(V.copy(eyeAt).lerp(cp,.5).setY(eyeAt.y+3.2),held);
   const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held&&!fancy;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.3*sh,1,2.05*sh);herShade.visible=her.visible&&!fancy;herShade.position.set(her.position.x,.021,her.position.z);
   cat.tone(actor);hud();
-  if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();const L=lampsNear(g,P.s),k=g.room==='dark'?.5:.92,at=(c,o,s,x,top)=>{const u=c.m.material.uniforms;u.uAt.value.set(o.position.x,o.position.z,g.r.x,g.r.z);floorEnds(u.uCut.value,g.data,s,x,top);};
+  if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();const L=lampsNear(g,P.s),k=.92,at=(c,o,s,x,top)=>{const u=c.m.material.uniforms;u.uAt.value.set(o.position.x,o.position.z,g.r.x,g.r.z);floorEnds(u.uCut.value,g.data,s,x,top);};
       if(onFloor||held){const y=held?her.position.y:gy;at(catCast,holder,P.s,P.x,gy);if(held)catCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);{const q=cat.group.scale.x/1.25;catCast.w=1.15*q;catCast.f=1.5*q;catCast.l=2*q;catCast.h=1.95*q;}catCast.draw(y,L,k,dt,holder.rotation.y);}else catCast.hide();
       if(her.visible){const s=P.s-P.gap*CLOSER;at(herCast,her,s,caught?P.x:W.side,her.position.y);if(caught||s<1)herCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);herCast.h=2.9*W.size*lady.now.tall;herCast.w=1.7*W.size;herCast.l=herCast.f=1.05*W.size;herCast.draw(caught?her.position.y:0,L,k*.92,dt,her.rotation.y);}else herCast.hide();});
     else{catCast.hide();herCast.hide();}scene.matrixWorldAutoUpdate=!fancy;}
@@ -595,7 +590,7 @@ function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)ret
   if(sharp.frame(raw)){size();if(mode==='run'&&perf.px.length<6)perf.px.push(Math.round(P.time)+' sn '+dpr.toFixed(2));if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
   if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
   cause=0;
-  if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:(P.zoom>0?1.22:P.mult>4?1.07:1)*(1+.12*steep(P.d)),{place:mode==='menu'?'home':P.seg.room,m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
+  if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:(P.zoom>0?1.22:P.mult>4?1.07:1)*(1+.12*steep(P.d)),{place:mode==='menu'?'home':['','','night','morning'][views.get(P.seg)?.ti??0],m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
   perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;
 }
 reset();size();atHome(true);show('menu');hang();receiveVisit()||receive();back(lastSeen);
@@ -606,4 +601,4 @@ if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('h
   $('inst').onclick=()=>{if(ev){ev.prompt();ev=null;$('inst').hidden=true;}else say('Paylaş menüsünden “Ana Ekrana Ekle” seç',1);};}
 // draw the other rugs and compile everything while the menu is up, so nothing stalls mid-run
 setTimeout(()=>{rain.visible=bubble.visible=true;R.compile(scene,cam);rain.visible=bubble.visible=false;},60);
-if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{feast,packVisit,unpackVisit,named,pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,flash:()=>{W.flash=1;},snd:{S,music,purr,wake},get sharp(){return sharp;},SH,catCast,herCast,pet,care,cam,cat,scene,room,daySeed,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;}}});else requestAnimationFrame(frame);
+if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{feast,packVisit,unpackVisit,named,pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,snd:{S,music,purr,wake},get sharp(){return sharp;},SH,catCast,herCast,pet,care,cam,cat,scene,room,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;}}});else requestAnimationFrame(frame);

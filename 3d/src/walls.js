@@ -1,21 +1,19 @@
-// The flat itself: colours of every room and the drawings on its floors and walls. An ordinary apartment in İzmir, some time
-// ago: finger parquet, walls in oil paint up to the shoulder and whitewash above, brown-and-orange wallpaper in the good room.
+// The flat itself: its colours by the hour, and the drawings on floors and walls. Grey paint and laminate are how it really looks;
+// the older ones (finger parquet, oil paint up to the shoulder, brown-and-orange ovals) can be chosen for the living room.
 import * as T from 'three';
 import {OPT,CEIL} from './light.js';
-// wall: which drawing, wood: skirting and cornice, lamp: light of the wall lamps, amb: light from everywhere, dark: the far end
-const LIT={lamp:'#ffe0b6',amb:'#706862',rim:'#cbb89a',dark:'#120d09'};
+// The corridor belongs to the same flat as the living room: grey walls, laminate, white mouldings. What changes on the way is the
+// light: the run starts at the hour it really is, and every 65 m on the display it is a little later. lamp: light of the wall lamps,
+// amb: light from everywhere, dark: the far end, h: the hour that is painted in the windows
+const LIT={wall:'grey',floor:'laminate',wood:'#e2ded6',trim:'#e6e2d9',ceil:'#c9c5bd',rim:'#cfc3ad'};
 export const THEMES=[
- {name:'Antre',wall:'grey',floor:'laminate',wood:'#ddd8cf',...LIT},
- {name:'Misafir odası',wall:'ovals',floor:'mosaic',wood:'#5a341e',...LIT,lamp:'#ffdcae'},
- {name:'Yatak odaları',wall:'roses',floor:'mosaic',wood:'#e2d8c4',...LIT},
- {name:'Arka koridor',wall:'boards',floor:'mosaic',wood:'#5e3a20',...LIT,lamp:'#ffd8a6'},
- {name:'Mutfak',room:'kitchen',wall:'tiles',floor:'cement',wood:'#d9cfba',...LIT,lamp:'#ffe9cc',amb:'#7a7672'},
- {name:'Banyo: kaygan!',room:'bath',wall:'pink',floor:'octagon',wood:'#efe9df',...LIT,lamp:'#fff3e2',amb:'#84807e'},
- {name:'Elektrikler gitti!',room:'dark',wall:'paint',floor:'mosaic',wood:'#4a3020',lamp:'#0a0c12',amb:'#3c4a5e',rim:'#8fa2b8',dark:'#04060a'},
- {name:'Çocuk odası',room:'kids',wall:'kids',floor:'mosaic',wood:'#e8dfcc',...LIT,lamp:'#ffdcaa',amb:'#776a5c'},
- {name:'Dama çıktın!',room:'roof',open:1,wall:'paint',floor:'terrace',wood:'#8a5a42',lamp:'#ffcf94',amb:'#56616e',rim:'#a9b8c4',dark:'#0c1420'}];
-export const HOME_THEME={wall:'grey',floor:'laminate',wood:'#e2ded6',trim:'#e9e5dc',ceil:'#aeaaa3',...LIT,lamp:'#ffd6a0',amb:'#7d7064'};
-export const themeOf=d=>d.room?4+['kitchen','bath','dark','kids','roof'].indexOf(d.room):Math.floor(d.start/650)%4;
+ {name:'Öğle oldu',h:12.5,...LIT,lamp:'#efe8da',amb:'#b6b1a8',dark:'#6b665f'},
+ {name:'Güneş batıyor',h:17.4,...LIT,lamp:'#ffd3a0',amb:'#87786a',dark:'#2c211a'},
+ {name:'Gece oldu',h:22.5,...LIT,lamp:'#ffdba8',amb:'#6f6962',dark:'#14110f'},
+ {name:'Sabah oldu',h:8.2,...LIT,lamp:'#f6e4c8',amb:'#a19b92',dark:'#524d46'}];
+let from=0;export const startAt=h=>{from=h<6||h>=20?2:h<10?3:h<16?0:1;};
+export const HOME_THEME={...LIT,trim:'#e9e5dc',ceil:'#aeaaa3',lamp:'#ffd6a0',amb:'#7d7064'};
+export const themeOf=d=>(from+Math.floor(d.start/650))%4;
 
 export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=OPT.lite?2:4;return t;}
 let seed=1;const rnd=(a=0,b=1)=>{seed=seed*16807%2147483647;return a+(b-a)*seed/2147483647;},rgb=(c,k=1)=>{const v=[1,3,5].map(i=>Math.min(255,parseInt(c.slice(i,i+2),16)*k|0));return`rgb(${v})`;};
@@ -91,9 +89,6 @@ const WALL={
     wear(g,0,0,W,H,30,.09);skirt(g,W,'#e2d8c4',.4);},
   boards(g,W){const y=Y(3.4),n=8,w=W/n;plaster(g,W,'#dccba6',0,y);for(let i=0;i<n;i++){g.fillStyle=rgb('#9a6335',rnd(.86,1.1));g.fillRect(i*w,y,w,H-y);for(let k=0;k<16;k++){g.fillStyle=`rgba(${k%2?'60,30,10':'255,214,150'},${rnd(.04,.14)})`;g.fillRect(i*w+rnd(3,w-3),y,rnd(.8,2.2),H-y);}for(let k=0;k<2;k++){const a=i*w+rnd(14,w-14),b=rnd(y+30,H-40);g.fillStyle='rgba(66,32,12,.6)';g.beginPath();g.ellipse(a,b,4,7,0,0,7);g.fill();}g.fillStyle='rgba(30,14,4,.75)';g.fillRect(i*w,y,3,H-y);g.fillStyle='rgba(255,220,160,.2)';g.fillRect(i*w+3,y,2,H-y);}
     g.fillStyle='#6a4024';g.fillRect(0,y-14,W,16);g.fillStyle='rgba(255,226,170,.25)';g.fillRect(0,y-14,W,3);skirt(g,W,'#4f3019',.36);},
-  tiles(g,W){const y=Y(3.5),c=W/8;plaster(g,W,'#e0d6bd',0,y);for(let r=0,b=y;b<H;r++,b+=c)for(let i=0;i<8;i++){g.fillStyle=rgb('#e6e0d0',rnd(.93,1.03));g.fillRect(i*c,b,c,c);const x=i*c+c/2,m=b+c/2;if((r*3+i*5)%16===7){g.fillStyle='#a8602c';for(let k=0;k<5;k++){g.save();g.translate(x,m+14);g.rotate((k-2)*.34);g.fillRect(-1,-34,2,34);g.beginPath();g.ellipse(0,-34,3.6,8,0,0,7);g.fill();g.restore();}}g.fillStyle='rgba(255,255,255,.35)';g.fillRect(i*c+4,b+4,c-12,2.5);g.strokeStyle='#a49a86';g.lineWidth=2.6;g.strokeRect(i*c,b,c,c);}
-    g.fillStyle='#8f5a34';g.fillRect(0,y,W,c*.36);g.strokeStyle='#a49a86';g.lineWidth=2;for(let i=0;i<4;i++)g.strokeRect(i*2*c,y,2*c,c*.36);wear(g,0,y,W,H-y,16,.08);},
-  pink(g,W){const y=Y(3.9),c=W/8;plaster(g,W,'#e6ddcf',0,y);for(let b=y;b<H;b+=c)for(let i=0;i<8;i++){g.fillStyle=rgb('#c89a92',rnd(.93,1.05));g.fillRect(i*c,b,c,c);g.fillStyle='rgba(255,246,238,.32)';g.fillRect(i*c+4,b+4,c-12,2.5);g.strokeStyle='#e0d2c4';g.lineWidth=2.6;g.strokeRect(i*c,b,c,c);}g.fillStyle='#6e2f33';g.fillRect(0,y,W,c*.42);g.strokeStyle='#e0d2c4';for(let i=0;i<8;i++)g.strokeRect(i*c,y,c,c*.42);wear(g,0,y,W,H-y,16,.08);},
   // a child has been at it with crayons, and somebody measures how tall it gets
   kids(g,W){plaster(g,W,'#d9cf9f');g.fillStyle='#9fb3b0';g.fillRect(0,Y(1.2),W,H-Y(1.2));wear(g,0,Y(1.2),W,H-Y(1.2),12,.1);g.fillStyle='#e8dfcc';g.fillRect(0,Y(1.2)-10,W,10);
     const pen=(col,w,f)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();f();g.stroke();};const cx=130,cy=Y(2.0);pen('#a8372c',4,()=>{g.arc(cx,cy,30,0,6.1);g.moveTo(cx-24,cy-20);g.lineTo(cx-30,cy-50);g.lineTo(cx-6,cy-30);g.moveTo(cx+8,cy-30);g.lineTo(cx+30,cy-50);g.lineTo(cx+26,cy-18);g.moveTo(cx-10,cy-6);g.lineTo(cx-10,cy-2);g.moveTo(cx+12,cy-6);g.lineTo(cx+12,cy-2);g.moveTo(cx-10,cy+10);g.quadraticCurveTo(cx,cy+20,cx+12,cy+9);for(const s of[-1,1])for(const k of[-4,3,10]){g.moveTo(cx+s*18,cy+4);g.lineTo(cx+s*46,cy+k);}});
@@ -112,6 +107,8 @@ export const artTex=img=>canvasTex(1536,512,g=>{const sky=(x,...c)=>{const q=g.c
 export const grainTex=()=>{seed=5;const n=128,d=new Uint8Array(n*n*4),low=(s,f)=>{const a=Array.from({length:f*f},()=>rnd());return(x,y)=>{const u=x/n*f,v=y/n*f,i=u|0,j=v|0,p=u-i,q=v-j,A=(a1,b1)=>a[(b1%f)*f+a1%f],e=t=>t*t*(3-2*t);return A(i,j)*(1-e(p))*(1-e(q))+A(i+1,j)*e(p)*(1-e(q))+A(i,j+1)*(1-e(p))*e(q)+A(i+1,j+1)*e(p)*e(q);};},L=low(0,8),L2=low(0,16),col=Array.from({length:n},()=>rnd());
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4,m=L(x,y)*.6+L2(x,y)*.4,sx=(x+Math.round(L(x,y)*5))%n;d[o]=m*255;d[o+1]=(col[sx]*.6+col[(sx*3)%n]*.2+m*.2)*255;d[o+2]=((x+y)%4<2?.62:.38)*255*(.8+.4*rnd());d[o+3]=255;}
   const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
+// strokes of navy, stone and olive on cream: the cushions
+let camoT=null;export const camoTex=()=>camoT??=canvasTex(192,192,(g,W)=>{let s=23;const R=(a=0,b=1)=>{s=s*16807%2147483647;return a+(b-a)*s/2147483647;};g.fillStyle='#d6cdb8';g.fillRect(0,0,W,W);for(let r=0;r<8;r++)for(let c=0;c<6;c++){const x=(c+(r&1?.5:0))*W/6+R(-3,3),y=(r+.5)*W/8;g.fillStyle=['#343947','#6e7480','#8b8867','#a7a491','#434a5a'][R(0,5)|0];for(const d of[-W,0]){g.beginPath();for(let i=0;i<=14;i++){const a=i/14*6.283,k=1+R(-.16,.16);g.lineTo(x+d+Math.cos(a)*15.5*k,y+Math.sin(a)*10*k);}g.fill();}}});
 // a flat-woven rug
 export const RUGS={red:['#8f2f24','#4a1a16','#c9922e','#e2d3ae','#2f5358'],petrol:['#2f5358','#17292c','#c9922e','#e6d8b4','#a5573c'],mustard:['#c08a28','#5b3a14','#8f2f24','#f0e4c4','#2f5358'],night:['#2b2724','#120f0d','#c9922e','#d8cba8','#8f2f24']};
 export const kilimTex=(kind='red')=>canvasTex(768,512,(g,W,Hh)=>{const[R,D,M,C,P]=RUGS[kind]||RUGS.red;g.fillStyle=D;g.fillRect(0,0,W,Hh);g.fillStyle=M;g.fillRect(14,14,W-28,Hh-28);g.fillStyle=R;g.fillRect(22,22,W-44,Hh-44);

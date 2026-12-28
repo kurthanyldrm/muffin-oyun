@@ -1,7 +1,7 @@
 // The rules of the game, with no drawing, sound or clock in here. One tick is always 1/60 s and
 // every random choice comes from the seed, so a seed plus the list of inputs replays a run exactly
 // on any device. Only + - * / are used while running: sin/exp may differ in the last bit per browser.
-export const LANE=2.2,ROAD=6.6,HALF=3.3,DT=1/60,COURSE=19; // bump COURSE whenever the generator or rules change
+export const LANE=2.2,ROAD=6.6,HALF=3.3,DT=1/60,COURSE=20; // bump COURSE whenever the generator or rules change
 export const JUMP=11.2,GRAV=31,STEPS=[0,3,8,15,24],HOLD=5,CLOSE_SIDE=.45,CLOSE=.28,ZOOM_NEED=110,TOP=1.35,RAMP=2.8,CHASE=4,CUT=1.9,REVIVE=250;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 export const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -14,33 +14,29 @@ export const speedAt=d=>16+12.6*(1-fall(d/800))+clamp((d-600)/700,0,14);
 // 0 up to 150 m on the display, 1 at 580 m: how far the second half of the climb has got
 export const steep=d=>clamp((d-1500)/4300,0,1);
 export const level=c=>{let l=1;while(l<5&&c>=STEPS[l])l++;return l;};
-// every third corridor past 200 m is a room with its own rule: kitchen = lots of worktops, bathroom = slippery,
-// dark = no lamps and nerve pays more, nursery = everything moves, roof = out in the snow, from house to house
-export const ROOMS=['kitchen','bath','dark','kids','roof'];
-const SKIN={kitchen:{big:['pot','kettle'],low:'pan'},bath:{big:['duck','soap'],low:'sponge'},kids:{big:['teddy','bricks'],low:'car'},roof:{big:['snowman','chimney'],low:'gift'}};
-// The corridor of the day is just a seed that says so; its weekday decides the rule. Day 0 was a Thursday.
-export const RULES=['dark','kids','roof','fast','kitchen','bath','tour'],daySeed=d=>0x0D000000|d,isDay=s=>s>>>24===0x0D,ruleOf=s=>isDay(s)?RULES[(s&0xFFFFFF)%7]:'';
+// what stands about in the flat: five things to go around, four to jump over
+export const BIG=['plant','basket','rolls','water','cases'],LOW=['books','cushions','tray','towels'];
+// It is one corridor from end to end, but no two stretches of it ask for the same: past 200 m each leans to one kind of piece
+const MOODS=[['ride','alley','hop','hop','ride'],['mini','minis','mini','minis','zig'],['two','zig','slalom'],['gap','gap','ledge','hop'],['combo','slalom','minis']];
 export const WEAPONS=[['slipper',80],['pin',600],['broom',1200]];
 
 // ---- course: one stretch of corridor as plain data
 export function makeSeg(seed,i,h,start,single){
-  const rule=ruleOf(seed),from=start;if(rule==='fast')start+=900;
   const r=rng(mix(seed,i)),rnd=(a,b)=>a+r()*(b-a),pick=a=>a[r()*a.length|0];
   const cells=Math.round((i===0?74:start<900?rnd(60,88):rnd(74,110)*Math.max(1,speedAt(start)/29))/LANE),len=cells*LANE;
-  const both=r()<.35,side=r()<.5?'L':'R',g={i,h,start:from,cells,len,holes:new Set(),items:[],blocks:[],coins:[],lines:[],slots:[],next:{},look:mix(seed,i+7777)};
-  if(rule&&rule!=='fast'){if(i>0)g.room=rule==='tour'?ROOMS[(seed+i)%5]:rule;}else if(from>200&&i%3===0){const q=[...ROOMS],o=rng(mix(seed,4242));for(let a=3;a>0;a--){const b=o()*(a+1)|0;[q[a],q[b]]=[q[b],q[a]];}g.room=q[((i/3|0)+3)%5];}
-  const skin=SKIN[g.room]||{big:['cucumber','cactus'],low:'books'};
+  const both=r()<.35,side=r()<.5?'L':'R',g={i,h,start,cells,len,holes:new Set(),items:[],blocks:[],coins:[],lines:[],slots:[],next:{},look:mix(seed,i+7777)};
+  const mood=start>200?MOODS[(i+(mix(seed,4242)>>>0)%5)%5]:[];
   g.dirs=h===0?(both&&!single?['L','R']:[side]):[h>0?'R':'L'];
-  const add=(kind,lane,s,o={})=>{const t={kind,lane,s,...o};g.items.push(t);return t;},big=(l,s)=>add(pick(skin.big),l,s),low=(l,s)=>add(skin.low,l,s,{jump:1});
+  const add=(kind,lane,s,o={})=>{const t={kind,lane,s,...o};g.items.push(t);return t;},big=(l,s)=>add(pick(BIG),l,s),low=(l,s)=>add(pick(LOW),l,s,{jump:1});
   // furniture Muffin can run on top of: from a to b in one lane, with or without a cushion ramp in front
-  const sofa=(lane,a,n,ramp)=>{const b={lane,a,b:a+n*2,ramp:!!ramp,style:g.room==='kitchen'?2:g.room==='bath'?3:g.room==='kids'?4:g.room==='roof'?5:r()*2|0};g.blocks.push(b);return b;};
+  const sofa=(lane,a,n,ramp)=>{const b={lane,a,b:a+n*2,ramp:!!ramp,style:r()*2|0};g.blocks.push(b);return b;};
   // a line is one set of pillows; taking all of it counts for the chain
   const put=(pts,o={})=>{if(!pts.length)return;const id=g.lines.length;g.lines.push({n:pts.length,got:0,risk:!!o.risk});pts.forEach((p,j)=>g.coins.push({s:p[0],x:p[1]*LANE,y:.62+(p[2]||0),gold:!!o.gold&&j===pts.length-1,line:id}));};
   const line=(lane,s,n,o={})=>put(Array.from({length:n},(_,j)=>{const t=n>1?j/(n-1):0;return[s+j*1.5,lane,(o.arc||0)*4*t*(1-t)+(o.up||0)];}),o);
-  const v=speedAt(start),hard=clamp(start/1700,0,1),tough=steep(start),beat=v*(lerp(1.0,.70,hard)-.28*tough);
+  const v=speedAt(start),hard=clamp(start/1700,0,1),tough=steep(start),beat=v*(lerp(1.0,.70,hard)-.32*tough);
   // pillows run straight at the obstacle in lane a and only swerve to lane b at the last moment
   const dare=(a,b,s)=>{const p=[],turn=s-v*.33;for(let q=turn-4.5;q<=turn;q+=1.5)p.push([q,a]);for(let q=s-v*.08;q<s+4.6;q+=1.5)p.push([q,b]);put(p,{gold:1,risk:1});};
-  let s=from<20?17:Math.max(10,v*1.02),last='',row=0,done=2,pf=0;
+  let s=start<20?17:Math.max(10,v*1.02),last='',row=0,done=2,pf=0;
   const visit=start+len>90&&r()<lerp(.65,.9,hard)?1+(r()*2|0):-1,again=visit>0&&r()<tough*1.4?visit+2:-1,turnEnd=len-v*.92; // which row of this corridor is hers; past turnEnd a sideways swipe means the corner
   while(s<len-v*.42){
     const at=start+s,risky=at>250&&r()<.45,late=s>turnEnd;
@@ -51,7 +47,7 @@ export function makeSeg(seed,i,h,start,single){
       line(pick([-1,0,1]),s-v*.1,5);s+=v*(duo?2.6:1.35);done=s-2;last='slot';continue;}
     const pool=late?['low','high']:['low','high','two','one','ride'];
     if(!late){if(at>130)pool.push('mix','mini','ride','zig');if(at>150&&s>v*1.35)pool.push('gap','gap');if(at>220)pool.push('alley','hop','two','zig');if(at>300&&s>v*1.35)pool.push('ledge');if(at>450)pool.push('slalom','minis','combo','hop','alley');}
-    if(!late&&g.room==='kitchen')pool.push('ride','alley','hop','hop','ride');if(!late&&g.room==='kids')pool.push('mini','minis','mini','minis','zig');if(!late&&g.room==='roof'){pool.push('hop','ride');if(s>v*1.35)pool.push('gap','gap','gap','ledge');}if(!late&&g.room==='dark')pool.push('two','zig','slalom');
+    if(!late)for(const k of mood)if(k!=='gap'&&k!=='ledge'||s>v*1.35)pool.push(k);
     let t=pick(pool);if(t===last)t=pick(pool);if(t===last)t=pick(pool);
     const f=pick([-1,0,1].filter(l=>l!==pf)),others=[-1,0,1].filter(l=>l!==f),beside=f===0?pick([-1,1]):0;let e=s; // f: the lane that works, e: where the piece ends
     const room=turnEnd+v*.35-s;if((t==='ride'&&room<8)||(t==='alley'&&room<10)||(t==='hop'&&room<18)||(t==='slalom'&&room<v*1.3)||(t==='zig'&&room<v*.7)||(t==='combo'&&room<v*.8)||(t==='ledge'&&room<12))t=pick(['low','high','two','one']);
@@ -101,8 +97,8 @@ export class Sim{
     this.fat=clamp(fat|0,0,15);this.prep=this.sink=this.puffed=0;this.weigh(0);
     Object.assign(this,{seed,single,on,mode:'run',n:0,log:[],queue:[],s:3,x:0,lane:0,y:0,vy:0,slide:0,d:0,pillows:0,speed:0,ph:0,land:0,want:null,near:2.6,gap:5,jumped:0,from:0,turnT:0,turned:'',rides:0,knock:0,kdir:0,stun:0,zoom:0,fill:0,magnet:0,shield:0,double:0,paws:0,robot:0,safe:0,buf:0,streak:0,last:-9,time:0,t:0,dead:'',why:'',air:false,dive:0,
       score:0,chain:0,hold:0,maxMult:1,nears:0,lineCount:0,evades:0,row:0,bumps:0,tired:0,sunk:0,atk:null,revived:0});
-    this.rush=ruleOf(seed)==='fast'?900:0;this.old=null;this.seg=makeSeg(seed,0,0,start,single);this.grow();}
-  weigh(d){const x=this.fat/15,f=Math.min(1.2,1.35*x/(1+.35*x)*(.7+clamp(d/3600,0,1)));this.hop=1-.17*f;this.side=17*(1-.5*f);this.wet=9.5*(1-.18*f);this.gather=.09*f;this.sag=.13*f;this.chase=CHASE+2*f;}
+    this.old=null;this.seg=makeSeg(seed,0,0,start,single);this.grow();}
+  weigh(d){const x=this.fat/15,f=Math.min(1.12,1.35*x/(1+.35*x)*(.7+clamp(d/3600,0,1)));this.hop=1-.17*f;this.side=17*(1-.5*f);this.gather=.09*f;this.sag=.13*f;this.chase=CHASE+2*f;}
   get mult(){return level(this.chain);}
   emit(t,o){if(this.on)this.on(t,o||{});}
   grow(){const g=this.seg;for(const d of g.dirs)if(!g.next[d])g.next[d]=makeSeg(this.seed,g.i+1,g.h+(d==='L'?1:-1),g.start+g.len+ROAD,this.single);}
@@ -174,7 +170,7 @@ export class Sim{
       else{const q=P.at;P.vy-=GRAV*DT*.8;P.y=Math.max(-3.25,P.y+P.vy*DT);P.speed-=P.speed*K.dead;P.s=clamp(P.s+P.speed*DT*.4,q.a+.75,q.b-.75);P.x+=(q.x-P.x)*K.dead;if(P.y===-3.25&&!P.landed){P.landed=1;P.emit('downstairs');}}return;}
     if(P.mode!=='run')return;
     while(P.queue.length){P.act(P.queue.shift());}
-    const g=P.seg,wild=P.zoom>0||P.safe>0,pace=speedAt(P.d+P.rush),target=(P.zoom>0?Math.min(pace*1.5,pace+13):P.robot>0?pace*1.1:pace)*(P.stun>0?.62:1)*(P.want&&P.s-(g.len+HALF)>-7||P.old&&P.s<3?.94:1); // a cat slows down a little for a corner
+    const g=P.seg,wild=P.zoom>0||P.safe>0,pace=speedAt(P.d),target=(P.zoom>0?Math.min(pace*1.5,pace+13):P.robot>0?pace*1.1:pace)*(P.stun>0?.62:1)*(P.want&&P.s-(g.len+HALF)>-7||P.old&&P.s<3?.94:1); // a cat slows down a little for a corner
     P.speed+=(target-P.speed)*(P.speed<8?K.slow:K.fast);
     for(const f of['zoom','safe','stun','near','magnet','double','paws','robot','buf','tired'])if(P[f]>0){P[f]=Math.max(0,P[f]-DT);if(P[f]===0&&(f==='zoom'||f==='safe'||f==='robot')&&!P.clear())P[f]=DT;else if(P[f]===0&&f==='robot')P.emit('off');}
     if(P.chain>0){P.hold-=DT;if(P.hold<=0){const m=P.mult;P.chain=m>1?STEPS[m-1]-1:0;if(m>1){P.chain=Math.max(P.chain,m>2?STEPS[m-2]:0);P.emit('down',{m:P.mult});}P.hold=HOLD;}}
@@ -182,7 +178,7 @@ export class Sim{
     // stride: length grows with speed, so a planted paw never slides
     {const L=strideAt(P.speed),b=P.ph%1,a=b+step/L;P.ph+=step/L;if(!P.air&&(b<.02&&a>=.02||b<.44&&a>=.44))P.emit('paw');}
     if(P.fat){P.weigh(P.d);if(P.fat>3&&!P.puffed&&P.d>1300){P.puffed=1;P.emit('pant');}}
-    P.land=Math.max(0,P.land-DT*5.5);P.turnT=Math.max(0,P.turnT-DT);P.knock=Math.max(0,P.knock-DT);{const m=(P.turnT>0?6.5:P.seg.room==='bath'?Math.min(P.side,P.wet):P.side)*DT;P.x+=clamp(P.lane*LANE+(P.knock>0?P.kdir*.8:0)-P.x,-m,m);} // slower sideways in a corner, which rounds it off
+    P.land=Math.max(0,P.land-DT*5.5);P.turnT=Math.max(0,P.turnT-DT);P.knock=Math.max(0,P.knock-DT);{const m=(P.turnT>0?6.5:P.side)*DT;P.x+=clamp(P.lane*LANE+(P.knock>0?P.kdir*.8:0)-P.x,-m,m);} // slower sideways in a corner, which rounds it off
     // furniture: up the ramp, along the top; too low means running into the end of it or shouldering its side
     const blk=blockAt(P.seg,P.s,P.x),top=topAt(blk,P.s);
     if(top>P.y+.45){
@@ -212,7 +208,7 @@ export class Sim{
       if(it.move)it.s=it.s0-clamp(24-(it.s0-P.s),0,40)*.3;
       const ds=it.s-P.s,side=Math.abs(P.x-it.lane*LANE);
       if(it.power){if(Math.abs(ds)<1&&side<1.3&&P.y<2.2){it.dead=1;P[it.kind]=it.kind==='shield'?1:it.kind==='robot'?14:9;P.emit('power',{it});}continue;}
-      if(ds<-.85){it.past=1;if(it.close){P.nears++;P.link(q.room==='dark'?3:2,true,'near');}if(it.kind==='slipper')P.evade('slipper');continue;}
+      if(ds<-.85){it.past=1;if(it.close){P.nears++;P.link(2,true,'near');}if(it.kind==='slipper')P.evade('slipper');continue;}
       if(ds>.85||it.touch||!(it.wide||side<1.2)||!(it.slide?!P.under:it.jump?P.y<.6:true))continue;
       if(wild)P.smash(it,'wild');
       else if(P.robot>0&&it.jump){P.score+=25*P.mult;P.smash(it,'robot');}

@@ -20,7 +20,7 @@ with sync_playwright() as p:
     g.wait_for_timeout(600);print('menu',g.is_visible('#menu'))
     # every sound, and the music in every setting
     g.goto('about:blank');g.goto(U+'#test');g.wait_for_timeout(1500)
-    print('sounds',g.evaluate("""async()=>{const {S,music,purr,wake}=G.snd;wake();let n=0;for(const k in S){S[k](3);n++;}purr(.5);for(const o of[{place:'home'},{m:5,near:1,wild:1},{place:'roof',m:3},{place:'dark',m:3},{place:'kids',m:4},{place:'bath',m:2}]){for(let i=0;i<12;i++){music(true,1,o);await new Promise(r=>setTimeout(r,60));}n++;}music(false);purr(0);return n;}"""))
+    print('sounds',g.evaluate("""async()=>{const {S,music,purr,wake}=G.snd;wake();let n=0;for(const k in S){S[k](3);n++;}purr(.5);for(const o of[{place:'home'},{m:5,near:1,wild:1},{place:'night',m:3},{place:'morning',m:4},{place:'',m:2}]){for(let i=0;i<12;i++){music(true,1,o);await new Promise(r=>setTimeout(r,60));}n++;}music(false);purr(0);return n;}"""))
     g=b.new_page(viewport={'width':300,'height':500});g.add_init_script("window.AudioContext=undefined;window.webkitAudioContext=undefined");g.goto('file://'+os.path.abspath('../docs/3d/index.html')+'#test');g.wait_for_timeout(1200)
     body=g.evaluate("(()=>{const n=()=>G.cat.group.children.filter(m=>m.isSkinnedMesh&&m.visible&&(m.geometry.attributes.position?.count||0)>1500).length;G.idle(.03);const room=n();G.start(2);for(let i=0;i<20;i++){G.step();G.draw(1/60);}const run=n();G.P.safe=0;G.P.die('lady','x');for(let i=0;i<90;i++){G.step();G.draw(1/60);}return [room,run,n()];})()")
     print('layers of Muffin in the room, running, in arms',body)
