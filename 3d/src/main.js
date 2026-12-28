@@ -598,7 +598,8 @@ $('fs').onclick=async()=>{try{if(navigator.canShare?.({files:[film]})){await nav
   addEventListener('pointercancel',()=>{if(st?.toy)fling(st);st=null;});addEventListener('pointerup',e=>{const s=st;st=null;if(s?.toy)return fling(s);if(!s||s.pet||s.moved>14||mode!=='menu')return;
     // whatever is nearest to the finger, measured by how big it is
     const L=[],may=(x,y,z,r,f)=>{const d=away(x,y,z,e)/reach(r);if(d<1)L.push([d,f]);},zz=()=>say('Şşş, Muffin uyuyor',1),day=f=>pet.p.asleep?zz:f;
-    if(room.gem?.lie)may(room.gem.p.x,.1,room.gem.p.z,46,pickUp);if(room.gift.visible)may(room.gift.position.x,.4,room.gift.position.z,70,unwrap);may(room.shoe[0],.1,room.shoe[1],56,smack);
+    if(room.gem?.lie)may(room.gem.p.x,.1,room.gem.p.z,46,pickUp);if(room.gift.visible)may(room.gift.position.x,.4,room.gift.position.z,70,unwrap);may(room.shoe[0],.1,room.shoe[1],56,smack);if(L.length&&L[L.length-1][1]===smack)L[L.length-1][0]*=.5; // small, and somebody may be walking past it
+   
     if(room.folk.cup===1)may(room.folk.CUP[0],room.folk.CUP[1]+.12,room.folk.CUP[2],34,day(()=>room.drink()));for(const[id,x,y,z]of room.folk.points())may(x,y,z,80,day(()=>{if(room.poke(id))S.pick(2);}));
     may(room.TV[0],1.42,room.TV[1],64,day(()=>{S.click();say(room.telly.next(time),1);}));for(const[k,[x,z]]of room.heap())may(x,.1,z,50,()=>{S.pick(3);repair(k);});
     for(const[k,o,y]of room.spots())may(o.x,y,o.z,56,day(()=>{S.pick(3);if(k==='eat')rings.food.click();else if(k==='tray')sandbox();else room.act(k);}));
