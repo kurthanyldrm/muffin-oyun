@@ -5,7 +5,6 @@ on:
   push:
     branches: [main]
     paths: ['app/**', '.github/workflows/ios.yml']
-concurrency: {group: ios, cancel-in-progress: true}
 jobs:
   simulator:
     runs-on: macos-26 # scarce at times: if none turns up within 15 minutes, run it again

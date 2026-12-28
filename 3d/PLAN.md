@@ -358,3 +358,11 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - Woken by the button in the bar, a tap on him, a run, food or a toy; stroking lets him sleep on. Then he stays up for 18 minutes at least. Out of the first half of his sleep he gets up a little grumpy (-2 happiness).
 - Sleep is no longer something he wants from the player: it is out of `want`, of `mood` and of the red warnings. The bar only shows how rested he is.
 - The dark layer over the page is gone.
+
+## 25. The iOS app (28 December, 23:00)
+"The game cannot send notifications, can it?", "actually I am an Apple developer". The link stays as it is; the app is the same page in a shell (`app/`, its README says how it gets onto a phone).
+- The game knows the shell as `APP` (`window.MUFFIN_APP`, made in app/native.js) and does without it in a browser: messages, share sheet, vibration, a second copy of the save.
+- `remind.js` plays his life forward from the moment the game is shut and writes down what is worth a message: hungry, sulking, packed, the last six hours. One a day, two on the day he leaves, none between 22:00 and 9:30. tests/remind.mjs goes through 3200 situations.
+- Asked for once, after his first meal in the app; a switch among the tasks.
+- `save.js`: the whole save as one line with a checksum. "Kaydı taşı" among the tasks copies it, takes one in, and on an iPhone opens the app with it (`muffin://kayit/`). `…/3d/#tasi` opens that page directly. The album stays behind.
+- GitHub builds the app on a Mac with every change in `app/`, starts it in the simulator and pushes the pictures to the branch `ios-pictures`.
