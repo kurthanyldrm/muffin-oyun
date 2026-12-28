@@ -12,4 +12,8 @@ const mk=o=>new Quality({start:1.64,max:2,...o});
 {let n=0;const q=new Quality({start:1.3,max:1.7}),c=(p,l)=>.004+.026*p*p*(l?.75:1);let s=0,first=99;for(let i=0;i<60*30;i++){const dt=Math.ceil(c(q.px,q.lite)*60-1e-6)/60;s+=dt;if(q.frame(dt))n++;if(first===99&&c(q.px,q.lite)<=1/60)first=s;}ok('gets there quickly on a slow phone',first<12,first.toFixed(1)+' s, '+n+' changes, px '+q.px.toFixed(2));}
 {const q=new Quality({start:.9,max:1.4,lite:true});let s=1;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<60*40&&!q.half;i++)q.frame(r()<.45?1/30:1/60);ok('hopeless between 30 and 60: settles on an even 30',q.half,q.px.toFixed(2));ok('and stays there',!q.frame(1/30)&&!q.rest());}
 {const q=new Quality({start:1.5,max:1.5});let s=1,t=0,when=0;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<60*20;i++){const dt=r()<(q.px>1.3?.22:.01)?1/30:1/60;t+=dt;if(q.frame(dt)&&!when)when=t;}ok('a stutter of one frame in five is noticed, though the average is fine',when>0&&when<8&&q.px<1.3,when.toFixed(1)+' s, px '+q.px.toFixed(2));}
+// shadows go before sharpness does, and come back if they were not to blame
+{const q=mk({start:2,extra:true});run(q,()=>.009);ok('a fast phone keeps its shadows',!q.plain&&q.px===2);}
+{const q=mk({start:2,extra:true});run(q,()=>.013+(q.plain?0:.007));ok('shadows are left out first, the picture stays sharp',q.plain&&q.px===2,q.px.toFixed(2));}
+{const q=mk({start:2,extra:true});run(q,p=>.0052*p*p);ok('if it is the pixels, the shadows come back',!q.plain&&q.px<1.8,q.px.toFixed(2));}
 process.exit(bad?1:0);

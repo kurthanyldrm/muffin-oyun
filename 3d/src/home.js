@@ -2,7 +2,8 @@
 // script (a generator that is fed the time), picked at random from what the room has to offer.
 import * as T from 'three';
 import {segMats,roomShell,HOME_THEME,light,part,prop,yarn,mats,pillowGeo,hue} from './world.js';
-import {actor,G as U,cut} from './light.js';
+import {actor,G as U,cut,lit,OPT} from './light.js';
+import {makeMoon,SEEN} from './moon.js';
 import {RoundedBoxGeometry} from './rbox.js';
 import {S,purr} from './sound.js';
 import {makeFood,makeComb} from './food.js';
@@ -49,21 +50,25 @@ function furniture(){
 const AT={chair:[2.75,-6.7,Math.PI-.62],table:[.75,-6.6,0],rug:[0,-3.9,0],bowl:[3.3,-3.6,-1.57],carton:[2.3,-1.9,-.4],photo:[-1.35,-D+.02,0],
   yarn:[-.6,-2.2,0],bed:[-2.3,-6.2,0],post:[-3.2,-2.2,0],nip:[-3.3,-.7,0],tree:[-3.15,-8.15,0],tower:[3.0,.1,-.5],tank:[-3.5,-4.2,1.57],robot:[1.3,-4.6,0],fire:[-1.35,-D+.02,0]};
 
+// the light in the room as the walls and the furniture get it: the wall lamp, the ceiling lamp in front, and a little from the window; last a glow from everywhere
+const LAMPS=[[-3.78,3.55,-5.5,5.6,1.15],[0,4.3,3.3,6.5,1],[1.9,4.3,-11.3,4.5,1],[0,14,-4,0,.3]];
 export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}){
-  const g=new T.Group();scene.add(g);g.visible=false;const m=segMats(0,HOME_THEME);light(m.f,HOME_THEME,1);m.f.uLen.value=8;m.f.uS0.value=0;g.add(...roomShell(m,HOME_THEME,W,D));
+  const g=new T.Group();scene.add(g);g.visible=false;const m=segMats(0,HOME_THEME);light(m.f,HOME_THEME,1);m.f.uLen.value=8;m.f.uS0.value=0;
+  if(!OPT.lite){const u=m.floor.uniforms;m.floor=lit({frame:m.f,vc:1,SURF:1,VLIT:1,MIRROR:1,RELIEF:1,REFL:1,MAP:u.uMap.value,rim:0});m.floor.uniforms.uRel.value=u.uRel.value;m.floor.uniforms.uMirror.value=1;}
+  const walls=roomShell(m,HOME_THEME,W,D);g.add(...walls);const moon=OPT.lite?null:makeMoon();if(moon)g.add(moon.g);
   const dress=o=>{o.traverse(q=>{const k=q.userData.k;if(k==='art')q.material=m.art;else if(k&&m.item[k])q.material=m.item[k];});return o;},F=furniture(),put=(k,o=F[k])=>{const[x,z,r]=AT[k];o.position.set(x,0,z);o.rotation.y=r;g.add(dress(o));return o;};
   const shade=(x,z,w,d,y=.02)=>{const b=new T.Mesh(catShade.geometry,catShade.material);b.scale.set(w,1,d);b.position.set(x,y,z);b.renderOrder=1;g.add(b);return b;};
-  for(const k of['rug','chair','table','bowl','carton','photo'])put(k);const bowl=F.bowl;shade(2.75,-6.7,3.3,2.9);shade(.75,-6.6,1.9,1.9);shade(2.3,-1.9,2.6,2.1);shade(3.3,-3.6,1,1.7);
+  for(const k of['rug','chair','table','bowl','carton','photo'])put(k);const bowl=F.bowl,plainShades=[];const shade0=(...a)=>plainShades.push(shade(...a));shade0(2.75,-6.7,3.3,2.9);shade0(.75,-6.6,1.9,1.9);shade0(2.3,-1.9,2.6,2.1);shade0(3.3,-3.6,1,1.7);
   const vase=dress(F.vase);g.add(vase);const vase0=()=>{vase.visible=true;vase.position.set(1.0,1.04,-6.5);vase.rotation.set(0,0,0);};vase0();
-  {const w=wall.window.clone();w.position.set(1.9,0,-D+.02);g.add(dress(w));}
+  const pane=wall.window.clone();pane.position.set(1.9,0,-D+.02);g.add(dress(pane));
   {const s=wall.sconce.clone();s.position.set(-W+.02,0,-5.5);s.rotation.y=Math.PI/2;g.add(dress(s));const h=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-W+.6,3.6,-5.5],3)),mats.halo);h.renderOrder=3;g.add(h);}
   // owned things
-  const own={};for(const[k]of GOODS)if(k!=='yarn'&&k!=='robot'){const o=own[k]=new T.Group();g.add(o);const q=dress(F[k]),[x,z,r]=AT[k];o.position.set(x,0,z);o.rotation.y=r;o.add(q);if(k==='tree')q.scale.setScalar(.85);const w={bed:[2.9,2.9],post:[2.1,2.1],nip:[1.2,1.2],tree:[3,3],tower:[2.6,2.4],tank:[2.9,1.7],fire:[0,0]}[k];if(w[0]){const b=new T.Mesh(catShade.geometry,catShade.material);b.scale.set(w[0],1,w[1]);b.position.y=.022;b.renderOrder=1;o.add(b);}}
+  const own={};for(const[k]of GOODS)if(k!=='yarn'&&k!=='robot'){const o=own[k]=new T.Group();g.add(o);const q=dress(F[k]),[x,z,r]=AT[k];o.position.set(x,0,z);o.rotation.y=r;o.add(q);if(k==='tree')q.scale.setScalar(.85);const w={bed:[2.9,2.9],post:[2.1,2.1],nip:[1.2,1.2],tree:[3,3],tower:[2.6,2.4],tank:[2.9,1.7],fire:[0,0]}[k];if(w[0]){const b=new T.Mesh(catShade.geometry,catShade.material);b.scale.set(w[0],1,w[1]);b.position.y=.022;b.renderOrder=1;o.add(b);plainShades.push(b);}}
   const ball=own.yarn=prop({prop:yarn(.34,'#b5362a')});dress(ball);g.add(ball);const bv=new T.Vector3();const ball0=()=>{ball.position.set(AT.yarn[0],.34,AT.yarn[1]);bv.set(0,0,0);};ball0();const ballShade=shade(0,0,.9,.9);
   const bot=own.robot=dress(F.robot);g.add(bot);const botShade=shade(0,0,2,2);const br={x:AT.robot[0],z:AT.robot[1],h:0,t:0,v:0};
   const moth=makeMoth(dress,new T.Vector3(-W+.6,3.5,-5.5)),paper=makePaper(dress);g.add(moth.g,paper.g);const paperShade=shade(0,0,.5,.5);
   const gift=dress(F.gift);gift.position.set(-1.5,0,-1.5);gift.visible=false;g.add(gift);
-  const bag=dress(F.bag);bag.position.set(-.35,0,-1.55);bag.rotation.y=.35;bag.visible=false;g.add(bag);let absent=false;
+  const bag=dress(F.bag);bag.position.set(-.35,0,-1.55);bag.rotation.y=.35;bag.visible=false;g.add(bag);let absent=false,seenSet=0,sheet=null,sheetM=null,sheetKey='';
   // flames, fish
   const flames=[0,1,2,3,4].map(i=>{const f=new T.Mesh(new T.LatheGeometry([[0,0],[.13,.05],[.17,.18],[.13,.38],[.05,.62],[0,.8]].map(p=>new T.Vector2(p[0]*(1+.25*(i%2)),p[1])),12),new T.MeshBasicMaterial({color:new T.Color(['#d9581c','#e8913a','#c9421a','#f0b45a','#dd6a24'][i]).multiplyScalar(.8),transparent:true,opacity:.92}));f.position.set((i-2)*.13,.78,1.2+(i%2)*.012);f.userData.k0=.62;own.fire.add(f);return f;});
   const glow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mats.halo.map,color:'#d9853a',transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}));glow.scale.set(2.6,2.2,1);glow.position.set(0,1.05,1.25);glow.renderOrder=3;own.fire.add(glow);const spill=glow.clone();spill.material=glow.material.clone();spill.rotation.x=-1.57;spill.scale.set(3.6,3.4,1);spill.position.set(0,.06,2.4);own.fire.add(spill);
@@ -282,9 +287,18 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     point(x,z){if(x===undefined){laserOff=Math.max(laserOff,.31);return;}laser={x:clamp(x,-3,3),z:clamp(z,-6.6,-1.5)};laserOff=0;},
     pan(d){pan=clamp(pan+d,-3.4,3.4);},
     play(end){film=mischief(()=>{film=null;end();});},
+    // real shadows: one sheet for all that stands still, taken again when something is bought or the parcel is opened
+    shadows(H,mine,hers,dt){const l=[F.chair,F.table,F.bowl,F.carton,...GOODS.filter(q=>q[0]!=='yarn'&&q[0]!=='robot'&&own[q[0]].visible).map(q=>own[q[0]])];if(gift.visible&&gift.position.x>-5)l.push(gift);if(bag.visible)l.push(bag);const key=l.map(o=>o.id).join();
+      if(key!==sheetKey){sheetKey=key;const A=[0,-3.75,W,5.25];sheet=H.room(sheet,l,LAMPS,...A);if(!sheetM){sheetM=H.sheet(sheet,...A,.027);g.add(sheetM);sheetM.updateMatrixWorld();}}
+      const u=mine.m.material.uniforms,bed=C.y>.05;u.uAt.value.set(C.x,C.z,1,0);if(bed)u.uCut.value.set(-.8,.8,-.8,.8);else u.uCut.value.set(-W-C.x,W-C.x,C.z-1.5,C.z+D);if(!absent&&(C.y<.5||C.pose==='sleep'&&C.y<.6))mine.draw(bed?C.y+.01:.004,LAMPS,.9,dt,C.h);else mine.hide();
+      if(!sleepy){hers.h=2.9*lady.now.tall;hers.w=1.7;hers.l=hers.f=1.05;hers.m.material.uniforms.uCut.value.set(-99,99,-99,99);hers.draw(.004,LAMPS,.75,dt,her.rotation.y);}else hers.hide();},
+    // what the parquet mirrors: everything but itself, the rug and what is painted on the floor
+    reflect(mirror,scene,camera,w,h){const u=m.floor.uniforms;if(!seenSet){seenSet=1;for(const o of[walls[1],walls[2],F.chair,F.table,F.bowl,F.carton,F.photo,vase,gift,bag,...Object.values(own),lady.root,cat.group,g.children.find(q=>q===pane)])o?.traverse?.(q=>{if(q.isMesh&&q!==ball)q.layers.enable(SEEN);});}
+      u.uRoomK.value=w?1:0;if(!w)return;mirror.draw(scene,camera,w,h);u.uRoom.value=mirror.rt.texture;u.uRoomM.value.copy(mirror.m);},
+    get sheet(){return sheet;},plain(on){for(const b of plainShades)b.visible=on;if(sheetM)sheetM.visible=!on;if(!on)catShade.visible=herShade.visible=false;},
     skip(end){film=null;shot=null;jump=true;sleepy=true;vase0();run=null;C.y=0;Object.assign(C,{x:0,z:-3.4,h:Math.PI});end();},
     // t: seconds; view: '' room, 'cat' close to Muffin (wardrobe)
-    draw(dt,now,camera,view){time=now;const port=camera.aspect<.8;life(dt);
+    draw(dt,now,camera,view){time=now;moon?.step(now,pet.asleep?1.5:1);const port=camera.aspect<.8;life(dt);
       if(film)film.next(dt);else if(!absent){if(!run)run=posing==='laser'?chase():posing?pose():next();if(run.next(dt).done)run=null;}
       if(!film&&(view||'')!==posing){if(eating){eating=false;if(held){held.visible=false;held.scale.setScalar(1.15);}held=hand=null;}putDown();posing=view||'';C.roll=0;if(posing){busy='';act(posing==='laser'?chase:pose);}else run=null;}
       petting-=dt;combing-=dt;sulk-=dt;petT=petting>0?petT+dt:Math.max(0,petT-dt*.6);laserOff+=dt;{const near=!!view&&view!=='laser';ball.visible=!near&&!film&&has('yarn');paper.g.visible=!near&&!film;if(near||film||petting>0&&moth.on)moth.go();bot.visible=!near&&!film&&has('robot');gift.position.x=near?-9:-1.5;}dot.visible=view==='laser'&&!!laser&&laserOff<.4;if(laser)dot.position.set(laser.x+rnd(-.01,.01),.05,laser.z);if(view!=='comb')comb.visible=false;else comb.rotation.z=Math.sin(time*2)*.05;

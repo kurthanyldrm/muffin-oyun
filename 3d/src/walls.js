@@ -17,7 +17,7 @@ export const THEMES=[
 export const HOME_THEME={wall:'ovals',floor:'mosaic',wood:'#5a341e',...LIT,lamp:'#ffd6a0',amb:'#7d7064'};
 export const themeOf=d=>d.room?4+['kitchen','bath','dark','kids','roof'].indexOf(d.room):Math.floor(d.start/650)%4;
 
-export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=OPT.lite?2:8;return t;}
+export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=OPT.lite?2:4;return t;}
 let seed=1;const rnd=(a=0,b=1)=>{seed=seed*16807%2147483647;return a+(b-a)*seed/2147483647;},rgb=(c,k=1)=>{const v=[1,3,5].map(i=>Math.min(255,parseInt(c.slice(i,i+2),16)*k|0));return`rgb(${v})`;};
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 // uneven light and dirt: big soft patches, then specks
@@ -42,6 +42,18 @@ const FLOOR={
   // the flat roof: worn terracotta squares, patched with cement
   *terrace(g,W){const n=16,c=W/n;g.fillStyle='#7d766c';g.fillRect(0,0,W,W);for(let y=0;y<n;y++){yield;for(let x=0;x<n;x++){g.fillStyle=rgb(['#a5573c','#b06445','#97503a','#ab5f42'][rnd(0,4)|0],rnd(.84,1.06));g.fillRect(x*c+2,y*c+2,c-4,c-4);g.fillStyle=`rgba(255,220,190,${rnd(.03,.12)})`;g.fillRect(x*c+4,y*c+3,c-9,2);}}wear(g,0,0,W,W,46,.2,'50,44,38','190,184,170');specks(g,0,0,W,W,1600,.18);lanes(g,W,'#d9d0bf');}};
 const lanes=(g,W,c='#5b2a1c')=>{for(const q of[1,3,5,7]){g.fillStyle=c;g.globalAlpha=.8;g.fillRect(q*W/8-3*W/1024,0,6*W/1024,W);g.globalAlpha=1;}};
+// ---- how the floors feel to the light: red and green say which way a spot leans, blue how much it shines. No finger of the
+// parquet lies quite level with the next one, so the lamps break up in it; tiles have soft edges and dull joints
+const lean=(x,y,gl)=>`rgb(${Math.round(127.5+x*127)},${Math.round(127.5+y*127)},${Math.round(gl*255)})`;
+const slab=(g,x,y,w,h,tx,ty,gl,e,k)=>{g.fillStyle=lean(tx,ty,gl);g.fillRect(x,y,w+.5,h+.5);for(const[a,b,c,d,u,v]of[[x,y,w,e,0,k],[x,y+h-e,w,e,0,-k],[x,y,e,h,-k,0],[x+w-e,y,e,h,k,0]]){g.fillStyle=lean(tx+u,ty+v,gl*.7);g.fillRect(a,b,c,d);}};
+const RELIEF={
+  *mosaic(g,W){const n=16,c=W/n,f=c/5;for(let y=0;y<n;y++){if(y%3===0)yield;for(let x=0;x<n;x++){const flip=(x+y)&1,bx=rnd(-.02,.02),by=rnd(-.02,.02);for(let i=0;i<5;i++)slab(g,flip?x*c:x*c+i*f,flip?y*c+i*f:y*c,flip?c:f,flip?f:c,bx+rnd(-.05,.05),by+rnd(-.05,.05),rnd(.5,1),1.3,.34);}}for(const q of[1,3,5,7]){g.fillStyle=lean(0,0,.35);g.fillRect(q*W/8-4*W/1024,0,8*W/1024,W);}},
+  *cement(g,W){const c=W/8;for(let y=0;y<8;y++){if(y%3===0)yield;for(let x=0;x<8;x++)slab(g,x*c,y*c,c,c,rnd(-.02,.02),rnd(-.02,.02),rnd(.35,.6),2.2,.4);}},
+  *octagon(g,W){const c=W/32,k=c*.29;g.fillStyle=lean(0,0,.08);g.fillRect(0,0,W,W);const oct=(a,b,e)=>{g.beginPath();g.moveTo(a+k,b+e);g.lineTo(a+c-k,b+e);g.lineTo(a+c-e,b+k);g.lineTo(a+c-e,b+c-k);g.lineTo(a+c-k,b+c-e);g.lineTo(a+k,b+c-e);g.lineTo(a+e,b+c-k);g.lineTo(a+e,b+k);g.closePath();g.fill();};
+    for(let y=0;y<32;y++){if(y%6===0)yield;for(let x=0;x<32;x++){const a=x*c,b=y*c,tx=rnd(-.025,.025),ty=rnd(-.025,.025);g.save();oct(a,b,1);g.clip();slab(g,a,b,c,c,tx,ty,1,2.4,.42);g.restore();g.save();g.translate(a,b);g.rotate(.7854);g.fillStyle=lean(0,0,.9);g.fillRect(-k*.62,-k*.62,k*1.24,k*1.24);g.restore();}}},
+  *terrace(g,W){const n=16,c=W/n;g.fillStyle=lean(0,0,.02);g.fillRect(0,0,W,W);for(let y=0;y<n;y++){if(y%3===0)yield;for(let x=0;x<n;x++){slab(g,x*c+2,y*c+2,c-4,c-4,rnd(-.03,.03),rnd(-.03,.03),rnd(.1,.28),3,.4);for(let i=0;i<7;i++){g.fillStyle=lean(rnd(-.3,.3),rnd(-.3,.3),.1);g.fillRect(x*c+rnd(4,c-8),y*c+rnd(4,c-8),2.4,2.4);}}}}};
+export function reliefJob(th,g,W){seed=55;return RELIEF[th.floor](g,W);}
+export const reliefTex=draw=>{const t=canvasTex(1024,1024,draw);t.colorSpace=T.NoColorSpace;t.anisotropy=2;return t;};
 export const BIG=()=>OPT.lite?512:1024;
 export function floorJob(th,g,W){seed=77;return FLOOR[th.floor](g,W);}
 // ---- walls: 2.9 m wide, floor to ceiling

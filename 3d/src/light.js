@@ -1,6 +1,10 @@
 // One cheap lighting model for the whole house: wall lamps are found by arithmetic
 // (one every 11 m, alternating sides), so any number of them costs the same.
 import * as T from 'three';
+// The colours of the film. After the usual film curve: shadows lean towards petrol, lights towards warm paper, black is never
+// quite black and the middle gets a little more bite, as on an old print. It is part of every material, so it costs one line of arithmetic
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{[^}]*\}/,`vec3 CustomToneMapping(vec3 color){vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.3,.59,.11));
+c=mix(vec3(l),c,1.05);c*=mix(vec3(.88,1.0,1.05),vec3(1.05,1.0,.91),smoothstep(.0,.30,l));c+=vec3(.0012,.0026,.0032)*(1.-l);return c*mix(.90,1.06,smoothstep(.03,.4,l));}`);
 // lite: for phones with a weak graphics chip. Set before the first material is made
 export const OPT={lite:false};
 // how finely round things are cut
@@ -16,7 +20,19 @@ const LAMPS=`
 #define H0 ${HALF.toFixed(1)}
 #define W0 ${(WALL-.62).toFixed(2)}
 uniform vec3 uLamp,uAmb;uniform float uLen,uS0,uAmbK,uMirror;vec3 P,N,E,Rf;float gl;
+#ifdef THIN
+vec3 thru=vec3(0.);
+#endif
+#ifdef RELIEF
+vec3 from=vec3(0.);
+#endif
 vec3 M=vec3(0.);vec3 lamp(vec3 lp,float k,float R){vec3 d=lp-P;float r=length(d);float a=max(0.,1.-r/R);if(a<=0.)return vec3(0.);d/=r;float nd=dot(N,d),s=0.;
+#ifdef RELIEF
+from+=d*(a*a*k/(1.+r*r*.11));
+#endif
+#ifdef THIN
+{float t=max(0.,-dot(E,normalize(d+N*.35)));thru+=uLamp*(a*a*k/(1.+r*r*.11))*t*t*t;}
+#endif
 #ifndef VLIT
 s=pow(max(dot(N,normalize(d+E)),0.),42.)*gl*2.2;if(uMirror>0.){vec3 q=cross(d,Rf)*r;q.y*=.55;M+=uLamp*exp(-dot(q,q)*2.6)*a*.16*step(0.,dot(d,Rf));}
 #endif
@@ -38,6 +54,9 @@ varying vec2 vO;
 #endif
 #ifdef VLIT
 varying vec3 vL;varying vec2 vF;uniform float uRimK;
+#ifdef RELIEF
+varying vec3 vD;
+#endif
 ${LAMPS}
 #endif
 #ifdef FUR
@@ -46,6 +65,9 @@ attribute float furLen;uniform float uK,uTime,uWind,uPuff;
 attribute vec3 comb;varying vec3 vQ;
 #endif
 varying vec3 vBase;varying float vLen;
+#ifdef THIN
+float ear(vec3 p){return smoothstep(1.10,1.22,p.y+abs(p.x)*.25)*step(p.z,-.3)*step(.12,abs(p.x));}
+#endif
 #endif
 void main(){
 vec3 objectNormal=normal,transformed=position;vC=vec3(1.);
@@ -79,7 +101,17 @@ w=instanceMatrix*w;n=mat3(instanceMatrix)*n;
 w=modelMatrix*w;n=mat3(modelMatrix)*n;mat3 S=mat3(uSeg);
 vP=(uSeg*w).xyz;vN=S*n;vV=S*(cameraPosition-w.xyz);vK=(uSeg*vec4(uKey,1.)).xyz;vU=uv;vG=aGloss;
 #ifdef VLIT
-P=vP;N=normalize(vN);vL=light(vK);
+P=vP;N=normalize(vN);
+#ifdef THIN
+E=normalize(vV);
+#endif
+vL=light(vK);
+#ifdef RELIEF
+vD=from;
+#endif
+#ifdef THIN
+vL+=thru*(ear(position)*vec3(2.6,.55,.34)+uK*uK*vec3(.62,.5,.38)); // lamps shine through the ears, pink, and light up the tips of the fur
+#endif
 #ifdef DETAIL
 vL*=mix(.52,1.,smoothstep(-.1,1.2,P.y)); // darker towards the floor it stands on
 #endif
@@ -108,6 +140,12 @@ uniform float uRimK;
 varying vec3 vL;varying vec2 vF;vec3 N,E;
 #ifdef MIRROR
 uniform vec3 uLamp;uniform float uLen,uS0;
+#endif
+#ifdef RELIEF
+uniform sampler2D uRel;varying vec3 vD;
+#endif
+#ifdef REFL
+uniform sampler2D uRoom;uniform mat4 uRoomM;uniform float uRoomK;
 #endif
 #else
 ${LAMPS}
@@ -155,14 +193,19 @@ c*=(.5+.75*uK)*(.92+.16*h31(floor(vBase*17.)));
 #endif
 #ifdef VLIT
 vec3 l=vL,M=vec3(0.);
+#ifdef RELIEF
+vec3 rl=texture2D(uRel,vU).rgb;vec2 ln=rl.rg*2.-.996;vec3 dn=vec3(ln.x,0.,-ln.y);l=max(l+uLamp*(dot(dn,vD)*.78),0.);float gls=rl.b;
+#else
+vec3 dn=vec3(0.);float gls=.45;
+#endif
 #ifdef MIRROR
-{vec3 R=reflect(-E,vec3(0.,1.,0.));float k0=floor((-vP.z-${FIRST.toFixed(1)})/${GAP.toFixed(1)}+.5);
+{vec3 R=reflect(-E,normalize(vec3(0.,1.,0.)+dn*.5));float k0=floor((-vP.z-${FIRST.toFixed(1)})/${GAP.toFixed(1)}+.5);
 #ifdef LITE
 for(int i=0;i<1;i++)
 #else
 for(int i=0;i<2;i++)
 #endif
-{float k=k0+float(i),s=${FIRST.toFixed(1)}+${GAP.toFixed(1)}*k;if(s>uS0&&s<uLen-2.){vec3 q=cross(vec3(mod(k,2.)<.5?${-(WALL-.62)}:${WALL-.62},3.55,-s)-vP,R);q.y*=.55;M+=uLamp*exp(-dot(q,q)*2.6)*.1*step(.3,vG);}}}
+{float k=k0+float(i),s=${FIRST.toFixed(1)}+${GAP.toFixed(1)}*k;if(s>uS0&&s<uLen-2.){vec3 q=cross(vec3(mod(k,2.)<.5?${-(WALL-.62)}:${WALL-.62},3.55,-s)-vP,R);q.y*=.55;M+=uLamp*exp(-dot(q,q)*2.6)*.22*gls*step(.3,vG);}}}
 #endif
 #else
 P=vP;gl=uGloss+vG;Rf=reflect(-E,N);vec3 l=light(vK);
@@ -187,7 +230,10 @@ c=mix(uDark,c,exp(-pow(dist*.0135,2.2)));
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
+#ifdef REFL
+{vec4 q=uRoomM*vec4(vP,1.);vec2 u=q.xy/q.w+dn.xz*vec2(.05,.09);float f=(.10+.95*pow(1.-max(E.y,0.),3.))*(.4+.6*gls)*uRoomK;gl_FragColor.rgb=mix(gl_FragColor.rgb,textureLod(uRoom,u,.8+1.6*(1.-gls)).rgb,min(f,.75));} // the room in the polish
+#endif
 gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.03; // film grain
 }`;
-export function lit(o={}){const d={};for(const k of['FUR','REAL','MAP','SURF','FREE','VLIT','MIRROR','DETAIL'])if(o[k])d[k]=o[k];if(o.FUR||o.FREE)d.VLIT=1;if(OPT.lite)d.LITE=1;else if(o.SURF)d.EDGE_DARK=1;const f=o.frame||actor;
-  return new T.ShaderMaterial({defines:d,vertexShader:VS,fragmentShader:FS,vertexColors:!!o.vc,uniforms:{...G,...f,uCol:{value:new T.Color(o.color||'#fff')},uEmit:{value:new T.Color(o.emit||'#000').multiplyScalar(o.emitK??1)},uGloss:{value:o.gloss||0},uRimK:{value:o.rim??.04},uAmbK:{value:o.amb??1},uMirror:{value:0},uK:{value:o.k||0},uMap:{value:o.MAP||null}}});}
+export function lit(o={}){const d={};for(const k of['FUR','REAL','MAP','SURF','FREE','VLIT','MIRROR','RELIEF','REFL','DETAIL'])if(o[k])d[k]=o[k];if(o.FUR||o.FREE)d.VLIT=1;if(OPT.lite)d.LITE=1;else if(o.FUR)d.THIN=1;else if(o.SURF)d.EDGE_DARK=1;const f=o.frame||actor;
+  return new T.ShaderMaterial({defines:d,vertexShader:VS,fragmentShader:FS,vertexColors:!!o.vc,uniforms:{...G,...f,uCol:{value:new T.Color(o.color||'#fff')},uEmit:{value:new T.Color(o.emit||'#000').multiplyScalar(o.emitK??1)},uGloss:{value:o.gloss||0},uRimK:{value:o.rim??.04},uAmbK:{value:o.amb??1},uMirror:{value:0},uK:{value:o.k||0},uMap:{value:o.MAP||null},...(o.RELIEF?{uRel:{value:null}}:{}),...(o.REFL?{uRoom:{value:null},uRoomM:{value:new T.Matrix4()},uRoomK:{value:0}}:{})}});}

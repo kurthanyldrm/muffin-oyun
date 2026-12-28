@@ -71,7 +71,7 @@ function rig(geo,shells){
   // scarf
   const red=lit({color:'#9f2a20',gloss:0.25,rim:.04,amb:1.4});const scarf=new T.Mesh(new T.TorusGeometry(.25,.034,10,28),red);scarf.scale.set(1,1,1.15);scarf.rotation.x=.95;const cp=BONES.find(b=>b[0]==='chest')[2];scarf.position.set(0,.66-cp[1],-.38-cp[2]);bones.chest.add(scarf);
   const flag=[];let par=bones.chest;for(let i=0;i<0;i++){const j=new T.Group();if(i)j.position.z=.15;else j.position.set(.05,.9-cp[1],-.2-cp[2]);par.add(j);const m=new T.Mesh(new T.BoxGeometry(.15+i*.012,.03,.17),red);m.position.z=.075;j.add(m);flag.push(j);par=j;}
-  const simple=[];group.traverse(o=>{if(!mark.has(o)&&mark.has(o.parent))simple.push(o);});let real=null,isReal=false;
+  const front=head.children.filter(o=>o!==maw&&!o.isLine&&!o.isBone&&!mark.has(o));const simple=[];group.traverse(o=>{if(!mark.has(o)&&mark.has(o.parent))simple.push(o);});let real=null,isReal=false;
   const B=bones,rest={};for(const k in B)rest[k]=B[k].position.clone();
   // Legs are solved from where the paw has to be. In the side plane a vector is (y,z) and a
   // rotation about x by t is a complex multiply by e^(it), so angles simply add up.
@@ -87,6 +87,8 @@ function rig(geo,shells){
     // the simple look is for running, the real one for wherever she is seen from close by. n: how many layers of fur
     get real(){return isReal;},ready(ms){if(meshes[0].geometry!==STUB)return;if(!GEO){job??=body();const t=performance.now();let r;do r=job.next();while(!r.done&&(!ms||performance.now()-t<ms));if(!r.done)return true;GEO=r.value;job=null;}for(const m of meshes)m.geometry=GEO;return true;}, // true while there was something to do
     look(on,n){if(on&&!real&&shells)real=makeReal({bones:B,list,group});on=on&&!!real;isReal=on;if(!on)this.ready();for(const o of simple)if(o!==maw)o.visible=!on;if(on){for(const m of meshes)m.visible=false;maw.visible=false;}if(real)real.show(on,n);},tone(f){if(isReal)real.tone(f);},
+    // eyes, nose and mouth need not be drawn while she is only seen from behind
+    face(on){if(!isReal)for(const o of front)o.visible=on;},
     pose(name,ph,time,o={}){
       const S=Math.sin,C=Math.cos,L=T.MathUtils.lerp,dt=o.dt||0,turn=o.turn||0;
       if(st.name!==name){st.left=st.name&&dt?(CALM[name]?.32:.1):0;st.name=name;}

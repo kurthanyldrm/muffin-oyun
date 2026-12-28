@@ -5,6 +5,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {dist,field,grow,finish} from './grow.js';
 import {lit,actor,OPT,cut} from './light.js';
+import {LIVE} from './shade.js';
 const V=(...a)=>new T.Vector3(...a),sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},lerp=(a,b,t)=>a+(b-a)*t;
 const both=f=>[-1,1].flatMap(f),E=(b,c,r,k)=>Object.assign([b,'e',c,r],{k}),C=(b,p,q,ra,rb,k,flat)=>Object.assign([b,'c',p,q,ra,rb],{k,thin:flat});
 const EX=.147,EY=.838,HP=[0,.72,-.46];
@@ -96,6 +97,7 @@ export function makeReal({bones,list,group}){
     for(const[n,x,z]of[['fl2',-.17,-.315],['fr2',.17,-.315],['hl2',-.2,.445],['hr2',.2,.445]]){const p=pos[n],o=new T.Group();o.position.set(x-p[0],.034-p[1],z-p[2]);bones[n].add(o);own.push(o);const m=new T.Mesh(new T.SphereGeometry(.118,cut(24),cut(16)),sole);m.scale.set(1.0,.34,1.12);o.add(m);
       const bs=[[0,.03,.047,.98],[-.026,.05,.022,1],[.026,.05,.022,1],[-.064,-.042,.024,1],[-.023,-.076,.025,1],[.023,-.076,.025,1],[.064,-.042,.024,1]].map(([a,b,q,w])=>new T.SphereGeometry(q,12,8).scale(1.12*w,.5,1.12).translate(a,-.036,b));o.add(new T.Mesh(mergeGeometries(bs),bean));}}
   const g1=new T.Color(),st={c:0,p:.5};
+  layers[0].layers.enable(LIVE); // the bare body throws the shadow
   return{own,show(on,n){for(const o of own)if(o!==maw)o.visible=on;if(!on)maw.visible=false;else layers.forEach((m,i)=>m.visible=!n||i===0||i===LAY.length-1||Math.floor(i*n/LAY.length)!==Math.floor((i-1)*n/LAY.length));},
     // ambient and rim light without their colour, brighter where the scene is
     tone(f){for(const[k,w]of[['uAmb',.8],['uRim',.72]]){const s=f[k].value,l=s.r*.2126+s.g*.7152+s.b*.0722,d=fr[k].value;d.setRGB(lerp(s.r,l*1.05,w),lerp(s.g,l,w),lerp(s.b,l*.97,w));}},

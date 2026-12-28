@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {makeCat,makeGhost} from './cat.js';
 import {pack,unpack,replay,Ghost,cleanName} from './race.js';
-import {Sim,COURSE,daySeed,isDay,ruleOf,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt} from './sim.js';
+import {Sim,COURSE,daySeed,isDay,ruleOf,DT,LANE,ROAD,HALF,JUMP,HOLD,ZOOM_NEED,REVIVE,TOP,RAMP,holeAt,blockAt,topAt,strideAt} from './sim.js';
 import {THEMES,themeOf,WALL,EDGE,GAP,FIRST,mats,makeMats,makeHats,makeSky,segMats,freeMats,warm,ready,light,shell,hue} from './world.js';
 import {makeProps} from './props.js';
 import {actor,G as U,lit,OPT} from './light.js';
@@ -9,6 +9,8 @@ import {Missions,RANKS,WEAR} from './meta.js';
 import {S,musicOn,toggleMusic,music,purr,downbeat,wake,rest,soundOn,toggleSound} from './sound.js';
 import {makeHome,GOODS} from './home.js';
 import {Quality} from './quality.js';
+import {makeShade,LIVE} from './shade.js';
+import {makeMirror} from './moon.js';
 import {makeFamily} from './people.js';
 import {Pet,FOODS,WANT,ICON,NEEDS,xpFor} from './pet.js';
 import {makeFood,foodPics} from './food.js';
@@ -23,7 +25,7 @@ const WEAK=(()=>{if(/[?&]lite/.test(location.search))return true;let n='';try{co
   return was||/Mali-(4|T\d|G31|G51|G52|G57 MC[12]\b|G57$)|PowerVR|Adreno \(TM\) ([3-5]\d\d|6[01]\d)\b/i.test(n)||/Android/i.test(navigator.userAgent)&&((navigator.deviceMemory||8)<4||(navigator.hardwareConcurrency||8)<=4);})();OPT.lite=WEAK;
 if(!window.TESTING&&location.hash!=='#test')R.debug.checkShaderErrors=false; // asking for errors makes the phone wait for the compiler
 const PHONE=matchMedia('(pointer:coarse)').matches;
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.setClearColor('#17130f');
+R.toneMapping=T.CustomToneMapping;R.toneMappingExposure=1.25;R.setClearColor('#17130f');
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.2,400);
 makeMats();const props=makeProps(),sky=makeSky(scene);
 const dress=(o,set)=>{o.traverse(m=>{const k=m.userData.k;if(k&&set[k])m.material=set[k];});return o;};
@@ -35,12 +37,25 @@ const board=dress(props.robot.clone(),mats);board.visible=false;scene.add(board)
 
 // the glow round the edge when things get hot or somebody is close behind. Part of the picture, not of the page: a see-through
 // layer over the whole screen is put together again by the browser for every frame, at three times the sharpness
-const HEAT='#c9701c',DANGER='#a3170f',veil=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0},c:{value:new T.Color()}},vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c,a*smoothstep(.75,1.75,dot(u,u)));\n#include <colorspace_fragment>\n}'}));m.frustumCulled=false;m.renderOrder=99;m.visible=false;scene.add(m);return m;})();
+const RIM=[];for(let i=0;i<12;i++){const p=(k,r)=>{const a=k*Math.PI/6;return[Math.cos(a)*r,Math.sin(a)*r,0];},a=p(i,.86),b=p(i+1,.86),c=p(i,1.6),d=p(i+1,1.6);RIM.push(...a,...c,...d,...a,...d,...b);} // only the edge of the picture, the middle has nothing to show
+const HEAT='#c9701c',DANGER='#a3170f',veil=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(RIM,3));const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0},c:{value:new T.Color()}},vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c,a*smoothstep(.75,1.75,dot(u,u)));\n#include <colorspace_fragment>\n}'}));m.frustumCulled=false;m.renderOrder=99;m.visible=false;scene.add(m);return m;})();
 const catShade=blob(1.6,2.6),herShade=blob(1.7,1.7);scene.add(catShade,herShade);
 let dpr=1,lite=false;
+// real shadows for the two of them, unless the phone has enough to do already
+const SH=WEAK?null:makeShade(R),catCast=SH&&new SH.Moving(holder,1.15,1.5,2.0,1.95,.025),herCast=SH&&new SH.Moving(her,1,1,1,2.7);if(SH){holder.userData.skin=1;cat.meshes[0].layers.enable(LIVE);scene.add(catCast.m,herCast.m);}
+const glass=WEAK?null:makeMirror(R);const LL=[];let fancy=false;
+// the lamps of a corridor that reach her, the same ones the walls and the fur are lit by
+function lampsNear(v,s){LL.length=0;if(v.room==='dark')return LL;const put=(a,x,y,k)=>{const p=v.world(a,x,y);LL.push([p.x,p.y,p.z,k]);},k0=Math.round((s-FIRST)/GAP);for(let k=k0-1;k<=k0+1;k++){const a=FIRST+GAP*k;if(a>v.s0&&a<v.len-2)put(a,(((k%2)+2)%2?1:-1)*(WALL-.62),3.55,5.6);}put(v.len+HALF,0,4.3,6.5);if(v.start>0)put(-HALF,0,4.3,6.5);return LL;}
+// what lies in the way throws one shadow, taken once for each kind of thing. Things that get turned at random are lit from above
+const TURNED={cucumber:1,cactus:1,books:1},under={},shadeOf=k=>under[k]??=SH.under(props[k],TURNED[k]?0:.42);
+// where the floor under her ends: a hole, the edge of a sofa, the wall. right and forward, in metres from her
+function floorEnds(c,d,s,x,top){const b=top>0?blockAt(P.seg,s,x):null;if(b){c.set(b.lane*LANE-.97-x,b.lane*LANE+.97-x,b.a-s,b.b-s);return;}
+  const w=Math.abs(s-(P.seg.len+HALF))<7||s<5?99:WALL;c.set(-w-x,w-x,-99,99);if(!d.holes.size)return;const j=Math.round(x/LANE);if(holeAt(d,s,x-LANE))c.x=Math.max(c.x,(j-.5)*LANE-x);if(holeAt(d,s,x+LANE))c.y=Math.min(c.y,(j+.5)*LANE-x);
+  for(let e=.3;e<4;e+=.4){if(c.w>90&&holeAt(d,s+e,x))c.w=Math.floor((s+e)/LANE)*LANE-s;if(c.z<-90&&holeAt(d,s-e,x))c.z=(Math.floor((s-e)/LANE)+1)*LANE-s;}}
+
 const BUDGET=WEAK?[4.6e5,5e5]:PHONE?[1.34e6,1.34e6]:[2e6,2.6e6]; // pixels per frame to begin with, and at most, whatever the size of the screen
 let sharp=null;
-function size(){const w=innerWidth,h=innerHeight,most=i=>Math.min(devicePixelRatio||1,Math.sqrt(BUDGET[i]/(w*h)));if(!sharp){const k=rec.sharp?.v===3?rec.sharp:null;sharp=new Quality({lite:WEAK,min:WEAK?.75:1.5,half:!!k?.half&&Date.now()-k.t<864e5,start:Math.min(most(0),k?.px||9),max:most(1),ceil:k&&Date.now()-k.t<2592e5?k.top:99});}
+function size(){const w=innerWidth,h=innerHeight,most=i=>Math.min(devicePixelRatio||1,Math.sqrt(BUDGET[i]/(w*h)));if(!sharp){const k=rec.sharp?.v===3?rec.sharp:null;sharp=new Quality({extra:!WEAK,lite:WEAK,min:WEAK?.75:1.5,half:!!k?.half&&Date.now()-k.t<864e5,start:Math.min(most(0),k?.px||9),max:most(1),ceil:k&&Date.now()-k.t<2592e5?k.top:99});}
   dpr=Math.min(sharp.px,most(1));lite=sharp.lite;R.setPixelRatio(dpr);U.uRes.value.set(w*dpr,h*dpr);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',()=>{size();lifted();});
 // phones may throw the picture away while the page is in the background; if it does not come back, start afresh
@@ -61,16 +76,16 @@ class View{ // the visible side of one stretch of corridor; the data comes from 
     this.items=new Map();this.inst=[];this.shell=[];this.cap=[];
     // built bit by bit, one step a frame, so that no frame has to do it all; all() does the rest at once if it is needed now
     this.todo=[()=>this.tiles(),()=>{for(const it of data.items)this.add(it);},...data.blocks.map(b=>()=>this.furnish(b)),()=>this.heap(),()=>this.dressing(),()=>this.scenery(-1),()=>this.scenery(1),()=>this.batch()];}
-  more(){this.todo.shift()?.();return this.todo.length;}
+  more(){this.todo.shift()?.();cause|=1;return this.todo.length;}
   all(){while(this.todo.length)this.more();return this;}
   world(s,x,y=0,out=new T.Vector3()){return out.copy(this.o).addScaledVector(this.f,s).addScaledVector(this.r,x).setY(y);}
   tiles(){this.shell=shell(this,this.m,THEMES[this.ti]);this.g.add(...this.shell);
     // neon arrows on the wall that ends the corridor
     for(const d of this.dirs){const s=d==='L'?-1:1;for(let i=0;i<3;i++){const a=new T.Mesh(ARROW,ARROWM);a.position.set(s*(1+i*1.15),2.75,-(this.len+ROAD+EDGE-.22));a.rotation.y=s<0?Math.PI:0;a.userData.i=i;this.g.add(a);(this.arrows??=[]).push(a);}
       for(let i=0;i<3;i++){const a=new T.Mesh(ARROW,ARROWF);a.position.set(s*(-.6+i*1.5),.03,-(this.len+HALF-.4));a.scale.set(1.25,1.5,.1);a.rotation.set(-Math.PI/2,0,s<0?Math.PI:0);a.renderOrder=2;this.g.add(a);}
-      const l=new T.Mesh(SPILL,SPILLM);l.position.set(s*3.4,.025,-(this.len+HALF));l.scale.set(13,1,ROAD*1.5);l.renderOrder=1;this.g.add(l);}
+      const l=new T.Mesh(SPILL,SPILLM);l.position.set(s*3.4,.025,-(this.len+HALF));l.scale.set(13,1,ROAD*1.5);l.renderOrder=1;this.g.add(l);(this.spill??=[]).push(l);}
   }
-  add(it){const {kind,lane,s}=it,m=dress(props[kind].clone(),this.m.item);m.position.set(lane*LANE,it.power?1.1:0,-s);if(!it.power&&!it.fly)m.add(it.wide?blob(8,1.7):blob(2.3,2.3));if(kind==='cucumber'||kind==='cactus')m.rotation.y=rnd(0,6);if(kind==='books')m.rotation.y=rnd(-.12,.12);this.g.add(m);this.items.set(it,m);
+  add(it){const {kind,lane,s}=it,m=dress(props[kind].clone(),this.m.item);m.position.set(lane*LANE,it.power?1.1:0,-s);if(!it.power&&!it.fly)m.add(SH?shadeOf(kind)():it.wide?blob(8,1.7):blob(2.3,2.3));if(kind==='cucumber'||kind==='cactus')m.rotation.y=rnd(0,6);if(kind==='books')m.rotation.y=rnd(-.12,.12);this.g.add(m);this.items.set(it,m);
     if(it.fly){const t=new T.Mesh(TARGET,TARGETM);t.position.set(lane*LANE,.03,-s);t.renderOrder=2;this.g.add(t);it.mark=t;}return m;}
   furnish(b){const n=(b.b-b.a)/2,x=b.lane*LANE,k='sofa'+b.style;for(const c of props[k].children){const m=new T.InstancedMesh(c.geometry,this.m.item[c.userData.k],n);for(let i=0;i<n;i++)m.setMatrixAt(i,M.makeTranslation(x,0,-(b.a+1+i*2)));m.computeBoundingSphere();this.g.add(m);this.inst.push(m);}
     const f=dress(props[b.ramp?'ramp':k+'end'].clone(),this.m.item);f.position.set(x,0,-b.a+(b.ramp?0:.12));this.g.add(f);const s=blob(3,(b.b-b.a)*1.12+1.2);s.position.set(x,.018,-(b.a+b.b)/2);this.g.add(s);}
@@ -130,8 +145,8 @@ rb.setAttribute('position',new T.BufferAttribute(rp,3).setUsage(T.DynamicDrawUsa
 // strip on the floor that says what to do: orange = jump, blue = duck
 const strip=new T.Mesh(new T.PlaneGeometry(6.4,.8).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}));strip.renderOrder=2;strip.visible=false;scene.add(strip);
 // ---- run: the rules live in sim.js, this side only shows what happened
-const CONTACT=.5*1.25; // metres a paw stays down
-let P=null,mode='menu',time=0,yaw=0,shake=0,theme=null,kick=0,paid=0,W={},cur=null,prev=null,perf={n:0,t:0,worst:0,late:0,own:0,js:0,sum:0};const calm={n:0,t:0,worst:0,late:0};
+const contact=v=>Math.max(.15,.625/strideAt(v)); // a paw stays down for this part of a stride: 62 cm, more when she flies along
+const clean=()=>({n:0,t:0,worst:0,late:0,own:0,js:0,sum:0,hn:0,hl:0,all:[0,0,0,0,0],bad:[0,0,0,0,0],px:[]});let P=null,mode='menu',time=0,yaw=0,shake=0,theme=null,kick=0,paid=0,W={},cur=null,prev=null,perf=clean();const calm={n:0,t:0,worst:0,late:0};
 // ---- the rival: a see-through Muffin that repeats the moves carried by a challenge link
 let race=null,ghost=null,gA=null,gB=null,rival=null,beaten=false;
 const ghostMat=new T.MeshBasicMaterial({color:'#58d4ff',transparent:true,opacity:.4});
@@ -140,7 +155,7 @@ function rivalTick(){if(!ghost)return;const was=ghost.sim.mode;ghost.tick();gA=g
   if(!beaten&&P.mode==='run'&&P.score>race.score){beaten=true;say(`${race.name} geçildi!`,1);S.power();puff(cur.pos,40,['#f2b83a','#6fdcff','#b5362a','#8fa7a0'],6);}}
 function drawRival(alpha,dt){const on=ghost&&gB&&(ghost.sim.mode==='run'||ghost.sim.t<1)&&mode!=='menu';if(rival)rival.group.visible=!!on;if(!on)return;
   const s=ghost.sim,g=rival.group;if(gA)g.position.lerpVectors(gA.p,gB.p,alpha);else g.position.copy(gB.p);g.rotation.y=gB.h*Math.PI/2;ghostMat.opacity=.2+.38*clamp(g.position.distanceTo(pos)/3,0,1);
-  rival.pose(s.air?'air':s.slide>0||s.mode!=='run'?'splat':'run',gB.ph,time,{dt,speed:s.speed/12,duty:CONTACT/lerp(3.3,4.7,clamp((s.speed-9)/14,0,1)),vy:clamp(s.vy/JUMP,-1,1),land:s.land,turn:0});}
+  rival.pose(s.air?'air':s.slide>0||s.mode!=='run'?'splat':'run',gB.ph,time,{dt,speed:s.speed/12,duty:contact(s.speed),vy:clamp(s.vy/JUMP,-1,1),land:s.land,turn:0});}
 const trail=[],said=new Set();
 const saveRec=()=>put('muffin3d_v1',rec),mis=new Missions(rec,saveRec,t=>{say('Görev tamam: '+t);S.power();});
 // wardrobe: hats hang on the head bone; what was bought in the first game still counts
@@ -150,16 +165,16 @@ const wear=id=>{for(const k in hats)hats[k].visible=k===id;};wear(rec.wear);
 const snap=()=>{const v=views.get(P.seg)||viewOf(P.seg,views.get(P.old));cur={pos:v.world(P.s,P.x,P.y),ph:P.ph};DIR.copy(v.f);};
 const roll=()=>{let s;do s=(Math.random()*2**31)|0;while(isDay(s));return s;};
 let pet=null; // looked after below; her weight counts in a run
-function reset(seed=roll()){for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf={n:0,t:0,worst:0,late:0,own:0,js:0,sum:0};trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
+function reset(seed=roll()){for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf=clean();trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
 const retrigger=(e,c='on')=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);};
 let hold=-9;function say(t,keep){if(!keep&&time<hold&&time>hold-3)return;if(keep)hold=time+1.5;$('msg').className=t.length>24?'long':''; // the big moments are not talked over
-  const m=$('msg');m.textContent=t;retrigger(m);}
-let fli=0;const floats=$('fl').children;function float(t){for(const x of floats)x.classList.remove('on');const e=floats[fli++%3];e.textContent=t;retrigger(e);}
+  const m=$('msg');m.textContent=t;cause|=4;retrigger(m);}
+let fli=0;const floats=$('fl').children;function float(t){for(const x of floats)x.classList.remove('on');const e=floats[fli++%3];e.textContent=t;cause|=4;retrigger(e);}
 // what she shouts; nothing is repeated within a run
 const LAF={start:['Parkeyi yeni sildim!','O yastıklar misafir içindi!','Terliğim nerede?!'],throw:['Al sana terlik!','Bu da senin için!','Dur şurada!','Bir tane daha var!','Nişanım iyidir benim!'],
   pin:['Hamur gibi açacağım seni!','Oklavam seni bulur!','Yuvarlan bakalım!'],broom:['Süpürgeyle geldim!','Tozunu alacağım senin!','Eğ kafanı!'],near:['Yakaladım seni!','Gel buraya!','Ensendeyim!'],tired:['Dur, bir soluklanayım...','Ah dizlerim...','Belim tuttu, bekle!'],
   cactus:['Kaktüsümü yeni sulamıştım!'],books:['O kitabı bitirmemiştim!'],cucumber:['O turşuluktu!'],log:['Örgüm bozuldu!'],line:['Daha kurumamıştı!'],mini:['Robotumu bırak!'],snowman:['Kardan adamıma dokunma!'],chimney:['Bacayı yıktın!'],gift:['Onlar yılbaşı hediyesiydi!'],caught:['Yakaladım seni!','Gel bakayım buraya!','Kime diyorum ben!'],robot:['Robotumu geri ver!','İn aşağı ondan!'],pot:['Çorbam!'],kettle:['Çayım döküldü!'],pan:['Yumurtam!'],duck:['Ördeğe dokunma!'],soap:['Her yer köpük oldu!'],sponge:['Süngerim!'],teddy:['Ayıcık ne yaptı sana?'],bricks:['Onu ben dizmiştim!'],car:['Arabaya bastın!']};
-let lafAt=-9;function shout(k,force){if(!force&&time-lafAt<2.2)return;const l=(LAF[k]||[]).filter(x=>!said.has(x));if(!l.length)return;const t=pick(l);said.add(t);lafAt=time;$('laf').textContent=t;retrigger($('laf'));}
+let lafAt=-9;function shout(k,force){if(!force&&time-lafAt<2.2)return;const l=(LAF[k]||[]).filter(x=>!said.has(x));if(!l.length)return;const t=pick(l);said.add(t);lafAt=time;$('laf').textContent=t;cause|=4;retrigger($('laf'));}
 const teach=(k,t)=>{const n=rec.seen[k]||0;if(n<3){rec.seen[k]=n+1;say(t);}}; // each hint is shown three times, ever
 const buzz=n=>{try{navigator.vibrate?.(n);}catch{}};
 function react(t,o){const v=views.get(P?.seg);
@@ -218,7 +233,7 @@ const nf=n=>Math.floor(n).toLocaleString('tr-TR'),km=d=>nf(d/10),WHY={hole:'Muff
 let heir=''; // who sits in the chair next time; built while the score is on the screen, when nobody notices
 let ran=0,lives=0; // lives bought in this run: the first costs 250 pillows, each one after that twice as much, and there are three
 function finish(){mode='over';purr(0);if(!heir)setTimeout(()=>{if(mode!=='over')return;heir=lady.other();lady.prepare(heir,R);},700);news='';const m=Math.floor(P.d),sc=Math.floor(P.score),nb=sc>rec.score;rec.score=Math.max(rec.score,sc);rec.best=Math.max(rec.best,m);if(!P.revived)rec.runs++;const gone=Math.floor(P.score);mis.reach('dist',m);mis.reach('score',gone);const got=P.pillows-paid,extra=race?0:Math.round(got*pet.bonus);pet.tick();pet.run(P.d-ran);ran=P.d;{const c=rec.crumb+got+extra;won+=Math.floor(c/100);rec.mama+=Math.floor(c/100);rec.crumb=c%100;}saveRec();earn(got+extra);paid=P.pillows;
-  log({t:Math.round(P.time),d:m,s:sc,x:P.maxMult,k:P.nears,e:P.evades,y:P.pillows,w:P.dead==='fall'?P.why:'yakalandı/'+P.why,fps:Math.round(perf.n/Math.max(.1,perf.t)),low:Math.round(perf.worst*1000),px:Math.round(dpr*100)/100,lt:Math.round(perf.late/Math.max(1,perf.n)*1000)/10,ow:perf.own,js:Math.round(perf.sum/Math.max(1,perf.n)*1e4)/10,kg:Math.round(pet.kg*10)/10,v:COURSE});
+  log({t:Math.round(P.time),d:m,s:sc,x:P.maxMult,k:P.nears,e:P.evades,y:P.pillows,w:P.dead==='fall'?P.why:'yakalandı/'+P.why,fps:Math.round(perf.n/Math.max(.1,perf.t)),low:Math.round(perf.worst*1000),px:Math.round(dpr*100)/100,lt:Math.round(perf.late/Math.max(1,perf.n)*1000)/10,ow:perf.own,hl:Math.round(perf.hl/Math.max(1,perf.hn)*1000)/10,wy:perf.bad.map((b,i)=>b+'/'+perf.all[i]).join(' '),fx:fancy?1:0,pc:perf.px.join(', '),js:Math.round(perf.sum/Math.max(1,perf.n)*1e4)/10,kg:Math.round(pet.kg*10)/10,v:COURSE});
   const up=mis.end(),gift=up&&WEAR.find(w=>w[3]===up);if(up)earn(150*up);
   $('why').textContent=up?`Rütbe atladın: ${RANKS[up]}`:nb&&rec.runs>1?'Yeni rekor!':WHY[P.why]||'Terliğe yakalandın';$('od').textContent=nf(sc);
   const next=[...WEAR.filter(w=>w[2]&&!has(w[0])),...GOODS.filter(w=>!owns(w[0]))].sort((a,b)=>a[2]-b[2])[0],left=next?next[2]-purse():0;
@@ -251,7 +266,7 @@ function hugSpot(g){const turned=P.why==='corner'?2.5:0,d=g.data,b0=clamp(P.s-P.
 function revive(){lives++;W.spot=null;W.eu=W.ex=0;W.key=undefined;W.x1=undefined;W.px=undefined;for(const m of W.hid||[])m.visible=true;W.hid=null;W.told=W.hugged=0;purr(0);for(const v of views.values())v.open();P.revive();trail.length=0;syncViews();snap();prev=cur;first=true;mode='run';show('hud');S.power();say('Kaldığın yerden');}
 // last 20 runs, for tuning the difficulty (hold the title for a second, or open with #stats)
 function log(e){const l=get('muffin3d_log').l||[];l.unshift(e);put('muffin3d_log',{l:l.slice(0,20)});}
-function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}${e.js===undefined?'':`, geciken %${e.lt} (${e.ow} kod), kod ${e.js} ms`}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
+function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}${e.js===undefined?'':`, geciken %${e.lt} (${e.ow} kod), kod ${e.js} ms${e.wy?`\n  hızlıyken %${e.hl}, sebep ${e.wy}${e.fx?', gölgeli':''}${e.pc?`, netlik ${e.pc}`:''}`:''}`}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
 function menuInfo(){$('best').textContent=status();$('mp').textContent=nf(purse());{const q=dayRec();const k=Math.max(0,tries());$('ds2').textContent=k?DAY[ruleOf(daySeed(q.d))][0]:`En iyin ${nf(q.best)}`;$('ds3').innerHTML=[0,1,2].map(i=>`<i class="${i<k?'on':''}"></i>`).join('');$('dy').setAttribute('aria-label',`Günün koridoru, ${DAY[ruleOf(daySeed(q.d))][0]}, ${k} hak kaldı`);$('gor').textContent=rec.score?`Rekorun ${nf(rec.score)}`:'';const n=rec.mis.done.filter(Boolean).length;$('tkn').textContent=n?`${n}/3`:'';const c=purse();$('gs').className=GOODS.some(w=>!owns(w[0])&&c>=w[2])?'new':'';$('cl').className=WEAR.some(w=>w[2]&&!has(w[0])&&c>=w[2])?'new':'';}$('mm').innerHTML=mis.html();}
 let lift=0,liftTo=0;const lifted=()=>{const e=mode==='menu'&&[...document.querySelectorAll('.lay:not([hidden])')].map(q=>q.querySelector('.low,.bot,.bot2')).find(Boolean),h=e?e.offsetHeight:0;liftTo=h&&h<innerHeight*.6&&innerWidth<innerHeight?h*.46:0;};
 function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','day','foto','feed','comb','laser'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
@@ -265,11 +280,14 @@ function applyTheme(dt){const sv=views.get(P.seg),a=THEMES[sv.ti],f=actor;light(
 // ---- at home: Muffin's room instead of a menu
 const room=makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall:{...props.wall,sconce:props.sconce}});rec.goods??=[];if(!Number.isFinite(rec.mama))rec.mama=6;rec.crumb=rec.crumb||0;const owns=k=>rec.goods.includes(k);room.stock(owns);
 function atHome(on){room.show(on);for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;sky.update(cam.position,time,false,false,1);present();}first=true;}
-function drawHome(dt){{const near=cam.position.distanceTo(holder.position)<5.2;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));if(lift>.5)cam.setViewOffset(innerWidth,innerHeight,0,lift,innerWidth,innerHeight);else if(cam.view)cam.clearViewOffset();cat.tone(actor);careTick(dt);fluffs(dt);R.render(scene,cam);if(time>.8&&!cat.ready(3)&&!warm(R))prime();}
+function drawHome(dt){{const near=cam.position.distanceTo(holder.position)<5.2;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));if(lift>.5)cam.setViewOffset(innerWidth,innerHeight,0,lift,innerWidth,innerHeight);else if(cam.view)cam.clearViewOffset();cat.tone(actor);careTick(dt);fluffs(dt);
+  if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();room.shadows(SH,catCast,herCast,dt);});else{catCast.hide();herCast.hide();}room.plain(!fancy);scene.matrixWorldAutoUpdate=!fancy;room.reflect(glass,scene,cam,fancy?innerWidth*.6:0,innerHeight*.6);}
+  R.render(scene,cam);scene.matrixWorldAutoUpdate=true;if(time>.8&&!cat.ready(3)&&!warm(R))prime();}
 // A phone gets ready to draw a thing only when it is first drawn, and that costs it a late frame. So everything that can turn up
 // in a run is drawn once beforehand, a few things at a time, into a single dot in the corner while Muffin plays in the room
 let primed=null;const PS=new T.Scene();PS.matrixWorldAutoUpdate=false;
-function prime(){if(!primed){primed={m:segMats(0),l:[]};const m=primed.m;for(const o of[...Object.values(props),...Object.values(props.wall)])if(o.isObject3D)o.traverse(c=>{if(!c.isMesh)return;const k=c.userData.k;primed.l.push([c.geometry,m.item[k]||c.material,0],[c.geometry,m[k]||c.material,1]);});}
+function prime(){if(!primed){primed={m:segMats(0),l:[],s:SH?['cucumber','cactus','log','line','mini','books',...Object.values({a:['pot','kettle','pan'],b:['duck','soap','sponge'],c:['teddy','bricks','car'],d:['snowman','chimney','gift']}).flat()]:[]};const m=primed.m;for(const o of[...Object.values(props),...Object.values(props.wall)])if(o.isObject3D)o.traverse(c=>{if(!c.isMesh)return;const k=c.userData.k;primed.l.push([c.geometry,m.item[k]||c.material,0],[c.geometry,m[k]||c.material,1]);});}
+  if(primed.s.length){shadeOf(primed.s.pop());return;}
   if(!primed.l.length){if(primed.m){freeMats(primed.m);primed.m=null;}return;}
   for(let i=0;i<5&&primed.l.length;i++){const[g,m,n]=primed.l.pop(),q=n?new T.InstancedMesh(g,m,1):new T.Mesh(g,m);if(n)q.setMatrixAt(0,q.matrix);q.frustumCulled=false;PS.add(q);}
   R.autoClear=false;R.setScissorTest(true);R.setScissor(0,0,1,1);R.render(PS,cam);R.setScissorTest(false);R.autoClear=true;for(const q of PS.children)q.dispose?.();PS.clear();}
@@ -331,7 +349,7 @@ function draw(dt,alpha=1){
   {const dx=pos.x-(W.px??pos.x),dz=pos.z-(W.pz??pos.z),go=mode==='run'&&!dead&&Math.hypot(dx,dz)>.02;W.px=pos.x;W.pz=pos.z;onBend(B,B.u+.5,3.1,0,V,D0);const along=Math.atan2(-D0.x,-D0.z),near=a=>a-Math.PI*2*Math.round((a-W.face)/(Math.PI*2));
     let a=go?Math.atan2(-dx,-dz)-along:0;a-=Math.PI*2*Math.round(a/(Math.PI*2));W.face=lerp(W.face,near(along+clamp(a,-.6,.6)*.8),first?1:damp(24,dt));}
   holder.position.copy(pos);holder.rotation.set(0,W.face,0);const slideX=clamp((P.lane*LANE-P.x)*.22,-.4,.4);holder.rotation.y+=W.roll*.22; // hind end swings wide in corners, as on a polished floor
-  cat.look(dead&&P.dead==='lady'&&P.t>.32,lite?5:PHONE?8:0);cat.group.rotation.z=menu?0:W.roll*.3-slideX*.5;
+  cat.look(dead&&P.dead==='lady'&&P.t>.32,lite?5:PHONE?8:0);cat.face(dead||P.robot>0);cat.group.rotation.z=menu?0:W.roll*.3-slideX*.5;
   const wild=P.zoom>0;cat.uni.uF.value=menu?1:.72;if(!cat.real)cat.meshes.forEach((m,i)=>m.visible=i===0||(lite?i===6||i===12:PHONE?i===4||i===8||i===12||i===15:i%3===2));
   const caught=dead&&P.dead==='lady';drawRival(alpha,dt);
   const held=dead&&P.dead==='lady'?clamp((P.t-.32)/.3,0,1):0,hug=held?clamp((P.t-1.35)/.3,0,1):0;
@@ -339,7 +357,7 @@ function draw(dt,alpha=1){
   if(menu)cat.pose('sit',0,time);else if(held)cat.pose('held',0,time,hug?{dt,beat:P.t<HUG+2.7?8:3.2,kick:P.t<HUG+2.7?.5:0,eyes:yell?.1:.4,yaw:-.12+.12*Math.sin(P.t*9)*(yell?1:.2),nod:yell?.28:-.05,mood:'angry',hiss:yell}:{dt,beat:9,kick:1,mood:'shock'});else if(dead&&P.dead==='lady')cat.pose('splat',0,time,{mood:'shock',dt});
   else if(dead&&P.landed)cat.pose('splat',0,time,{mood:'shock',dt});
   else if(P.robot>0){holder.position.y+=.44;cat.pose(P.slide>0?'sleep':'sit',ph,time,{dt,nod:.05,yaw:clamp(W.roll*.8-slideX,-.8,.8),mood:'wild'});}
-  else cat.pose(P.air?'air':P.slide>0?'splat':'run',ph,time,{dt,speed:P.speed/12,duty:CONTACT/lerp(3.3,4.7,clamp((P.speed-9)/13,0,1)),vy:clamp(P.vy/JUMP,-1,1),land:P.land,turn:clamp(W.roll*.9-slideX*1.8,-1,1),mood:wild?'wild':P.near>0||dead?'shock':''});
+  else cat.pose(P.air?'air':P.slide>0?'splat':'run',ph,time,{dt,speed:P.speed/12,duty:contact(P.speed),vy:clamp(P.vy/JUMP,-1,1),land:P.land,turn:clamp(W.roll*.9-slideX*1.8,-1,1),mood:wild?'wild':P.near>0||dead?'shock':''});
   if(dead&&P.dead==='fall'&&!P.landed)cat.group.rotation.x=-Math.min(.9,P.t*2);else{const b=blockAt(P.seg,P.s,P.x);cat.group.rotation.x=lerp(cat.group.rotation.x,!menu&&b&&!P.air&&P.s<b.a?.42:0,damp(18,dt));}
   W.sq=lerp(W.sq||0,0,damp(9,dt));{const k=1.25*(1-(1-LAP)*held*held*(3-2*held));
     // flat on her belly across the parquet: wide, long and low, dust behind her, the camera goes down with her
@@ -398,13 +416,19 @@ function draw(dt,alpha=1){
     if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix();}}
   shake=Math.max(0,shake-dt);cam.position.copy(cp);if(shake>0)cam.position.add(V.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(shake*.35));cam.lookAt(look);cam.rotateZ(menu?0:W.roll*.07);{const vs=[g,...views.values()],near=vs.some(v=>v.room==='roof'&&v.g.visible);sky.update(cam.position,time,near,g.room==='roof'||near&&g.len-P.s<6,dpr*R.domElement.clientHeight/844);}if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,menu?1:damp(5,dt));cam.updateProjectionMatrix();}
   // only what can be seen gets drawn: side corridors stay hidden behind the walls until the corner is near
-  const far=g.len-P.s;g.g.visible=true;for(const q of next){q.g.visible=far<30;if(far<30)q.all();}if(old){old.g.visible=P.s<11&&!caught;old.lampOut.visible=P.s<-1.5;}
+  const far=g.len-P.s;g.g.visible=true;if(g.spill)for(const l of g.spill)l.visible=far<60;for(const q of next){if(far<30&&!q.g.visible)cause|=8;q.g.visible=far<30;if(far<30)q.all();}if(old){old.g.visible=P.s<11&&!caught;old.lampOut.visible=P.s<-1.5;}
   U.uTime.value=time;U.uKey.value.copy(pos).addScaledVector(F,menu?2.6:-2.2).addScaledVector(Rr,menu?1.6:.6).setY(3.4);if(held)U.uKey.value.lerp(V.copy(eyeAt).lerp(cp,.5).setY(eyeAt.y+3.2),held);
-  const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.7*sh,1,(menu?2:2.7)*sh);herShade.visible=her.visible;herShade.position.set(her.position.x,.021,her.position.z);
-  cat.tone(actor);hud();R.render(scene,cam);warm(R,1.6,missing());
+  const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held&&!fancy;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.7*sh,1,(menu?2:2.7)*sh);herShade.visible=her.visible&&!fancy;herShade.position.set(her.position.x,.021,her.position.z);
+  cat.tone(actor);hud();
+  if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();const L=lampsNear(g,P.s),k=g.room==='dark'?.5:.92,at=(c,o,s,x,top)=>{const u=c.m.material.uniforms;u.uAt.value.set(o.position.x,o.position.z,g.r.x,g.r.z);floorEnds(u.uCut.value,g.data,s,x,top);};
+      if(onFloor||held){const y=held?her.position.y:gy;at(catCast,holder,P.s,P.x,gy);if(held)catCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);catCast.draw(y,L,k,dt,holder.rotation.y);}else catCast.hide();
+      if(her.visible){const s=P.s-P.gap;at(herCast,her,s,caught?P.x:W.side,her.position.y);if(caught||s<1)herCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);herCast.h=2.9*W.size*lady.now.tall;herCast.w=1.7*W.size;herCast.l=herCast.f=1.05*W.size;herCast.draw(caught?her.position.y:0,L,k*.92,dt,her.rotation.y);}else herCast.hide();});
+    else{catCast.hide();herCast.hide();}scene.matrixWorldAutoUpdate=!fancy;}
+  R.render(scene,cam);scene.matrixWorldAutoUpdate=true;warm(R,1.6,missing());
 }
-const set=(id,v)=>{if(seen[id]!==v)$(id).textContent=seen[id]=v;};
-let hudAt=0;function hud(){if(mode!=='run'||(time-hudAt<.08&&time>=hudAt&&P.mult===seen.m))return;hudAt=time;set('sc',nf(P.score));set('dist',km(P.d));set('pc',nf(P.pillows));{const m=Math.floor((rec.crumb+P.pillows-paid)/100)+won;if(m!==seen.mm){if(m>(seen.mm||0)&&m>0)retrigger($('mc'),'up');seen.mm=m;$('mc').textContent=m;$('mcb').style.visibility=m?'':'hidden';}}if(ghost){const s=ghost.sim,d=Math.round(P.d-s.d);set('rv',s.mode!=='run'?`${race.name}: ${nf(race.score)}`:Math.abs(d)<10?`${race.name} yanında`:`${race.name} ${km(Math.abs(d))} m ${d>0?'geride':'önde'}`);}else set('rv','');set('pw',[P.shield&&'Baloncuk',P.magnet>0&&`Mıknatıs ${Math.ceil(P.magnet)}`,P.double>0&&`Çift puan ${Math.ceil(P.double)}`,P.paws>0&&`Süper pati ${Math.ceil(P.paws)}`,P.robot>0&&`Robot ${Math.ceil(P.robot)}`].filter(Boolean).join('\n'));const w=Math.round(P.zoom>0?P.zoom*20:P.fill/ZOOM_NEED*100);if(seen.w!==w)$('zf').style.transform=`scaleX(${(seen.w=w)/100})`;
+const set=(id,v)=>{if(seen[id]!==v){$(id).textContent=seen[id]=v;cause|=2;}};
+let cause=0;// what this frame did besides moving things: 1 built a piece of corridor, 2 changed numbers on the page, 4 showed words, 8 brought a corridor into sight
+let hudAt=0;function hud(){if(mode!=='run'||(time-hudAt<.125&&time>=hudAt&&P.mult===seen.m))return;hudAt=time;set('sc',nf(P.score));set('dist',km(P.d));set('pc',nf(P.pillows));{const m=Math.floor((rec.crumb+P.pillows-paid)/100)+won;if(m!==seen.mm){if(m>(seen.mm||0)&&m>0)retrigger($('mc'),'up');seen.mm=m;$('mc').textContent=m;$('mcb').style.visibility=m?'':'hidden';}}if(ghost){const s=ghost.sim,d=Math.round(P.d-s.d);set('rv',s.mode!=='run'?`${race.name}: ${nf(race.score)}`:Math.abs(d)<10?`${race.name} yanında`:`${race.name} ${km(Math.abs(d))} m ${d>0?'geride':'önde'}`);}else set('rv','');set('pw',[P.shield&&'Baloncuk',P.magnet>0&&`Mıknatıs ${Math.ceil(P.magnet)}`,P.double>0&&`Çift puan ${Math.ceil(P.double)}`,P.paws>0&&`Süper pati ${Math.ceil(P.paws)}`,P.robot>0&&`Robot ${Math.ceil(P.robot)}`].filter(Boolean).join('\n'));const w=Math.round(P.zoom>0?P.zoom*20:P.fill/ZOOM_NEED*100);if(seen.w!==w)$('zf').style.transform=`scaleX(${(seen.w=w)/100})`;
   const m=P.mult,e=$('mult');if(m!==seen.m){if(m>1){const up=m>(seen.m||1);e.className='on';if(up)retrigger(e,'up');e.textContent='x'+m;}else if(!e.classList.contains('lost'))e.className='';seen.m=m;}
   if(m>1){const h=Math.round(P.hold/HOLD*12.5)*8;if(h!==seen.h)e.style.setProperty('--h',(seen.h=h)+'%');}}
 
@@ -471,8 +495,9 @@ const keepSharp=()=>{rec.sharp={v:3,px:sharp.px,top:sharp.found||99,lite:sharp.l
 let lastT=performance.now(),bank=0,even=1/60;
 function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)return; // an even 30 looks better than anything between 35 and 50
   const raw=(now-lastT)/1000;lastT=now;even=Math.abs(raw-even)<even*.25?even+(raw-even)*.06:raw;const dt=Math.min(.05,even),t0=performance.now(); // the clock ticks in whole milliseconds, the screen does not: an evened-out step keeps the motion smooth
-  if(sharp.frame(raw)){size();if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
-  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);if(raw>.022&&raw<.5){perf.late++;if(perf.js>.008)perf.own++;}}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
+  if(sharp.frame(raw)){size();if(mode==='run'&&perf.px.length<6)perf.px.push(Math.round(P.time)+' sn '+dpr.toFixed(2));if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
+  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
+  cause=0;
   if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:P.zoom>0?1.22:P.mult>4?1.07:1,{place:mode==='menu'?'home':P.seg.room,m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
   perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;
 }
@@ -484,4 +509,4 @@ if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('h
   $('inst').onclick=()=>{if(ev){ev.prompt();ev=null;$('inst').hidden=true;}else say('Paylaş menüsünden “Ana Ekrana Ekle” seç',1);};}
 // draw the other rugs and compile everything while the menu is up, so nothing stalls mid-run
 setTimeout(()=>{rain.visible=bubble.visible=true;R.compile(scene,cam);rain.visible=bubble.visible=false;},60);
-if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,flash:()=>{W.flash=1;},snd:{S,music,purr,wake},get sharp(){return sharp;},pet,care,cam,cat,scene,room,daySeed,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;}}});else requestAnimationFrame(frame);
+if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,flash:()=>{W.flash=1;},snd:{S,music,purr,wake},get sharp(){return sharp;},SH,catCast,herCast,pet,care,cam,cat,scene,room,daySeed,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;}}});else requestAnimationFrame(frame);

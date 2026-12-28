@@ -250,3 +250,13 @@ The owner called the first look "AI slop", and it was: rim light on everything, 
 - `next()` in home.js weighs rest, play, look and care by her needs and by how long ago she did each thing; a nap comes at most every 80 seconds unless she is tired.
 - `prey.js`: a moth and a paper ball that only know how to get away. `hunt()` is the cat's side: notice, freeze, creep up from behind, sway, leap at where it will be. She keeps the error of the last miss (`lead`) and corrects the next leap by it. About a quarter to a third of the leaps succeed.
 - Home screen, foot of the page: one cinema ticket (the run, with the corridor of the day as its stub; used turns are punched holes), four needs as a word and a line, three plain cupboards that turn yellow when something in them can be afforded. The line at the foot of the picture is a subtitle: a warning if there is one, otherwise what Muffin is doing (`DOES`). No grids of boxes.
+
+## 12. Işık ve malzeme (28 Aralık, 13 karelik video örneğinden)
+Alınanlar: yumuşak gölge, film rengi, kulaklardan geçen ışık, zeminde kabartma ve parlaklık haritası. Yalnız odada: ay ışığı ve parkenin yansıtması. Alınmayanlar: hareket bulanıklığı ve gökyüzü ışığı.
+- `shade.js`: lambadan bakıp siluet alır, yükseklikle yumuşar. Muffin ve kovalayan her karede, engeller ve oda eşyaları bir kez.
+- `walls.js` RELIEF: kırmızı ve yeşil eğim, mavi parlaklık. Her parke çıtası biraz farklı yatar.
+- `light.js`: film rengi ton eğrisinin içinde (`CustomToneMapping`), kulak ışığı `THIN`, kabartma `RELIEF`, oda yansıması `REFL`.
+- `moon.js`: ay ışığı, toz ve ayna. Koşuda çalışmaz.
+- Zayıf telefonda (`WEAK`) hiçbiri açılmaz. Diğerlerinde kare hızı düşerse önce gölge ve ayna kapanır, işe yaramazsa geri gelir, netlik ancak ondan sonra düşer.
+- Koşu listesi artık geciken karenin sebebini de yazar: kurulum, yazı, söz, yeni koridor, hiçbiri.
+- Dörtnal: hızlandıkça bacak değil adım büyür (`strideAt`), saniyede en çok dört adım.

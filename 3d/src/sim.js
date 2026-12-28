@@ -80,6 +80,9 @@ export function makeSeg(seed,i,h,start,single){
   g.coins=g.coins.filter(c=>{const ok=c.s<=len+HALF-1;if(!ok)g.lines[c.line].n--;return ok;});
   return g;
 }
+// one stride of a gallop, in metres. A cat goes faster by reaching further, hardly by moving her legs faster: from three and a half
+// strides a second to a good four. (At six the legs only flicker: there are ten pictures for a whole stride then.)
+export const strideAt=v=>3.3+(v>9?(v-9)*.19:0);
 export const holeAt=(g,s,x)=>s>=0&&s<g.len&&g.holes.has((s/LANE|0)*3+clamp(Math.round(x/LANE)+1,0,2));
 
 // how high the floor is here: 0, or the top of a piece of furniture
@@ -173,7 +176,7 @@ export class Sim{
     if(P.chain>0){P.hold-=DT;if(P.hold<=0){const m=P.mult;P.chain=m>1?STEPS[m-1]-1:0;if(m>1){P.chain=Math.max(P.chain,m>2?STEPS[m-2]:0);P.emit('down',{m:P.mult});}P.hold=HOLD;}}
     const step=P.speed*DT;P.s+=step;P.d+=step;P.score+=step*P.mult*(P.double>0?2:1);
     // stride: length grows with speed, so a planted paw never slides
-    {const L=lerp(3.3,4.7,clamp((P.speed-9)/14,0,1)),b=P.ph%1,a=b+step/L;P.ph+=step/L;if(!P.air&&(b<.02&&a>=.02||b<.44&&a>=.44))P.emit('paw');}
+    {const L=strideAt(P.speed),b=P.ph%1,a=b+step/L;P.ph+=step/L;if(!P.air&&(b<.02&&a>=.02||b<.44&&a>=.44))P.emit('paw');}
     if(P.fat){P.weigh(P.d);if(P.fat>3&&!P.puffed&&P.d>1300){P.puffed=1;P.emit('pant');}}
     P.land=Math.max(0,P.land-DT*5.5);P.turnT=Math.max(0,P.turnT-DT);P.knock=Math.max(0,P.knock-DT);{const m=(P.turnT>0?6.5:P.seg.room==='bath'?Math.min(P.side,P.wet):P.side)*DT;P.x+=clamp(P.lane*LANE+(P.knock>0?P.kdir*.8:0)-P.x,-m,m);} // slower sideways in a corner, which rounds it off
     // furniture: up the ramp, along the top; too low means running into the end of it or shouldering its side

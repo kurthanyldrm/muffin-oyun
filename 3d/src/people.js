@@ -1,5 +1,6 @@
 // The family. One of them dozes in the armchair, wakes up when the vase goes, and runs after Muffin: mother, father or
 // daughter, all on the same skeleton. Cartoon figures; what makes them different is in WHO.
+import {LIVE} from './shade.js';
 import * as T from 'three';
 import {lit,cut} from './light.js';
 import {part,prop,cyl,sph,box,tor,canvasTex} from './world.js';
@@ -167,6 +168,6 @@ function person(who,shared){
 export function makeFamily(first){const root=new T.Group(),made={},all=Object.keys(WHO),L={root,hide:0,who:''};L.throwable=prop({fabric:slipper('#b5362a')});
   {const a=[part(cyl(.07,.07,7.4,12),'#e0a35c',[0,0,0],[0,0,1.57]),part(new T.CylinderGeometry(.16,.5,1.15,14),'#f0c25a',[3.7,0,0],[0,0,1.57],[1,1,.55]),part(tor(.17,.06),'#ff5f93',[3.1,0,0],[0,1.57,0])];for(let i=0;i<4;i++)a.push(part(cyl(.085,.085,.16,12),'#ff5f93',[-3+i*1.7,0,0],[0,0,1.57]));L.broom=prop({prop:a});}
   L.pin=prop({prop:[part(cyl(.42,.42,5.2,26),'#d99a5b',[0,0,0],[0,0,1.57]),...[-1,1].flatMap(s=>[part(cyl(.13,.13,.34,14),'#8a4f2a',[s*2.75,0,0],[0,0,1.57]),part(new T.CapsuleGeometry(.19,.5,6,14),'#ff5f93',[s*3.1,0,0],[0,0,1.57])]),...[-1.9,-.6,.7,2].map((x,i)=>part(box(.5,.05,.12,.02),'#b87a40',[x,Math.cos(i*2)*.4,Math.sin(i*2)*.4],[i*2,0,0]))]});
-  L.prepare=(id,R)=>{const p=made[id]??=person(WHO[id],L);if(R)for(const f of p.faces)R.initTexture(f.material.uniforms.uMap.value);return p;};
+  L.prepare=(id,R)=>{let p=made[id];if(!p){p=made[id]=person(WHO[id],L);p.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.layers.enable(LIVE);});}if(R)for(const f of p.faces)R.initTexture(f.material.uniforms.uMap.value);return p;};
   L.call=id=>{const p=L.prepare(id);if(!p.root.parent)root.add(p.root);for(const k in made)made[k].root.visible=k===id;L.who=id;L.now=p;L.pose=p.pose;};
   L.other=()=>{const l=all.filter(k=>k!==L.who);return l[Math.random()*l.length|0];};L.any=()=>all[Math.random()*all.length|0];L.call(first||L.any());return L;}

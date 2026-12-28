@@ -6,7 +6,7 @@ import {lit,frame,actor,G as U,HALF,WALL,EDGE,CEIL,GAP,FIRST,cut,OPT} from './li
 export {HALF,WALL,EDGE,CEIL,GAP,FIRST};
 import {LANE,ROAD} from './sim.js';
 export {LANE,ROAD};
-import {THEMES,HOME_THEME,themeOf,canvasTex,BIG,floorJob,wallTex,artTex,grainTex,kilimTex} from './walls.js';
+import {THEMES,HOME_THEME,themeOf,canvasTex,BIG,floorJob,reliefJob,reliefTex,wallTex,artTex,grainTex,kilimTex} from './walls.js';
 export {THEMES,HOME_THEME,themeOf,canvasTex};
 const radial=()=>canvasTex(128,128,(g,W)=>{const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#fff');q.addColorStop(.18,'rgba(255,255,255,.55)');q.addColorStop(.5,'rgba(255,255,255,.14)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,W,W);});
 const blobTex=()=>canvasTex(64,64,(g,W)=>{const q=g.createRadialGradient(32,32,4,32,32,32);q.addColorStop(0,'rgba(0,0,0,.85)');q.addColorStop(.5,'rgba(0,0,0,.5)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,W,W);});
@@ -24,17 +24,17 @@ export function makeMats(){
   const im=new Image();im.onload=()=>document.fonts.load('400 62px S','İZMİR').catch(()=>{}).then(()=>{const t=artTex(im);tex.art.image=t.image;tex.art.needsUpdate=true;});im.src='PHOTO';
 }
 const KIND={prop:{DETAIL:1},fabric:{DETAIL:2},shiny:{gloss:.55,DETAIL:3},art:{}};
-const paper=th=>papers[th.wall]??=wallTex(th.wall),drawFloor=th=>{let c;const t=canvasTex(BIG(),BIG(),(g,W)=>{for(const _ of floorJob(th,g,W));});return t;};
+const paper=th=>papers[th.wall]??=wallTex(th.wall),drawFloor=th=>canvasTex(BIG(),BIG(),(g,W)=>{for(const _ of floorJob(th,g,W));}),reliefs={},relief=th=>reliefs[th.floor]??=reliefTex((g,W)=>{for(const _ of reliefJob(th,g,W));});
 export function segMats(ti,th=THEMES[ti]){ // material set bound to one stretch of corridor
-  let m=pool.pop();if(!m){const f=frame();m={f,floor:lit({frame:f,vc:1,SURF:1,VLIT:1,MIRROR:1,MAP:tex.art,rim:0}),wall:lit({frame:f,vc:1,SURF:1,VLIT:1,MAP:tex.art,rim:0}),trim:lit({frame:f,vc:1,SURF:1,VLIT:1,rim:0})};for(const[k,o]of Object.entries(KIND))m[k]=lit({frame:f,vc:1,VLIT:k==='shiny'?0:1,...o,...(k==='art'?{MAP:tex.art}:{})});
+  let m=pool.pop();if(!m){const f=frame();m={f,floor:lit({frame:f,vc:1,SURF:1,VLIT:1,MIRROR:1,RELIEF:OPT.lite?0:1,MAP:tex.art,rim:0}),wall:lit({frame:f,vc:1,SURF:1,VLIT:1,MAP:tex.art,rim:0}),trim:lit({frame:f,vc:1,SURF:1,VLIT:1,rim:0})};for(const[k,o]of Object.entries(KIND))m[k]=lit({frame:f,vc:1,VLIT:k==='shiny'?0:1,...o,...(k==='art'?{MAP:tex.art}:{})});
     m.item={};for(const[k,o]of Object.entries(KIND))m.item[k]=lit({frame:f,vc:1,VLIT:k==='shiny'?0:1,...o,...(k==='art'?{MAP:tex.art}:{}),amb:1.35});} // a little more light on what is in the way
-  m.wall.uniforms.uMap.value=paper(th);m.floor.uniforms.uMirror.value=1;m.floor.uniforms.uMap.value=rugs[th.floor]??=drawFloor(th);light(m.f,th,1);return m;}
+  m.wall.uniforms.uMap.value=paper(th);m.floor.uniforms.uMirror.value=1;m.floor.uniforms.uMap.value=rugs[th.floor]??=drawFloor(th);if(!OPT.lite)m.floor.uniforms.uRel.value=relief(th);light(m.f,th,1);return m;}
 // draw the floors ahead of time while the player is in the living room, at most `ms` per call so no frame is late.
 // A run that starts before this is done goes on with it, the next corridor first.
-let job=null;export const ready=ti=>!!rugs[THEMES[ti].floor]&&!!papers[THEMES[ti].wall];export function warm(R,ms=3,first=-1){
-  const left=i=>!rugs[THEMES[i].floor]||!papers[THEMES[i].wall];if(!job){const i=first>=0&&left(first)?first:THEMES.findIndex((_,k)=>left(k));if(i<0)return false;const th=THEMES[i];if(!papers[th.wall]){R.initTexture(paper(th));return true;}
-    const c=document.createElement('canvas');c.width=c.height=BIG();job={k:th.floor,c,it:floorJob(th,c.getContext('2d'),BIG())};}
-  const t=performance.now();while(performance.now()-t<ms)if(job.it.next().done){if(!rugs[job.k])R.initTexture(rugs[job.k]=canvasTex(BIG(),BIG(),g=>g.drawImage(job.c,0,0)));job=null;break;}
+let job=null;const raw=th=>!OPT.lite&&!reliefs[th.floor];export const ready=ti=>!!rugs[THEMES[ti].floor]&&!raw(THEMES[ti])&&!!papers[THEMES[ti].wall];export function warm(R,ms=3,first=-1){
+  const left=i=>!rugs[THEMES[i].floor]||raw(THEMES[i])||!papers[THEMES[i].wall];if(!job){const i=first>=0&&left(first)?first:THEMES.findIndex((_,k)=>left(k));if(i<0)return false;const th=THEMES[i];if(!papers[th.wall]){R.initTexture(paper(th));return true;}
+    const c=document.createElement('canvas'),rel=!!rugs[th.floor],n=rel?1024:BIG();c.width=c.height=n;job={k:th.floor,c,rel,it:(rel?reliefJob:floorJob)(th,c.getContext('2d'),n)};}
+  const t=performance.now();while(performance.now()-t<ms)if(job.it.next().done){const put=g=>g.drawImage(job.c,0,0);if(job.rel){if(!reliefs[job.k])R.initTexture(reliefs[job.k]=reliefTex(put));}else if(!rugs[job.k])R.initTexture(rugs[job.k]=canvasTex(BIG(),BIG(),put));job=null;break;}
   return true;}
 export const freeMats=m=>pool.push(m);
 export function light(f,th,k){for(const[u,c]of[['uLamp','lamp'],['uAmb','amb'],['uRim','rim'],['uDark','dark']])f[u].value.lerp(hue(th[c]),k);}
