@@ -69,7 +69,7 @@ export function makeFolk(k){
     if(h!==undefined)yield*turn(h);}
   function*rise(){const o=P.hold;P.seat=false;let q=0;S.rub();while(q<.75){q+=yield;const u=ease(Math.min(1,q/.75));P.x=lerp(SEAT.x,FRONT[0],u);P.z=lerp(SEAT.z,FRONT[1],u);P.y=SEAT.y*(1-u);set('stand',{T:.7,bow:.35*Math.sin(u*PI)});}P.hold=o;}
   function*settle(mode){yield*turn(SEAT.h);let q=0;while(q<.8){q+=yield;const u=ease(Math.min(1,q/.8));P.x=lerp(FRONT[0],SEAT.x,u);P.z=lerp(FRONT[1],SEAT.z,u);P.y=SEAT.y*u;set(q<.12?'stand':mode,{T:.65});}S.rub();P.seat=true;Object.assign(P,SEAT);}
-  const say=t=>k.talk(t);
+  let extra=[];const say=t=>k.talk(t),chat=()=>extra.length&&Math.random()<.6?pick(extra):pick(LINES[lady.who]);
   // ---- what is done in the armchair. Muffin on the lap comes before everything else
   const stroke=()=>{const w=Math.sin(time*2.6);cat.bones.chest.localToWorld(hs[0].set(0,.34,-.05+.12*w));cat.bones.hips.localToWorld(hs[1].set(0,.36,.05+.16*Math.sin(time*2.6+1)));return hs;};
   function*lapped(){let told=0;while(lap){yield;set('lap',{T:.4,grab:stroke(),nod:-.42,tilt:.08*Math.sin(time*.8),face:Math.sin(time*.7)>-.2?1:3});if(P.hold==='paper'&&!told&&time-lap>1.2){told=1;say(pick(LINES.page));}}}
@@ -80,18 +80,18 @@ export function makeFolk(k){
       set('tea',{T:.5,nod:-.1+.28*P.sip,yaw:.3*Math.sin(q*.4)*(1-P.sip),grab:hs,face:P.sip>.7?1:3});if(wish==='look')yield*look('tea');}mine.tea.scale.y=1;}
   function*scroll(t){P.hold='phone';let q=0;while((q<t||lap)&&wish!=='up'){if(lap)yield*lapped();const dt=yield;q+=dt;set('phone',{T:.5,nod:-.3,tilt:.06*Math.sin(q*.5),grab:hs,tap:q%7>5,face:q%13>10?1:3});if(q%19<dt&&q>4){S.shutter();puff(at(q3,.0,1.47,-.62).clone(),4,['#fff'],.6);}if(wish==='look')yield*look('phone');}}
   // tapped on the shoulder: looks up and has something to say
-  function*look(m){wish='';say(pick(LINES[lady.who]));yield*wait(2.6,()=>set(m,{T:.35,nod:.1,yaw:-.25+.08*Math.sin(time*2),grab:hs}));}
+  function*look(m){wish='';say(chat());yield*wait(2.6,()=>set(m,{T:.35,nod:.1,yaw:-.25+.08*Math.sin(time*2),grab:hs}));}
   const busy=t=>({father:read,mother:tea,daughter:scroll})[lady.who](t);
   // ---- somebody leaves, somebody comes
   function*out(){yield*rise();yield*go(door(P.x,P.z).reverse());P.on=false;P.hold='';}
   function*enter(id){lady.call(id);lap=false;const to=id==='mother'?TABLE:id==='daughter'?null:FRONT;let l=door(...(to||FRONT));P.hold={father:'fold',mother:'tray',daughter:''}[id];Object.assign(P,{x:l[0][0],z:l[0][1],y:0,h:Math.atan2(l[0][0]-l[1][0],l[0][1]-l[1][1]),on:true,seat:false});
     if(id==='mother'){yield*go(l,TABLE[2]);const a=hs[1].clone();let q=0;while(q<.9){q+=yield;const u=ease(Math.min(1,q/.8));P.put=u;set('stand',{T:.3,bow:.62*Math.sin(Math.min(1,u*1.1)*PI*.6),nod:-.3,grab:hs});}P.put=0;P.hold='tea1';yours.tea.visible=true;cup=1;S.cup();say(pick(LINES.tea));yield*wait(.7,()=>set('stand',{T:.4,grab:[hs[0],null]}));yield*go(way(...FRONT));}
-    else if(id==='daughter'){const s=k.spot(),side=nav.gap(s.x-.86,s.z,1)>nav.gap(s.x+.86,s.z,1)?-1:1;if(k.free()&&nav.gap(s.x+side*.86,s.z,1)>.38){yield*go(door(s.x+side*.86,s.z),side*PI/2);yield*love(s,side);}else if(k.asleep())later=[time+3,pick(LINES.hush)];yield*go(way(...FRONT));}
+    else if(id==='daughter'){const s=k.spot(),side=nav.gap(s.x-.86,s.z,1)>nav.gap(s.x+.86,s.z,1)?-1:1;if(!k.asleep()&&!k.away()&&!view&&nav.gap(s.x+side*.86,s.z,1)>.38){yield*go(door(s.x+side*.86,s.z),side*PI/2);yield*love(s,side);}else if(k.asleep())later=[time+3,pick(LINES.hush)];yield*go(way(...FRONT));}
     else yield*go(l);}
   const TABLE=[.52,-5.32,0];
   // on her knees beside Muffin
-  function*love(s,side){let q=0;yield*wait(.7,()=>set('kneel',{T:.6}));say(pick(LINES.call));here=false;if(k.free())k.invite(s,side);
-    while(q<8&&!here){q+=yield;const w=Math.max(0,Math.sin(q*9));hs[side>0?0:1].set(s.x+side*.24,.05+.08*w,s.z+.1);if(w<.02&&q%.7<.02)S.pat();set('kneel',{T:.3,bow:.12,nod:.05,grab:side>0?[hs[0],null]:[null,hs[1]],face:1});if(view||!k.free()&&!here)break;}
+  function*love(s,side){let q=0;yield*wait(.7,()=>set('kneel',{T:.6}));say(pick(LINES.call));here=false;let asked=0;
+    while(q<11&&!here){if(k.free()&&q>asked){asked=q+6;k.invite(s,side);}q+=yield;const w=Math.max(0,Math.sin(q*9));hs[side>0?0:1].set(s.x+side*.24,.05+.08*w,s.z+.1);if(w<.02&&q%.7<.02)S.pat();set('kneel',{T:.3,bow:.12,nod:.05,grab:side>0?[hs[0],null]:[null,hs[1]],face:1});if(view)break;}
     if(here){q=0;let n=3;while(here&&q<22&&!view){const dt=yield;q+=dt;if((n-=dt)<0){n=rnd(6,9);say(pick(LINES.love));}const w=Math.sin(time*2.7),roll=Math.abs(C.roll)>.3;if(roll){cat.bones.chest.localToWorld(hs[0].set(0,-.2,.1+.12*w));cat.bones.hips.localToWorld(hs[1].set(0,-.24,-.05-.1*w));}else{cat.bones.head.localToWorld(hs[0].set(0,.36+.02*w,-.22+.13*w));cat.bones.hips.localToWorld(hs[1].set(0,.32,-.12+.2*w));}
         if(side<0)[hs[0].x,hs[1].x,hs[0].y,hs[1].y,hs[0].z,hs[1].z]=[hs[1].x,hs[0].x,hs[1].y,hs[0].y,hs[1].z,hs[0].z];set('kneel',{T:.35,bow:.38+.03*w,nod:-.1,tilt:.1*Math.sin(q*.9),grab:hs,face:q%8<5?1:3});}k.parted();}
     yield*wait(.6,()=>set('stand',{T:.55}));}
@@ -110,7 +110,7 @@ export function makeFolk(k){
     get asleep(){return P.on&&P.seat&&P.mode==='sleep';},get sits(){return P.on&&P.seat&&!wish;},get reads(){return P.on&&P.seat&&P.mode==='read';},get where(){return!P.on?'':P.seat?'seat':'room';},
     // Muffin is on the lap now, or has left it
     onLap(v){if(!v)lap=false;else if(!lap)lap=time||1;},arrive(){here=true;},leave(){here=false;},
-    poke(){if(!P.on||wish||P.hold==='tray')return false;if(P.seat)wish='look';else say(pick(LINES[lady.who]));return true;},
+    poke(){if(!P.on||wish||P.hold==='tray')return false;if(P.seat)wish='look';else say(chat());return true;},set extra(l){extra=l||[];},
     drink(){if(cup!==1)return false;cup=2;yours.tea.visible=false;S.sip();say(pick(LINES.cup));return true;},get cup(){return cup;},CUP,
     script(f){run=f({P,set,wait,go,way,door,out,enter,settle,rise,read,tea,scroll,doze,love,FRONT});},
     head(v){return at(v,0,P.seat?2.29:P.mode==='kneel'?2.0:2.62,-.05);},

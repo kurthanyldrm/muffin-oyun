@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..');N=int(sys.argv[1]) if len(sys.argv)>1 else 700;B=int(sys.argv[2]) if len(sys.argv)>2 else 0;bad=[] # the game's own dice are seeded too, so a fault can be repeated
 CHECK="""()=>{const o=[],P=G.P,C=G.room.C,on=[...document.querySelectorAll('.lay:not([hidden])')].map(e=>e.id).filter(i=>i!=='stats');
  const key=on.join('+');if(!(on.length===1||key==='hud+pz'||key==='pz+hud'))o.push('screens '+key);
- const want={menu:['gone','menu','closet','goods','tasks','film','foto','feed','comb','laser','seek','sand','train','diary','find','duel','ask'],run:['hud'],over:['over','ask'],pause:['hud','pz']}[G.mode];if(!on.every(i=>want.includes(i)))o.push(G.mode+' shows '+key);
+ const want={menu:['gone','menu','closet','goods','tasks','film','foto','feed','comb','laser','seek','door','sand','train','diary','find','duel','ask'],run:['hud'],over:['over','ask'],pause:['hud','pz']}[G.mode];if(!on.every(i=>want.includes(i)))o.push(G.mode+' shows '+key);
  for(const k of['s','x','y','speed','score','gap'])if(!Number.isFinite(P[k]))o.push('P.'+k);for(const k of['x','y','z','h','roll'])if(!Number.isFinite(C[k]))o.push('C.'+k);
  if(G.mode==='menu'&&!G.room.film&&(Math.abs(C.x)>3.7||C.z<-8.5||C.z>1.3||C.y<-.01||C.y>3.3))o.push('Muffin at '+[C.x,C.y,C.z].map(v=>v.toFixed(1)));
  for(const v of G.cam.position.toArray())if(!Number.isFinite(v))o.push('camera');
