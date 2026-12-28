@@ -1,0 +1,2 @@
+Shrikhand, Copyright (c) 2015 Jonny Pinhorn. Archivo, Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo).
+Both are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org). The files here hold only the letters this game uses.

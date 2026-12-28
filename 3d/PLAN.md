@@ -234,3 +234,18 @@ Not (01:05): "sadece bölüm ekleyerek olmaz, daha farklı şeyler". Bu yüzden 
 - Frame rate: sharpness starts at its ceiling and is never raised above it; one frame in seven arriving late is enough to step down.
 - Light mode (`OPT.lite`, `?lite` to force it): weak graphics chips by name, little memory, or remembered from last time. `quality.js` can also settle on an even 30.
 - Sounds: a phone's speaker plays nothing below about 300 Hz. Check new sounds for what is left above that.
+
+## 11. The look (28 December, evening)
+The owner called the first look "AI slop", and it was: rim light on everything, violet shadows, a damask mansion that stood nowhere, puffy cream buttons, rainbow bars. One idea replaces it: **an ordinary flat in İzmir, shown like an old Turkish family comedy.** Before adding anything, ask whether it would stand in that flat or on that poster.
+- `walls.js`: every room's palette and the drawings on floors and walls (finger parquet, cement tiles, oil paint to the shoulder, oval wallpaper, pink bathroom tiles). All of it is drawn in milliseconds, one picture per theme.
+- `props.js`: gas bottle, rubber plant in an olive oil tin, rolled kilim, double teapot, water bottle, television with a doily and a glass fish, blue bead as the shield. No brands, no real people's portraits.
+- Light: incandescent, no rim light. Things get darker towards the floor they stand on, a faint grain texture lies over every surface (`DETAIL`), film grain over the picture.
+- Colours: ink `#17130f`, text `#f3ead6`, yellow `#f2b83a`, red `#b3261e`, petrol `#2a535a`, mustard `#c08a28`. No pink, violet or neon.
+- Page: Shrikhand for titles and numbers, Archivo for everything else. Flat rectangles, no shadows on buttons. Room names are title cards, the family speaks in subtitles, a run ends with "Son".
+- Nothing on the page may cover the screen during a run: iPhone Safari blends such layers at three times the sharpness in every frame. The danger glow is drawn by the game (`veil`), bars move by `transform`.
+- `prime()` draws everything that can turn up in a run once, into one dot, while Muffin plays in the room. The canvas context is opaque.
+- Pixel ratio: 2 on phones, never under 1.5 unless the phone is known to be weak. The run list (`#stats`, or hold the title) tells late frames of our own making from others.
+
+## 12. What Muffin does all day
+- `next()` in home.js weighs rest, play, look and care by her needs and by how long ago she did each thing; a nap comes at most every 80 seconds unless she is tired.
+- `prey.js`: a moth and a paper ball that only know how to get away. `hunt()` is the cat's side: notice, freeze, creep up from behind, sway, leap at where it will be. She keeps the error of the last miss (`lead`) and corrects the next leap by it. About a quarter to a third of the leaps succeed.

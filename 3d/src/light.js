@@ -6,8 +6,8 @@ export const OPT={lite:false};
 // how finely round things are cut
 export const cut=n=>OPT.lite?Math.max(5,Math.round(n*.66)):n;
 export const HALF=3.3,WALL=4.4,EDGE=WALL-HALF,CEIL=5.8,GAP=11,FIRST=5.5;
-export const G={uKey:{value:new T.Vector3()},uTime:{value:0},uWind:{value:0},uF:{value:1},uPuff:{value:1},uRes:{value:new T.Vector2(1,1)}};
-export const frame=()=>({uSeg:{value:new T.Matrix4()},uLen:{value:40},uS0:{value:0},uLamp:{value:new T.Color('#ffb060')},uAmb:{value:new T.Color('#2a2f55')},uRim:{value:new T.Color('#7f9cff')},uDark:{value:new T.Color('#05060f')}});
+export const G={uKey:{value:new T.Vector3()},uTime:{value:0},uWind:{value:0},uF:{value:1},uPuff:{value:1},uGrain:{value:null},uRes:{value:new T.Vector2(1,1)}};
+export const frame=()=>({uSeg:{value:new T.Matrix4()},uLen:{value:40},uS0:{value:0},uLamp:{value:new T.Color('#ffd49a')},uAmb:{value:new T.Color('#6b5f55')},uRim:{value:new T.Color('#cbb89a')},uDark:{value:new T.Color('#120d09')}});
 export const actor=frame();
 // shared by both shaders: figures and fur use it per vertex, rooms per pixel
 const LAMPS=`
@@ -21,7 +21,7 @@ vec3 M=vec3(0.);vec3 lamp(vec3 lp,float k,float R){vec3 d=lp-P;float r=length(d)
 s=pow(max(dot(N,normalize(d+E)),0.),42.)*gl*2.2;if(uMirror>0.){vec3 q=cross(d,Rf)*r;q.y*=.55;M+=uLamp*exp(-dot(q,q)*2.6)*a*.16*step(0.,dot(d,Rf));}
 #endif
 return uLamp*(a*a*k/(1.+r*r*.11))*(max(0.,(nd+.28)/1.28)+s);}
-vec3 light(vec3 key){vec3 l=uAmb*uAmbK*(.62+.38*N.y);
+vec3 light(vec3 key){vec3 l=uAmb*uAmbK*mix(vec3(.62,.5,.4),vec3(1.,1.,1.),N.y*.5+.5);
 #ifndef FREE
 float k0=floor((-P.z-F0)/G0+.5);
 for(int i=-1;i<2;i++){float k=k0+float(i),s=F0+G0*k;if(s>uS0&&s<uLen-2.)l+=lamp(vec3(mod(k,2.)<.5?-W0:W0,3.55,-s),5.6,12.5);}
@@ -33,6 +33,9 @@ const VS=`
 #include <common>
 #include <skinning_pars_vertex>
 uniform mat4 uSeg;uniform vec3 uKey;varying vec3 vP,vN,vV,vK,vC;varying vec2 vU;varying float vG;attribute float aGloss;
+#ifdef DETAIL
+varying vec2 vO;
+#endif
 #ifdef VLIT
 varying vec3 vL;varying vec2 vF;uniform float uRimK;
 ${LAMPS}
@@ -51,6 +54,9 @@ vC=color;
 #endif
 #ifdef USE_INSTANCING_COLOR
 vC*=instanceColor;
+#endif
+#ifdef DETAIL
+vO=vec2(position.x+position.z*.73,position.y+position.z*.41)*.42;
 #endif
 #ifdef FUR
 vBase=position;vLen=furLen;
@@ -74,7 +80,10 @@ w=modelMatrix*w;n=mat3(modelMatrix)*n;mat3 S=mat3(uSeg);
 vP=(uSeg*w).xyz;vN=S*n;vV=S*(cameraPosition-w.xyz);vK=(uSeg*vec4(uKey,1.)).xyz;vU=uv;vG=aGloss;
 #ifdef VLIT
 P=vP;N=normalize(vN);vL=light(vK);
-{float D=length(vV);vec3 E2=vV/D;vF=vec2(exp(-pow(D*.0165,2.2)),pow(1.-max(dot(N,E2),0.),3.)*uRimK);
+#ifdef DETAIL
+vL*=mix(.52,1.,smoothstep(-.1,1.2,P.y)); // darker towards the floor it stands on
+#endif
+{float D=length(vV);vec3 E2=vV/D;vF=vec2(exp(-pow(D*.0135,2.2)),pow(1.-max(dot(N,E2),0.),3.)*uRimK);
 #ifdef SURF
 float e=min(min(${WALL.toFixed(1)}-abs(vP.x)+step(.5,abs(N.x))*9.,abs(vP.y)+step(.5,abs(N.y))*9.),${CEIL.toFixed(1)}-vP.y+step(.5,abs(N.y))*9.);vL*=.42+.58*smoothstep(0.,1.1,e);
 #endif
@@ -84,7 +93,10 @@ gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS=`
 #include <common>
 varying vec3 vP,vN,vV,vK,vC;varying vec2 vU;varying float vG;
-uniform vec3 uCol,uEmit,uRim,uDark;
+uniform vec3 uCol,uEmit,uRim,uDark;uniform float uTime;
+#ifdef DETAIL
+varying vec2 vO;uniform sampler2D uGrain;
+#endif
 #ifdef EDGE_DARK
 uniform vec2 uRes;
 #endif
@@ -118,6 +130,17 @@ N=normalize(vN);float dist=length(vV);E=vV/dist;
 vec3 c=vC*uCol;
 #ifdef MAP
 c*=texture2D(uMap,vU).rgb;
+#endif
+#ifdef DETAIL
+{vec3 z=texture2D(uGrain,vO).rgb;
+#if DETAIL==1
+c*=.72+.42*z.g+.14*z.r;
+#elif DETAIL==2
+c*=.78+.26*texture2D(uGrain,vO*5.).b+.2*z.r;
+#else
+c*=.94+.12*z.r;
+#endif
+}
 #endif
 #ifdef FUR
 #ifdef REAL
@@ -156,14 +179,15 @@ c=c*l+M+uRim*rim+uEmit;
 #ifdef VLIT
 c=mix(uDark,c,vF.x);
 #else
-c=mix(uDark,c,exp(-pow(dist*.0165,2.2)));
+c=mix(uDark,c,exp(-pow(dist*.0135,2.2)));
 #endif
 #ifdef EDGE_DARK
-{vec2 e=gl_FragCoord.xy/uRes-.5;c*=1.-smoothstep(.16,.62,dot(e,e)*1.6)*.75;}
+{vec2 e=gl_FragCoord.xy/uRes-.5;c*=1.-smoothstep(.2,.72,dot(e,e)*1.6)*.5;}
 #endif
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
+gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.03; // film grain
 }`;
-export function lit(o={}){const d={};for(const k of['FUR','REAL','MAP','SURF','FREE','VLIT','MIRROR'])if(o[k])d[k]=1;if(o.FUR||o.FREE)d.VLIT=1;if(OPT.lite)d.LITE=1;else if(o.SURF)d.EDGE_DARK=1;const f=o.frame||actor;
-  return new T.ShaderMaterial({defines:d,vertexShader:VS,fragmentShader:FS,vertexColors:!!o.vc,uniforms:{...G,...f,uCol:{value:new T.Color(o.color||'#fff')},uEmit:{value:new T.Color(o.emit||'#000').multiplyScalar(o.emitK??1)},uGloss:{value:o.gloss||0},uRimK:{value:o.rim??.3},uAmbK:{value:o.amb??1},uMirror:{value:0},uK:{value:o.k||0},uMap:{value:o.MAP||null}}});}
+export function lit(o={}){const d={};for(const k of['FUR','REAL','MAP','SURF','FREE','VLIT','MIRROR','DETAIL'])if(o[k])d[k]=o[k];if(o.FUR||o.FREE)d.VLIT=1;if(OPT.lite)d.LITE=1;else if(o.SURF)d.EDGE_DARK=1;const f=o.frame||actor;
+  return new T.ShaderMaterial({defines:d,vertexShader:VS,fragmentShader:FS,vertexColors:!!o.vc,uniforms:{...G,...f,uCol:{value:new T.Color(o.color||'#fff')},uEmit:{value:new T.Color(o.emit||'#000').multiplyScalar(o.emitK??1)},uGloss:{value:o.gloss||0},uRimK:{value:o.rim??.04},uAmbK:{value:o.amb??1},uMirror:{value:0},uK:{value:o.k||0},uMap:{value:o.MAP||null}}});}

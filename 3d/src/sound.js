@@ -54,6 +54,7 @@ export const S={
   shutter:()=>{hiss(.05,4200,.4,2500);hiss(.07,2600,.3,1500,.09);},slide1:()=>hiss(.22,900,.16,500),crash:()=>{hiss(.5,3800,.5,900);for(let i=0;i<7;i++)tone(1400+Math.random()*2200,.16,{type:'triangle',v:.07,t:i*.035+Math.random()*.03});tone(110,.2,{to:50,v:.3});},
   snore:()=>{voice({f:[[0,78],[1,92]],a:[[0,0],[.25,.8],[.8,1],[1,0]],F:[[[0,330],[1,480]],[[0,820],[1,1050]]],am:[19,.8,24],v:.16,breath:.5});hiss(.9,620,.035,380,1.25);},buy:()=>[0,4,7,12,16].forEach((k,i)=>tone(523*2**(k/12),.28,{type:'triangle',v:.13,t:i*.07})),shout:()=>{for(const f of[420,427])tone(f,.5,{type:'sawtooth',to:640,v:.07});tone(850,.45,{type:'square',to:1150,v:.03});},
   fall:()=>tone(700,1,{to:90,v:.2}),alarm:()=>[0,.16].forEach(t=>tone(740,.12,{type:'square',v:.07,t})),
+  chatter(){for(let i=0;i<10;i++){hiss(.028,2400,.11,1300,i*.072);tone(880-i*9,.03,{type:'triangle',v:.06,to:500,t:i*.072});}}, // teeth at a bird she cannot reach
   meow(){const k=.93+Math.random()*.16,d=.5+Math.random()*.14;voice({f:[[0,430*k],[d*.3,640*k],[d*.6,590*k],[d,400*k]],a:[[0,0],[.05,1],[d*.65,.85],[d,0]],F:MIAU(d),v:.42,breath:.05});}
 };
 // ---- music: a sneaky little swing in C minor, 32 bars (A A B A), played by a small band that is put together

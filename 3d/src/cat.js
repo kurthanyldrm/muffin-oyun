@@ -32,7 +32,7 @@ let job=null;const STUB=new T.BufferGeometry(); // the body of the simple look i
 function*body(){
   const g=yield*grow(field,.045,[-.62,-.03,-1.06],[1.24,1.75,2.25]),n=g.pos.length/3,geo=new T.BufferGeometry();
   const nor=new Float32Array(n*3),si=new Uint16Array(n*4),sw=new Float32Array(n*4),fur=new Float32Array(n),col=new Float32Array(n*3);
-  const boneId=Object.fromEntries(BONES.map((b,i)=>[b[0],i]));const c=new T.Color(),base=new T.Color('#a3a7ba'),dark=new T.Color('#747991'),pale=new T.Color('#b9c0da'),pink=new T.Color('#c98a9c'),cream=new T.Color('#e3e4f2');
+  const boneId=Object.fromEntries(BONES.map((b,i)=>[b[0],i]));const c=new T.Color(),base=new T.Color('#8d898b'),dark=new T.Color('#646063'),pale=new T.Color('#9c989a'),pink=new T.Color('#7d6264'),cream=new T.Color('#a5a1a3');
   for(let i=0;i<n;i++){if(i%60===0)yield;const x=g.pos[i*3],y=g.pos[i*3+1],z=g.pos[i*3+2],e=.008;
     let a=field(x+e,y,z)-field(x-e,y,z),b=field(x,y+e,z)-field(x,y-e,z),d=field(x,y,z+e)-field(x,y,z-e);const l=Math.hypot(a,b,d)||1;nor[i*3]=a/l;nor[i*3+1]=b/l;nor[i*3+2]=d/l;
     const w={};for(const p of PARTS){const q=Math.exp(-Math.max(0,dist(p,x,y,z))/.045);w[p[0]]=Math.max(w[p[0]]||0,q);}
@@ -47,30 +47,30 @@ function*body(){
 function rig(geo,shells){
   const bones={},list=BONES.map(([name,par,p])=>{const b=new T.Bone();b.name=name;const q=par?BONES.find(x=>x[0]===par)[2]:[0,0,0];b.position.set(p[0]-q[0],p[1]-q[1],p[2]-q[2]);if(par)bones[par].add(b);bones[name]=b;b.userData.rest=b.position.clone();return b;});
   const group=new T.Group(),skeleton=new T.Skeleton(list);group.add(bones.root);bones.root.updateMatrixWorld(true);skeleton.calculateInverses();
-  const uni=G,furMat=k=>lit({FUR:1,vc:1,k,rim:.16+.3*k,amb:1.5});
+  const uni=G,furMat=k=>lit({FUR:1,vc:1,k,rim:.03+.09*k,amb:1.5});
   const meshes=[];for(let i=0;i<=shells;i++){const m=new T.SkinnedMesh(geo,furMat(i/shells));m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;group.add(m);meshes.push(m);}
   const mark=new Set();group.traverse(o=>mark.add(o)); // what comes after this belongs to the simple look
   // face
   const head=bones.head,hp=BONES.find(b=>b[0]==='head')[2],at=(o,x,y,z)=>{o.position.set(x-hp[0],y-hp[1],z-hp[2]);head.add(o);return o;};
   const ball=(r,mat,sx=1,sy=1,sz=1)=>{const m=new T.Mesh(new T.SphereGeometry(r,cut(24),cut(16)),mat);m.scale.set(sx,sy,sz);return m;};
-  const amber=lit({color:'#ffab1c',gloss:1.01,rim:.12,amb:1.4,emit:'#ff8a00',emitK:.75}),black=lit({color:'#15131f',gloss:1.07,rim:.12,amb:1.4}),white=new T.MeshBasicMaterial({color:'#fff'}),lidM=lit({color:'#747991',gloss:0.00,rim:.12,amb:1.4}),noseM=lit({color:'#3a3348',gloss:0.65,rim:.12,amb:1.4});
+  const amber=lit({color:'#ffab1c',gloss:1.01,rim:.04,amb:1.4,emit:'#ff8a00',emitK:.75}),black=lit({color:'#15131f',gloss:1.07,rim:.04,amb:1.4}),white=new T.MeshBasicMaterial({color:'#fff'}),lidM=lit({color:'#646063',gloss:0.00,rim:.04,amb:1.4}),noseM=lit({color:'#3a3348',gloss:0.65,rim:.04,amb:1.4});
   const lids=[],pupils=[];
   for(const s of[-1,1]){const eye=new T.Group();at(eye,s*EYE[0],EYE[1],EYE[2]+.02);eye.rotation.y=-s*.2;
     eye.add(ball(.09,black,1,.96,.6));const a=ball(.082,amber,1,.95,.62);a.position.z=-.012;eye.add(a);const p=ball(.04,black,1,1.15,.4);p.position.set(-s*.006,0,-.052);eye.add(p);pupils.push(p);const w=ball(.016,white);w.position.set(-.026,.028,-.068);eye.add(w);
     const lid=new T.Mesh(new T.SphereGeometry(.098,24,12,0,Math.PI*2,0,Math.PI/2),lidM);lid.scale.z=.7;lid.rotation.set(.3,0,s*.16);lid.position.y=.012;eye.add(lid);lids.push(lid);}
   at(ball(.032,noseM,1.25,.8,.7),0,.806,-.945);
-  const lineM=lit({color:'#2d283a',gloss:0.13,rim:.12,amb:1.4}),tube=(pts,r)=>new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(p[0]-hp[0],p[1]-hp[1],p[2]-hp[2]))),14,r,6),lineM);
+  const lineM=lit({color:'#2d283a',gloss:0.13,rim:.04,amb:1.4}),tube=(pts,r)=>new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(p[0]-hp[0],p[1]-hp[1],p[2]-hp[2]))),14,r,6),lineM);
   head.add(tube([[0,.785,-.95],[0,.765,-.95],[-.03,.742,-.945],[-.075,.725,-.925]],.0065),tube([[0,.785,-.95],[0,.765,-.95],[.03,.742,-.945],[.075,.725,-.925]],.0065));
   const wh=new T.LineBasicMaterial({color:'#fff',transparent:true,opacity:.75});for(const s of[-1,1])for(let i=0;i<3;i++)head.add(new T.Line(new T.BufferGeometry().setFromPoints([V(s*.12,.76-i*.018-hp[1],-.9-hp[2]),V(s*.34,.77-i*.05-hp[1],-.93-hp[2]),V(s*.52,.74-i*.075-hp[1],-.86-hp[2])]),wh));
   // soles: they close the leg and carry the pink beans
-  const sole=lit({color:'#8a8fa6',rim:.12,amb:1.4}),bean=lit({color:'#ff8fa6',gloss:.35,rim:.15,amb:1.7});
+  const sole=lit({color:'#6b6664',rim:.04,amb:1.4}),bean=lit({color:'#6a5560',gloss:.35,rim:.15,amb:1.7});
   for(const[n,x,z]of[['fl2',-.17,-.31],['fr2',.17,-.31],['hl2',-.2,.45],['hr2',.2,.45]]){const p=BONES.find(b=>b[0]===n)[2],o=new T.Group();o.position.set(x-p[0],.035-p[1],z-p[2]);bones[n].add(o);o.add(ball(.118,sole,1.02,.36,1.12));
     const bs=[[0,.03,.05,.95],[-.062,-.045,.026,1],[-.022,-.075,.027,1],[.022,-.075,.027,1],[.062,-.045,.026,1]].map(([a,b,q,w])=>new T.SphereGeometry(q,12,8).scale(1.15*w,.5,1).translate(a,-.038,b));const m=new T.Mesh(mergeGeometries(bs),bean);o.add(m);}
   // an open mouth, only for hissing
   const maw=new T.Group();at(maw,0,.725,-.955);{const a=ball(.078,lit({color:'#6b1230',rim:.05,amb:1.3}),1,.86,.5),t=ball(.045,lit({color:'#ff7f98',rim:.1,amb:1.6}),1,.42,.7);t.position.set(0,-.032,-.022);maw.add(a,t);const tooth=new T.MeshBasicMaterial({color:'#fffdf4'});for(const[x,y,k]of[[-.04,.042,1],[.04,.042,1],[-.03,-.05,-.7],[.03,-.05,-.7]]){const f=new T.Mesh(new T.ConeGeometry(.013,.045*Math.abs(k),8),tooth);f.position.set(x,y-.012*k,-.036);if(k>0)f.rotation.x=Math.PI;maw.add(f);}maw.visible=false;}
   // scarf
-  const red=lit({color:'#e43f6a',gloss:0.07,rim:.12,amb:1.4});const scarf=new T.Mesh(new T.TorusGeometry(.235,.062,10,28),red);scarf.scale.set(1,1,1.15);scarf.rotation.x=.95;const cp=BONES.find(b=>b[0]==='chest')[2];scarf.position.set(0,.66-cp[1],-.38-cp[2]);bones.chest.add(scarf);
-  const flag=[];let par=bones.chest;for(let i=0;i<4;i++){const j=new T.Group();if(i)j.position.z=.15;else j.position.set(.05,.9-cp[1],-.2-cp[2]);par.add(j);const m=new T.Mesh(new T.BoxGeometry(.15+i*.012,.03,.17),red);m.position.z=.075;j.add(m);flag.push(j);par=j;}
+  const red=lit({color:'#9f2a20',gloss:0.25,rim:.04,amb:1.4});const scarf=new T.Mesh(new T.TorusGeometry(.25,.034,10,28),red);scarf.scale.set(1,1,1.15);scarf.rotation.x=.95;const cp=BONES.find(b=>b[0]==='chest')[2];scarf.position.set(0,.66-cp[1],-.38-cp[2]);bones.chest.add(scarf);
+  const flag=[];let par=bones.chest;for(let i=0;i<0;i++){const j=new T.Group();if(i)j.position.z=.15;else j.position.set(.05,.9-cp[1],-.2-cp[2]);par.add(j);const m=new T.Mesh(new T.BoxGeometry(.15+i*.012,.03,.17),red);m.position.z=.075;j.add(m);flag.push(j);par=j;}
   const simple=[];group.traverse(o=>{if(!mark.has(o)&&mark.has(o.parent))simple.push(o);});let real=null,isReal=false;
   const B=bones,rest={};for(const k in B)rest[k]=B[k].position.clone();
   // Legs are solved from where the paw has to be. In the side plane a vector is (y,z) and a
@@ -82,7 +82,7 @@ function rig(geo,shells){
   // in the opposite order (round the body), then gathered flight. Touchdown times within a stride:
   const DOWN={hl:0,hr:.075,fr:.42,fl:.515};
   // A walk is four even beats, hind foot first, then the fore foot of the same side; most of the time three paws are down
-  const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1};
+  const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1,creep:1};
   const api={group,uni,eyeGlow:amber.uniforms.uEmit.value,bones:B,meshes,paws:{},fat:0,
     // the simple look is for running, the real one for wherever she is seen from close by. n: how many layers of fur
     get real(){return isReal;},ready(ms){if(meshes[0].geometry!==STUB)return;if(!GEO){job??=body();const t=performance.now();let r;do r=job.next();while(!r.done&&(!ms||performance.now()-t<ms));if(!r.done)return true;GEO=r.value;job=null;}for(const m of meshes)m.geometry=GEO;return true;}, // true while there was something to do
@@ -116,16 +116,17 @@ function rig(geo,shells){
       const flat=name==='splat';if(flat){const w=S(time*26)*.03;hy+=-.27+.01*S(time*30);hip=-.03;chest=-.05;reach=.03;pawAt=k=>k[0]==='f'?[.045,-.78+(k[1]==='l'?w:-w)]:[.04,.95+(k[1]==='l'?-w:w)];} // on the belly, all four stretched out
       if(name==='walk'){const p=frac(ph),duty=.64;hy+=.012*C(2*TAU*p)-.03;hip=.02*S(TAU*p);chest=-.03;
         pawAt=k=>{const g=LEGS[k],f=k[0]==='f',u=frac(p-STEP[k]),R=.2,mid=g.z0+(f?-.0:-.02);if(u<duty)return[0,mid-R+2*R*u/duty];const w=(u-duty)/(1-duty);return[(f?.13:.08)*S(Math.PI*w),mid+R-2*R*ease(w)];};}
-      else if(name==='stand'||name==='eat'){const e=name==='eat'?1:0;hy+=.006*S(time*2.4)-.02;chest=-.26*e;pawAt=k=>[0,k==='fl'?-.28:k==='fr'?-.31:.45];}
+      else if(name==='stand'||name==='eat'||name==='creep'){const e=name==='eat'?1:0;hy+=.006*S(time*2.4)-.02;chest=-.26*e;pawAt=k=>[0,k==='fl'?-.28:k==='fr'?-.31:.45];}
       else if(name==='sleep'){hy+=-.215+.012*S(time*1.7);hip=.02;chest=-.03;pawAt=k=>k[0]==='f'?[.05,-.3]:[.05,.3];}
       else if(name==='belly'){hip=.12;chest=-.12-.5*(o.curl||0);pawAt=k=>{const f=k[0]==='f',kk=o.kick||0,w=S(time*(kk&&!f?22:f?5:2.4)+(k[1]==='l'?0:f?3.1:2.2));return f?[.2+.07*w,-.36-.06*w]:kk?[.2+.1*w,.3+.24*w]:[.14+.05*w,.6+.08*w];};}
       else if(name==='arch'){const w=S(time*31)*.006;hy+=.07+w;hip=.3;chest=-.62;pawAt=k=>[0,k==='fl'?-.2:k==='fr'?-.25:k==='hl'?.33:.37];} // back up, feet together, as tall as a cat can make herself
+      if(o.low){hy-=.15*o.low;chest-=.1*o.low;hip+=.07*o.low*(o.wig||0);} // belly close to the floor; before the leap the rump comes up and sways
       // one leg, solved from where its shoulder (py,pz) and its paw (ty,tz) have to be; a is how far the body has turned
       const wrap=x=>x-TAU*Math.round(x/TAU),rot=(a,y,z)=>[y*C(a)-z*S(a),y*S(a)+z*C(a)],solve=(k,a,py,pz,ty,tz,out=0)=>{const g=LEGS[k],dy=ty-py,dz=tz-pz,d=Math.min((g.l1+g.l2)*.998,Math.max(.09,Math.hypot(dy,dz))),A=Math.acos(Math.min(1,Math.max(-1,(g.l1*g.l1+d*d-g.l2*g.l2)/(2*g.l1*d)))),K=Math.acos(Math.min(1,Math.max(-1,(g.l1*g.l1+g.l2*g.l2-d*d)/(2*g.l1*g.l2)))),up=ang(dy,dz)-A,lo=up+Math.PI-K;r(g.u,wrap(up-g.a1-a),0,out);r(g.l,wrap(lo-up-(g.a2-g.a1)));};
       let long=1; // her front legs are short: sitting up straight, the coat gives them the missing bit
       if(pawAt){
         // on her back the shoulders lead and the hips follow, then the spine snakes from side to side
-        const bl=name==='belly'?1:0,tw=o.twist||0,sn=bl*.2*S(time*2.6);r('hips',hip,-turn*.12-sn,-tw*.35);r('chest',chest,turn*.3+sn*1.7,tw);
+        const bl=name==='belly'?1:0,tw=o.twist||0,sn=bl*.2*S(time*2.6);r('hips',hip,-turn*.12-sn+(o.wig||0)*.17*S(time*23),-tw*.35);r('chest',chest,turn*.3+sn*1.7,tw);
         r('head',-(hip+chest)*.92+(name==='slide'?-.05:flat?-.12:.02)+(o.nod||0),turn*.34+(o.yaw||0),-turn*.12+(o.tilt||0));if(bl)r('head',-.05+(o.nod||0)+.42*(o.curl||0),(o.yaw||0)+.3*S(time*1.3),tw*.7+(o.tilt||0));if(name==='sleep'){r('chest',chest,.3);r('head',-.3,.55,.25);} // the head stays level while the body works
         const by=L(B.hips.position.y,hy,q),bz=rest.hips.z,cz=L(B.chest.position.z,rest.chest.z+reach,q);
         B.hips.position.y=by;B.chest.position.z=cz;const c0=rot(hip,rest.chest.y,cz),cy=by+c0[0],czw=bz+c0[1];

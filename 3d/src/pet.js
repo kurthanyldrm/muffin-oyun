@@ -5,9 +5,9 @@ export const NEEDS=['food','nap','clean','fun'],RATE={food:7,nap:5,clean:3,fun:7
 // id, name, price in food money (a hundred pillows picked up in a run are worth one), food, fun, nap, from which level
 export const FOODS=[['dry','Kuru mama',2,18,0,0,1],['milk','Kedi sütü',3,12,3,10,1],['pouch','Yaş mama',5,30,4,0,1],['fish','Hamsi',6,34,8,0,1],['treat','Ödül çubuğu',5,8,24,0,1],['cuke','Salatalık',1,0,0,0,1],['chick','Haşlanmış tavuk',9,46,5,0,2],['tuna','Ton balığı',12,52,8,0,3],['shrimp','Karides',15,36,26,0,4],['salmon','Somon',20,65,14,0,5],['cake','Balıklı pasta',50,70,60,15,7]];
 export const WANT={food:'Muffin acıktı, sinirleri bozuk',nap:'Muffin uykusunu alamadı',clean:'Tüyleri karışmış, tara',fun:'Muffin oyun istiyor'};
-const S=(b,x='')=>`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="#5b2347" stroke="none" ${x}>${b}</svg>`;
-export const ICON={food:S('<path d="M2 12c3.2-5.4 9.6-6.6 13.6-3L21.5 5v14l-5.9-4C11.600 18.600 5.200 17.400 2 12z"/><circle cx="7" cy="11" r="1.300" fill="#fff1dc"/>'),nap:S('<path d="M13.500 2.500a9.600 9.600 0 1 0 8 13.200A8 8 0 0 1 13.500 2.500z"/>'),
-  clean:S('<path d="M4 4h16a1.500 1.500 0 0 1 1.500 1.500v5H2.500v-5A1.500 1.500 0 0 1 4 4zM3 12h2.400v8H3zM7 12h2.400v8H7zM10.900 12h2.400v8h-2.400zM14.800 12h2.400v8h-2.400zM18.700 12h2.400v8h-2.400z"/>'),fun:S('<circle cx="12" cy="12" r="9.500"/><path d="M4 8c5 0 11 4 13 11M7 4.500c5 1 10 5 12.500 11M3 13.500c3 .3 7 3 8.500 7.500" fill="none" stroke="#fff1dc" stroke-width="1.700" stroke-linecap="round"/>')};
+const S=(b,x='')=>`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" stroke="none" ${x}>${b}</svg>`;
+export const ICON={food:S('<path d="M2 12c3.2-5.4 9.6-6.6 13.6-3L21.5 5v14l-5.9-4C11.600 18.600 5.200 17.400 2 12z"/><circle cx="7" cy="11" r="1.300" fill="var(--ink2,#fff)"/>'),nap:S('<path d="M13.500 2.500a9.600 9.600 0 1 0 8 13.200A8 8 0 0 1 13.500 2.500z"/>'),
+  clean:S('<path d="M4 4h16a1.500 1.500 0 0 1 1.500 1.500v5H2.500v-5A1.500 1.500 0 0 1 4 4zM3 12h2.400v8H3zM7 12h2.400v8H7zM10.900 12h2.400v8h-2.400zM14.800 12h2.400v8h-2.400zM18.700 12h2.400v8h-2.400z"/>'),fun:S('<circle cx="12" cy="12" r="9.500"/><path d="M4 8c5 0 11 4 13 11M7 4.500c5 1 10 5 12.500 11M3 13.500c3 .3 7 3 8.500 7.500" fill="none" stroke="var(--ink2,#fff)" stroke-width="1.700" stroke-linecap="round"/>')};
 const clamp=(v,a=FLOOR,b=100)=>Math.min(b,Math.max(a,v));
 export const xpFor=l=>30+20*l;
 export class Pet{
