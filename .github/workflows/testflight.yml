@@ -1,0 +1,37 @@
+# Signs the app and sends it to TestFlight. Only by hand (Actions > TestFlight > Run workflow), and only once the four secrets are
+# there: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY (the text of the .p8 file, a key with the role Admin) and TEAM_ID. See app/README.md.
+name: TestFlight
+on:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: {run: {working-directory: app}}
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: The key
+        env: {KEY: '${{ secrets.ASC_KEY }}'}
+        run: |
+          for v in KEY_ID ISSUER TEAM KEY; do [ -n "${!v}" ] || { echo "::error::a secret is missing, see app/README.md"; exit 1; }; done
+          umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+      - name: Pack the game into the app
+        run: npm ci && node www.mjs && npx cap sync ios
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath ios/build/App.xcarchive -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive | tee build.log | grep -E "error:|ARCHIVE" || { tail -60 build.log; exit 1; }
+      - name: Upload
+        run: |
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c "Add :teamID string $TEAM" -c 'Add :signingStyle string automatic' -c 'Add :manageAppVersionAndBuildNumber bool false' "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath ios/build/App.xcarchive -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath ios/build/out -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+      - name: Throw the key away
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
