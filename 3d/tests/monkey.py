@@ -6,16 +6,16 @@ CHECK="""()=>{const o=[],P=G.P,C=G.room.C,on=[...document.querySelectorAll('.lay
  const key=on.join('+');if(!(on.length===1||key==='hud+pz'||key==='pz+hud'))o.push('screens '+key);
  const want={menu:['gone','menu','closet','goods','tasks','film','foto','feed','comb','laser','seek','door','sand','train','diary','find','duel','ask'],run:['hud'],over:['over','ask'],pause:['hud','pz']}[G.mode];if(!on.every(i=>want.includes(i)))o.push(G.mode+' shows '+key);
  for(const k of['s','x','y','speed','score','gap'])if(!Number.isFinite(P[k]))o.push('P.'+k);for(const k of['x','y','z','h','roll'])if(!Number.isFinite(C[k]))o.push('C.'+k);
- if(G.mode==='menu'&&!G.room.film&&(Math.abs(C.x)>3.7||C.z<-8.5||C.z>1.3||C.y<-.01||C.y>3.3))o.push('Muffin at '+[C.x,C.y,C.z].map(v=>v.toFixed(1)));
+ if(G.mode==='menu'&&!G.room.film&&!G.room.seek.spot&&(Math.abs(C.x)>3.7||C.z<-8.5||C.z>1.3||C.y<-.01||C.y>3.3))o.push('Muffin at '+[C.x,C.y,C.z].map(v=>v.toFixed(1)));
  for(const v of G.cam.position.toArray())if(!Number.isFinite(v))o.push('camera');
  let c=0;try{c=JSON.parse(localStorage.muffinSave_v4||'{}').coins||0;}catch{}if(c<0||!Number.isInteger(c))o.push('purse '+c);
- for(const k of['food','nap','clean','fun','xp','fat'])if(!(G.pet.p[k]>=0&&G.pet.p[k]<=9999))o.push('pet.'+k+' '+G.pet.p[k]);
+ for(const k of['food','nap','clean','fun','xp','fat','hap'])if(!(G.pet.p[k]>=0&&G.pet.p[k]<=9999))o.push('pet.'+k+' '+G.pet.p[k]);
  for(const e of document.querySelectorAll('.lay:not([hidden]) *'))if(!e.children.length&&/NaN|undefined|null|Infinity|\\[object/.test(e.textContent))o.push('text: '+e.textContent.slice(0,60));return o;}"""
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for seed,store in((1,1),(2,0),(3,1)):
         rnd=random.Random(seed+B);c=b.new_context(viewport={'width':390,'height':700} if seed<3 else {'width':760,'height':360},has_touch=True);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(e.stack[:600]));g.on('dialog',lambda d:d.dismiss())
-        g.add_init_script("{let s=%d;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}"%(seed+B)+"window.AudioContext=undefined;window.webkitAudioContext=undefined;window.requestAnimationFrame=()=>0;window.TESTING=1;navigator.share=undefined;"+("if(!localStorage.muffinSave_v4)localStorage.muffinSave_v4='{\"coins\":4000}';" if store else "Object.defineProperty(window,'localStorage',{get(){throw new Error('no storage')}});"))
+        g.add_init_script("{let s=%d;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}"%(seed+B)+"window.AudioContext=undefined;window.webkitAudioContext=undefined;window.requestAnimationFrame=()=>0;window.TESTING=1;navigator.share=undefined;"+("if(!localStorage.muffinSave_v4)localStorage.muffinSave_v4='{\"coins\":24000}';" if store else "Object.defineProperty(window,'localStorage',{get(){throw new Error('no storage')}});"))
         g.goto('file://'+os.path.abspath('../docs/3d/index.html'));g.wait_for_timeout(1500);g.evaluate("window.RR=G.R.render;G.R.render=()=>{};window.adv=n=>{for(let i=0;i<n;i++){if(G.mode==='run'){for(let k=0;k<2&&G.mode==='run';k++)G.step();G.draw(1/30);}else if(G.mode!=='pause')G.idle(1/30);}}")
         W,H=(390,700) if seed<3 else (760,360);trail=[];said=set()
         for n in range(N):
@@ -31,6 +31,8 @@ with sync_playwright() as p:
             elif k<.80:what='key';g.keyboard.press(rnd.choice(['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','p','Escape']))
             elif k<.83:what='away';g.evaluate("Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));adv(3);Object.defineProperty(document,'hidden',{get:()=>false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))")
             elif k<.86:what='hours pass';g.evaluate("G.pet.p.t-=36e5*%f"%rnd.uniform(.2,30))
+            elif k<.87:what='slipper';g.evaluate("G.mode==='menu'&&G.room.slap()")
+            elif k<.875:what='mischief';g.evaluate("G.mode==='menu'&&!G.room.film&&G.room.act(()=>G.room.DO.wreck(['bed','tree','tank','post','nip','tower'].find(k=>G.rec.goods.includes(k)&&!G.rec.broken[k])))")
             elif k<.88:what='turn';W,H=H,W;g.set_viewport_size({'width':W,'height':H})
             elif k<.89:what='bad link';g.evaluate("location.hash='#c=%s'"%rnd.choice(['AAAA','x','DQAAAAUBYgA','-_-_-_']));g.wait_for_timeout(20)
             g.evaluate("adv(%d)"%rnd.choice([1,8,40,150]));trail.append(what);r=g.evaluate(CHECK)

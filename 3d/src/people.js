@@ -173,12 +173,16 @@ function person(who,shared){
       if(who.style==='pony'){if(on){L.tail.position.set(0,.34,.36);set(L.tail,-.62-.2*b,.1*c,.34*c);set(L.tip,.24+.28*Math.cos((ph-.17)*4*Math.PI),0,.3*Math.sin((ph-.2)*2*Math.PI));}else{const w=S(t*1.7);L.tail.position.set(.2,.28,.3);set(L.tail,.75,.2,.35+w*.04);set(L.tip,-.15,0,-.45);}}
       else{set(L.tail,-.3*sway-.09*b*sway-(nap?.1:0),0,.13*c*sway);set(L.tip,(-.24+.16*Math.cos((ph-.17)*4*Math.PI))*sway,0,.17*Math.sin((ph-.2)*2*Math.PI)*sway);}}
     L.slip.visible=!(shared.hide>0)&&mode!=='hug'&&mode!=='hold';};
+  // where the middle of a hand really is, once the pose is taken. What is carried goes there, so it can never float
+  L.palm=(q,v)=>{const f=q<0?L.fL:L.fR;f.updateWorldMatrix(true,false);return f.localToWorld(v.set(0,-.48,0));};
+  L.mouth=v=>{L.head.updateWorldMatrix(true,false);return L.head.localToWorld(v.set(0,.115,-.385));};
   return L;
 }
-// The whole family behind one handle. Only one is there at a time; the others are built when it is their turn.
+// The whole family behind one handle: whoever runs, hugs or walks across the room. Those who only sit there are lent to the
+// living room (folk.js). They are built when it is their turn.
 export function makeFamily(first){const root=new T.Group(),made={},all=Object.keys(WHO),L={root,hide:0,who:''};L.throwable=prop({fabric:slipper('#b5362a')});
   {const a=[part(cyl(.07,.07,7.4,12),'#e0a35c',[0,0,0],[0,0,1.57]),part(new T.CylinderGeometry(.16,.5,1.15,14),'#f0c25a',[3.7,0,0],[0,0,1.57],[1,1,.55]),part(tor(.17,.06),'#ff5f93',[3.1,0,0],[0,1.57,0])];for(let i=0;i<4;i++)a.push(part(cyl(.085,.085,.16,12),'#ff5f93',[-3+i*1.7,0,0],[0,0,1.57]));L.broom=prop({prop:a});}
   L.pin=prop({prop:[part(cyl(.42,.42,5.2,26),'#d99a5b',[0,0,0],[0,0,1.57]),...[-1,1].flatMap(s=>[part(cyl(.13,.13,.34,14),'#8a4f2a',[s*2.75,0,0],[0,0,1.57]),part(new T.CapsuleGeometry(.19,.5,6,14),'#ff5f93',[s*3.1,0,0],[0,0,1.57])]),...[-1.9,-.6,.7,2].map((x,i)=>part(box(.5,.05,.12,.02),'#b87a40',[x,Math.cos(i*2)*.4,Math.sin(i*2)*.4],[i*2,0,0]))]});
   L.prepare=(id,R)=>{let p=made[id];if(!p){p=made[id]=person(WHO[id],L);p.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.layers.enable(LIVE);});}if(R)for(const f of p.faces)R.initTexture(f.material.uniforms.uMap.value);return p;};
-  L.call=id=>{const p=L.prepare(id);if(!p.root.parent)root.add(p.root);for(const k in made)made[k].root.visible=k===id;L.who=id;L.now=p;L.pose=p.pose;};
+  L.call=id=>{const p=L.prepare(id);if(p.root.parent!==root)root.add(p.root);for(const k in made)if(made[k].root.parent===root)made[k].root.visible=k===id;L.who=id;L.now=p;L.pose=p.pose;};
   L.other=()=>{const l=all.filter(k=>k!==L.who);return l[Math.random()*l.length|0];};L.any=()=>all[Math.random()*all.length|0];L.call(first||L.any());return L;}

@@ -11,11 +11,10 @@ export function makeSeek({Q,g,dress,C,set,AT,rel,has}){
   const lump=(()=>{const q=new T.SphereGeometry(1,cut(34),cut(20),0,PI*2,0,PI*.56),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),k=1+(1-Math.max(0,y))*(.07*Math.sin(a*9)+.05*Math.sin(a*5+1));p.setXYZ(i,x*.6*k,Math.max(-.02,y*.86+.05*Math.sin(x*7+z*5)*y),z*.92*k);}q.computeVertexNormals();return dress(prop({fabric:[part(q,'#91877f')]}));})();lump.position.set(...COUCH);lump.visible=false;g.add(lump);
   // place: where she is (x, y, z, direction), how she holds still, what is touched to find her, how easy it is to see, where a hint sends you
   const L={
-    box:{at:()=>[AT.carton[0],-.12*Q,AT.carton[1],AT.carton[2]+PI+.5],pose:['loaf',{eyes:.1}],tap:[[0,.4,0]],easy:2,say:['Kutunun dibinden hışırtı geldi.','Karton kutu niye mırlıyor?']},
     tv:{at:()=>[TV[0]+.15,.95,-8.93,PI/2],pose:['sit',{}],tap:[[-.6,1.2,.3],[.1,.9,.3],[.8,.8,.3]],easy:1,say:['Televizyonun orada bir şey kıpırdadı.','Kanalda kedi mi var?']},
     curtain:{at:()=>[.0,0,-9.12,.12],pose:['stand',{}],tap:[[0,.35,.5],[0,.75,.6]],easy:1,say:['Perdenin altına baktın mı?','Rüzgâr yok, perde niye oynuyor?']},
     sill:{at:()=>[1.05,1.82,-9.02,-PI/2],pose:['loaf',{yaw:.3}],tap:[[0,.35,.2],[.4,.35,.2],[-.4,.35,.2]],easy:2,say:['Camın önü biraz karanlık sanki.','Pencereye doğru bak.']},
-    lump:{at:()=>[COUCH[0]-.02,COUCH[1]-.32,COUCH[2]-.03,-.3],pose:['loaf',{}],tap:[[0,.3,0],[0,.2,.4]],easy:3,say:['Battaniye nefes alıyor.','Koltuktaki battaniyeyi kim topladı böyle?']},
+    lump:{if:'couch',at:()=>[COUCH[0]-.02,COUCH[1]-.32,COUCH[2]-.03,-.3],pose:['loaf',{}],tap:[[0,.3,0],[0,.2,.4]],easy:3,say:['Battaniye nefes alıyor.','Koltuktaki battaniyeyi kim topladı böyle?']},
     under:{eyes:()=>[3.32,.06,-5.25,0],tap:[[0,.05,0]],easy:1,say:['Koltuğun altı kapkaranlık.','Yere eğil de bak.']},
     tree:{if:'tree',eyes:()=>[AT.tree[0]+.2,2.2,AT.tree[1]+.52,.2],tap:[[0,0,0]],easy:2,say:['Ağacın süsleri sallandı.','Ağaçta iki tane sönük ampul var.']},
     tower:{if:'tower',eyes:()=>{const[x,z]=rel('tower',.2,.33);return[x,.6*Q,z,AT.tower[2]];},tap:[[0,0,0]],easy:2,say:['Kulenin deliğinden biri bakıyor.','Kulede ışık yanıyor.']}};
