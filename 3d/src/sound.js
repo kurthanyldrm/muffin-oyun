@@ -52,6 +52,9 @@ export const S={
   growl:()=>{for(const f of[92,97])tone(f,.75,{type:'sawtooth',to:128,v:.07});tone(300,.5,{type:'sawtooth',to:430,v:.045,t:.55});},
   munch:()=>{hiss(.07,1500+Math.random()*900,.13,700);hiss(.05,1900,.07,900,.13);S.nam();},scratch:()=>{for(let i=0;i<4;i++)hiss(.09,2600,.16,1500,i*.13);},pat:()=>tone(210,.09,{to:120,v:.16}),
   shutter:()=>{hiss(.05,4200,.4,2500);hiss(.07,2600,.3,1500,.09);},slide1:()=>hiss(.22,900,.16,500),crash:()=>{hiss(.5,3800,.5,900);for(let i=0;i<7;i++)tone(1400+Math.random()*2200,.16,{type:'triangle',v:.07,t:i*.035+Math.random()*.03});tone(110,.2,{to:50,v:.3});},
+  lick:()=>hiss(.13,2300+Math.random()*500,.05,3400),knead:()=>hiss(.12,700,.05,420),rub:()=>hiss(.5,1500,.05,900),dig:()=>{hiss(.2,2600,.13,1300);hiss(.12,3600,.05,2200,.05);},
+  yawn:()=>voice({f:[[0,420],[.3,520],[.9,300]],a:[[0,0],[.12,.5],[.6,.45],[.95,0]],F:[[[0,500],[.35,1000],[.95,480]],[[0,1500],[.35,1500],[.95,950]],[[0,2800],[.95,2500]]],v:.13,breath:.7}),
+  scoop:()=>{hiss(.32,1900,.22,3300);hiss(.16,3100,.1,2100,.2);},drop:()=>{tone(150,.11,{to:80,v:.2});hiss(.2,900,.1,500,.02);},
   snore:()=>{voice({f:[[0,78],[1,92]],a:[[0,0],[.25,.8],[.8,1],[1,0]],F:[[[0,330],[1,480]],[[0,820],[1,1050]]],am:[19,.8,24],v:.16,breath:.5});hiss(.9,620,.035,380,1.25);},buy:()=>[0,4,7,12,16].forEach((k,i)=>tone(523*2**(k/12),.28,{type:'triangle',v:.13,t:i*.07})),shout:()=>{for(const f of[420,427])tone(f,.5,{type:'sawtooth',to:640,v:.07});tone(850,.45,{type:'square',to:1150,v:.03});},
   fall:()=>tone(700,1,{to:90,v:.2}),alarm:()=>[0,.16].forEach(t=>tone(740,.12,{type:'square',v:.07,t})),
   chatter(){for(let i=0;i<10;i++){hiss(.028,2400,.11,1300,i*.072);tone(880-i*9,.03,{type:'triangle',v:.06,to:500,t:i*.072});}}, // teeth at a bird she cannot reach

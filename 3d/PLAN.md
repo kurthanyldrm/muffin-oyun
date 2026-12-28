@@ -268,3 +268,12 @@ The owner ran 620 m in 218 s and said he is only caught when he wants to be: fro
 
 ## 15. Proportions and camera (28 December, evening)
 "The cat is bigger than the human" in the pictures, so everybody has a true size now: a person is as tall as the furniture asks for, Muffin a good third of that (`RUN`, `SIZE` in home.js, `LAP` in somebody's arms). The camera stands as in the big endless runners: further back and higher, all three lanes in view beside her, the chaser full-size right behind (`CLOSER`, `BESIDE`).
+
+## 16. The room is the game (28 December, night)
+The owner's idea: the room is where people want to be, and they run to be able to look after her. So the room gets the depth.
+- `habits.js`: what a cat does all day. Washing (paw, face, flank, leg), stretching with a yawn, kneading, chin on the furniture, the loaf, the lap of whoever sleeps, the vase (a tap on her in time saves it), bringing the ball back, and the tray.
+- The tray: `load` and `box` in pet.js. She goes a few times a day and after big meals, also while nobody looks. Four visits and she refuses; it smells, her coat suffers, the mood drops. Cleaning is done by hand with the scoop. It is the fifth line on the home screen.
+- Playing by hand: the paper ball and the yarn can be picked up and thrown, a feather on a stick (`makeFeather`) and the laser are the toys behind "Neşe". All of them are hunted with the same `hunt()`.
+- Where the hand is matters: chin, head, back, belly, tail (she does not like the tail).
+- `clock.js`: light, sky and bay by the phone's clock, weather by the date.
+- Next: greeting, diary and finds; tricks; furniture to move and rooms to paper; visits by link, hide and seek, album, the family, radio, special days.

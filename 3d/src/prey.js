@@ -28,3 +28,16 @@ export function makePaper(dress){const geo=new T.IcosahedronGeometry(.17,2),q=ge
     step(dt,nav){v.y-=9*dt;p.addScaledVector(v,dt);if(p.y<.14){p.y=.14;v.y=v.y<-.8?-v.y*.42:0;const f=1-Math.min(1,dt*2.6);v.x*=f;v.z*=f;}
       const G=nav.gap(p.x,p.z,1);if(G<.8){const e=.1,gx=nav.gap(p.x+e,p.z,1)-nav.gap(p.x-e,p.z,1),gz=nav.gap(p.x,p.z+e,1)-nav.gap(p.x,p.z-e,1),l=Math.hypot(gx,gz);if(l>.01){const nx=gx/l,nz=gz/l,w=v.x*nx+v.z*nz;if(G<.22){p.x+=nx*(.22-G);p.z+=nz*(.22-G);if(w<0){v.x-=1.6*w*nx;v.z-=1.6*w*nz;}}else{v.x+=nx*dt*2.4;v.z+=nz*dt*2.4;}}}if(p.z>-1.3){p.z=-1.3;v.z=-Math.abs(v.z)*.6;}
       g.rotation.x+=v.z*dt/.17;g.rotation.z-=v.x*dt/.17;}};}
+
+// a feather on a string, on a stick, in somebody's hand. It swings after the hand and drops when the hand is still
+export function makeFeather(dress){const g=new T.Group(),bits=[];for(let i=0;i<5;i++){const sh=new T.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.07,.16,.02,.42);sh.quadraticCurveTo(0,.46,-.02,.42);sh.quadraticCurveTo(-.07,.16,0,0);bits.push(part(new T.ShapeGeometry(sh,6),['#b5362a','#f2b83a','#2a535a','#e6d8b4','#b5362a'][i],[0,0,0],[2.6,0,(i-2)*.42]),part(new T.ShapeGeometry(sh,6),['#8f2f24','#c9922e','#1f4047','#cbbd98','#8f2f24'][i],[0,0,0],[2.6-Math.PI,Math.PI,-(i-2)*.42]));}
+  const f=dress(prop({fabric:[...bits,part(new T.SphereGeometry(.05,8,6),'#6b5238')]}));f.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.side=T.DoubleSide;}});g.add(f);
+  const rod=dress(prop({prop:[part(new T.CylinderGeometry(.018,.034,1,7).translate(0,.5,0),'#a97a48')]}));g.add(rod);const line=new T.Line(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(9),3)),new T.LineBasicMaterial({color:'#d9ccaa'}));line.frustumCulled=false;g.add(line);g.visible=false;
+  const p=f.position,v=new T.Vector3(),aim=new T.Vector3(0,.4,-3.4),tip=new T.Vector3(0,2,-3),butt=new T.Vector3(),UP=new T.Vector3(0,1,0),d=new T.Vector3();let on=false,idle=9,held=0;p.set(0,.5,-3.4);
+  return{g,p,v,r:.2,kind:'moth2',get on(){return on&&g.visible;},get high(){return p.y>1.55;},get still(){return v.length()<.35;},flee(){},go(){},hit(){},hold(b){held=.7;p.set(b.x,.1,b.z);v.set(0,0,0);},
+    show(s){if(g.visible!==s){g.visible=s;on=false;idle=9;}},
+    point(x,z,lift){aim.set(clamp(x,-2.7,2.7),.32+lift,clamp(z,-6.2,-1.8));on=true;idle=0;},
+    step(dt,time){if(!g.visible)return;idle+=dt;held-=dt;tip.lerp(d.set(aim.x*.92,Math.max(1.7,aim.y+1.35),aim.z+.35),1-Math.exp(-9*dt));if(idle>.5)aim.y+=(.14-aim.y)*Math.min(1,dt*2.4);
+      if(held<=0){d.copy(aim).sub(p);v.addScaledVector(d,dt*46);v.multiplyScalar(Math.exp(-6.5*dt));v.x+=Math.sin(time*7)*dt*1.2;v.y+=Math.sin(time*9+1)*dt*1.6;p.addScaledVector(v,dt);p.y=Math.max(.08,p.y);}
+      f.rotation.set(clamp(-v.z*.25,-1,1),time*1.2+v.x*.4,clamp(v.x*.25,-1,1));butt.set(tip.x+2.3,1.15,tip.z+2.3);d.copy(tip).sub(butt);rod.position.copy(butt);rod.scale.set(1,d.length(),1);rod.quaternion.setFromUnitVectors(UP,d.normalize());
+      const a=line.geometry.attributes.position;a.setXYZ(0,tip.x,tip.y,tip.z);a.setXYZ(1,(tip.x+p.x)/2+v.x*-.05,(tip.y+p.y)/2-.12,(tip.z+p.z)/2);a.setXYZ(2,p.x,p.y,p.z);a.needsUpdate=true;}};}
