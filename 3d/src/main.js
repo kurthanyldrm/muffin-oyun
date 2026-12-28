@@ -277,20 +277,15 @@ function applyTheme(dt){const sv=views.get(P.seg),a=THEMES[sv.ti],f=actor;light(
 // ---- at home: Muffin's room instead of a menu
 const room=makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,herShade,puff,wall:{...props.wall,sconce:props.sconce}});rec.goods??=[];if(!Number.isFinite(rec.mama))rec.mama=6;rec.crumb=rec.crumb||0;if(!rec.broken||typeof rec.broken!=='object')rec.broken={};const owns=k=>rec.goods.includes(k),cracked=k=>owns(k)&&!!rec.broken[k],whole=k=>owns(k)&&!rec.broken[k];room.stock(whole,cracked);
 function atHome(on){zoom.mine=false;room.show(on);if(on)R.setClearColor('#17130f');for(const v of views.values())v.g.visible=!on;coinIM.visible=strip.visible=!on;cat.group.position.set(0,0,0);cat.group.rotation.set(0,0,0);if(on){for(const q of hearts)q.l=0,q.visible=false;board.visible=rain.visible=bubble.visible=lady.pin.visible=lady.broom.visible=false;if(rival)rival.group.visible=false;present();}first=true;}
-// The picture of the room can be drawn closer without moving the camera: with two fingers, or by stroking Muffin, who then grows
-// under the hand and stays where he is on the screen. k: how close; x, y: the middle of what is shown, from the middle of the picture
-const zoom={k:1,x:0,y:0,mine:false},eye={k:1,x:0,y:0,on:false,ax:0,ay:0},CLOSE=2.6;
+// The picture of the room can be drawn closer without moving the camera: with two fingers. Stroking Muffin does not bring it
+// closer. k: how close; x, y: the middle of what is shown, from the middle of the picture
+const zoom={k:1,x:0,y:0,mine:false};
 const limit=z=>{const w=innerWidth/2*(1-1/z.k),h=innerHeight/2*(1-1/z.k);z.x=clamp(z.x,-w,w);z.y=clamp(z.y,-h,h);};
-function frameRoom(dt){const W=innerWidth,H=innerHeight,o=lift/eye.k+room.shift*H,wide=!view()&&!room.film,plain=wide&&!$('menu').hidden;
+function frameRoom(dt){const W=innerWidth,H=innerHeight,o=lift/zoom.k+room.shift*H,wide=!view()&&!room.film,plain=wide&&!$('menu').hidden;
   // as close as the room fits (room.snug) until somebody moves the picture
   if(!plain)zoom.mine=false;if(!zoom.mine){const n=room.snug,a=first?1:damp(5,dt);zoom.k=lerp(zoom.k,wide?n.k:1,a);zoom.x=lerp(zoom.x,wide?n.x*W:0,a);zoom.y=lerp(zoom.y,wide?n.y*H:0,a);}limit(zoom);
-  const base=()=>{cam.setViewOffset(W,H,0,o,W,H);cam.updateMatrixWorld();const v=V.copy(holder.position).setY(holder.position.y+.35).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H];};
-  const hand=plain&&room.petting;if(hand&&!eye.on){const[x,y]=base();eye.on=true;eye.ax=W/2+(x-W/2-eye.x)*eye.k;eye.ay=H/2+(y-H/2-eye.y)*eye.k;}
-  const K=Math.max(CLOSE,zoom.k),to=hand?K:zoom.k;eye.k=first?to:lerp(eye.k,to,damp(hand?2.6:3.4,dt));if(Math.abs(eye.k-to)<.002)eye.k=to;
-  const w=eye.on&&K>zoom.k?clamp((eye.k-zoom.k)/(K-zoom.k),0,1):0;if(!hand&&w<=.001)eye.on=false;
-  if(w>0){const[x,y]=base();eye.x=lerp(zoom.x,x-W/2-(eye.ax-W/2)/eye.k,w);eye.y=lerp(zoom.y,y-H/2-(eye.ay-H/2)/eye.k,w);}else{eye.x=zoom.x;eye.y=zoom.y;}
-  if(eye.k<1.001&&Math.abs(o)<.5){if(cam.view)cam.clearViewOffset();}else cam.setViewOffset(W,H,W/2+eye.x-W/2/eye.k,H/2+eye.y-H/2/eye.k+o,W/eye.k,H/eye.k);}
-function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)/eye.k<1.75;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));frameRoom(dt);cat.tone(actor);careTick(dt);fluffs(dt);talking();
+  if(zoom.k<1.001&&Math.abs(o)<.5){if(cam.view)cam.clearViewOffset();}else cam.setViewOffset(W,H,W/2+zoom.x-W/2/zoom.k,H/2+zoom.y-H/2/zoom.k+o,W/zoom.k,H/zoom.k);}
+function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)/zoom.k<1.75;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));frameRoom(dt);cat.tone(actor);careTick(dt);fluffs(dt);talking();
   if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();room.shadows(SH,catCast,herCast,dt);});else{catCast.hide();herCast.hide();}room.plain(!fancy);scene.matrixWorldAutoUpdate=!fancy;room.reflect(glass,scene,cam,fancy?innerWidth*.6:0,innerHeight*.6);}
   R.render(scene,cam);scene.matrixWorldAutoUpdate=true;if(time>.8&&!cat.ready(3)&&!warm(R))prime();}
 // A phone gets ready to draw a thing only when it is first drawn, and that costs it a late frame. So everything that can turn up
@@ -584,7 +579,7 @@ $('ph').onclick=()=>{wake();const c=snapPhoto();{const m=document.createElement(
 $('fx').onclick=()=>{if(film)URL.revokeObjectURL($('fi').src);if(film)show('menu');else{leaf='a';show('diary');pages();}film=null;};
 $('fs').onclick=async()=>{try{if(navigator.canShare?.({files:[film]})){await navigator.share({files:[film]});return;}}catch(e){if(e.name==='AbortError')return;}const a=document.createElement('a');a.href=$('fi').src;a.download='Muffin.jpg';a.click();};
 // ---- touching the room: stroke Muffin, tap a thing to have it used, tap the floor to call, drag to look round
-{const v=new T.Vector3(),unit=()=>innerHeight*eye.k/(cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)*2),away=(x,y,z,e)=>{v.set(x,y,z).project(cam);return Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);},reach=r=>r*clamp(unit()/110,.6,1),on=(x,y,z,e,r)=>away(x,y,z,e)<reach(r), // a finger covers less when the room is drawn small
+{const v=new T.Vector3(),unit=()=>innerHeight*zoom.k/(cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)*2),away=(x,y,z,e)=>{v.set(x,y,z).project(cam);return Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY);},reach=r=>r*clamp(unit()/110,.6,1),on=(x,y,z,e,r)=>away(x,y,z,e)<reach(r), // a finger covers less when the room is drawn small
     hit=(e,k=1)=>{const c=room.C;return away(c.x,c.y+.4,c.z,e)<Math.max(34,unit()*.62)*k;},floor=(e,h)=>{v.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,.5).unproject(cam).sub(cam.position);const t=(h-cam.position.y)/v.y;return t>0?v.multiplyScalar(t).add(cam.position):null;},
     toyAt=e=>room.paper.g.visible&&on(room.paper.p.x,room.paper.p.y,room.paper.p.z,e,34)?'paper':room.ball.visible&&on(room.ball.position.x,.17,room.ball.position.z,e,38)?'yarn':'';
   // two fingers draw the room closer, one finger moves it about while it is close

@@ -104,7 +104,7 @@ function person(who,shared){
   const trunk=c=>{const n=cut(34),m=cut(38),y0=OUT[0][0],y1=OUT[OUT.length-1][0],p=[],ix=[],g=new T.BufferGeometry();for(let j=0;j<=m;j++){const y=y0+(y1-y0)*j/m,[w,f,b]=row(y);for(let i=0;i<n;i++){const t=i/n*Math.PI*2,co=Math.cos(t);p.push(w*Math.sin(t),y,-(co>0?f:b)*co);}}
     for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c2=a+n,d=b+n;ix.push(a,c2,b,b,c2,d);}const low=p.length/3;p.push(0,y0+.02,0);for(let i=0;i<n;i++)ix.push(low,i,(i+1)%n);
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.setIndex(ix);g.computeVertexNormals();if(g.attributes.normal.getZ((m>>1)*n)>0){for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t;}g.setIndex(ix);g.computeVertexNormals();}return part(g,c);};
-  const root=new T.Group(),fit=new T.Group();root.add(fit);fit.scale.setScalar(who.size);const hips=J(fit,0,1.12,0),L={root,hips,tall:who.size},fb=[],y0=who.vee,yh=.885-y0;
+  const root=new T.Group(),fit=new T.Group();root.add(fit);fit.scale.setScalar(who.size);const hips=J(fit,0,1.12,0),L={root,hips,tall:who.size,arm:who.arm},fb=[],y0=who.vee,yh=.885-y0;
   // how far the front of the top stands out at a given spot, so that the neckline can follow it
   const at=(x,y,o=.004)=>{const[w,f]=row(y),X=clamp(x,-w*.97,w*.97);return[X,y,-f*Math.sqrt(1-(X/w)**2)-o];};
   const V=(q,o)=>[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(t=>at(q*(-.015+.165*t),y0+yh*t,o));
@@ -146,7 +146,7 @@ function person(who,shared){
   const grab=(s,w,px=s*.6,py=-.8,pz=.35)=>{const up=s<0?L.aL:L.aR,lo=s<0?L.fL:L.fR,b=.48;L.body.updateWorldMatrix(true,false);L.body.worldToLocal(v.copy(w)).sub(up.position);const d=clamp(v.length(),.16,TH+b-.004),e=Math.PI-Math.acos(clamp1((TH*TH+b*b-d*d)/(2*TH*b)));v.normalize();
     p.set(0,-TH-b*Math.cos(e),-b*Math.sin(e)).normalize();y.copy(p).negate();z.set(0,-TH,0).addScaledVector(p,TH*p.y).normalize();if(e<.02)z.set(0,0,1);x.crossVectors(y,z);m1.makeBasis(x,y,z).transpose();
     y.copy(v).negate();z.set(px,py,pz);z.addScaledVector(v,-z.dot(v)).normalize();x.crossVectors(y,z);m2.makeBasis(x,y,z).multiply(m1);up.quaternion.setFromRotationMatrix(m2);set(lo,e);};
-  let O={};const arms=b=>{const l=O.grab?.[0],r=O.grab?.[1];if(l)grab(-1,l,-.8,-.7,.25);else if(sit>.5){set(L.aL,.5,0,-.26);set(L.fL,.85,0,.5);}if(r)grab(1,r,.8,-.7,.25);else if(sit>.5){set(L.aR,.5,0,.26);set(L.fR,.85,0,-.5);}};
+  let O={};const arms=b=>{const l=O.grab?.[0],r=O.grab?.[1],out=O.high?.8:.8,up=O.high??-.7;if(l)grab(-1,l,-out,up,.25);else if(sit>.5){set(L.aL,.5,0,-.26);set(L.fL,.85,0,.5);}if(r)grab(1,r,out,up,.25);else if(sit>.5){set(L.aR,.5,0,.26);set(L.fR,.85,0,-.5);}};
   // thr: 1 just thrown, falling to 0. o: speed in m/s, turn -1 to 1, grab: two points to hold on to, side: where Muffin is
   L.pose=(mode,t,thr=0,o={})=>{O=o;const dt=clamp(t-last,0,.05),S=Math.sin,run=mode==='run',nap=mode==='sleep',seat=nap||SEATED.has(mode),glad=mode==='hug'||mode==='win',F=o.face??(nap?2:glad?1:seat||CALM.has(mode)?3:0);last=t;if(mode!==was){JO.forEach((b,i)=>snap[i].copy(b.quaternion));hp.copy(hips.position);tc=was&&(o.T||!nap&&was!=='sleep')?t:-9;TT=o.T||.2;was=mode;}if(o.T||t-tc<TT)sit=clamp(sit+(seat?dt:-dt)/TT,0,1);else sit=seat?1:0;
     L.faces.forEach((f,i)=>f.visible=i===F);L.lap.visible=sit>.6;L.sL.position.y=L.sR.position.y=lerp(-TH,-.76,sm(0,1,sit));hips.position.set(0,1.12,0);set(hips,0);for(const k of[L.kL,L.kR])set(k,0);

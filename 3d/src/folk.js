@@ -84,6 +84,12 @@ export function makeFolk(k){
   const tight=l=>{const see=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/.1)),need=.32;for(let i=0;i<=n;i++)if(free(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n)<need-.02)return false;return true;},o=[l[0]];let i=0;while(i<l.length-1){let j=l.length-1;while(j>i+1&&!see(l[i],l[j]))j--;o.push(l[j]);i=j;}return o;};
   // the way in and out: past the camera, at the side rather than right in front of it
   function door(x,z){const f=field(x,z);let best=-1,bc=1e9;for(let i=2;i<W-2;i++){const s=(H-1)*W+i,c=f.cost[s]+Math.max(0,2-Math.abs(X(i)))*1.6;if(c<bc){bc=c;best=s;}}const l=tight(f.trace(best));const[a]=l[0],s=Math.sign(a)||1;return[[s*4.7,6.4],[s*3.1,5],...l.slice(0,-1),[x,z]];}
+  // ---- a hand on Muffin's coat. One stroke: along with the hair and pressed on, then back through the air: how far along, how high
+  const nn=new T.Vector3(),want3=new T.Vector3(),strokes=t=>{const p=t-Math.floor(t);return p<.68?[ease(p/.68),0]:[1-ease((p-.68)/.32),.075*Math.sin((p-.68)/.32*PI)];};
+  // the hand is an egg, longer along the arm: how thick it is towards the skin depends on how the arm comes in
+  function fur(a,h,track,x,u,lift,up,dt){if(dt===undefined){dt=up;up=0;}const P=a.P,back=nn.set(P.x,P.y+.9,P.z);cat.group.updateWorldMatrix(true,true);const s=Math.sign(cat.bones.hips.worldToLocal(back).x)||1;cat.feel(track,s*x,u,want3,nn);
+    const sh=at(a,q3,h===a.hs[0]?-.2:.2,P.mode==='kneel'?1.32:1.5,-.2).sub(want3).normalize(),c=Math.abs(sh.dot(nn)),r=.079*a.m.arm*Math.sqrt((1.22*c)**2+.98*(1-c*c))-.006;want3.addScaledVector(nn,r+lift+(up||0));
+    if(h.distanceTo(want3)>.6)h.copy(want3);else h.lerp(want3,1-Math.exp(-16*dt));}
   // ---- what each of them can do. A little world of verbs around one person
   for(const id of IDS){const a=cast[id],P=a.P,hs=a.hs,front=()=>SEATS[P.at].front;
     const way=(x,z)=>{const f=field(x,z),l=tight(f.trace(jz(P.z)*W+ix(P.x)));l[0]=[P.x,P.z];l[l.length-1]=[x,z];return l;},set=(m,o={})=>{P.mode=m;P.o=o;};
@@ -119,8 +125,11 @@ export function makeFolk(k){
     // on her knees beside Muffin
     function*love(s,side){let q=0;yield*wait(.7,()=>set('kneel',{T:.6}));say(a,pick(LINES.call));here=false;let asked=0;
       while(q<11&&!here){if(k.free()&&q>asked){asked=q+6;k.invite(s,side);}q+=yield;const w=Math.max(0,Math.sin(q*9));hs[side>0?0:1].set(s.x+side*.24,.05+.08*w,s.z+.1);if(w<.02&&q%.7<.02)S.pat();set('kneel',{T:.3,bow:.12,nod:.05,grab:side>0?[hs[0],null]:[null,hs[1]],face:1});if(view)break;}
-      if(here){q=0;let n=3;while(here&&q<22&&!view){const dt=yield;q+=dt;if((n-=dt)<0){n=rnd(6,9);say(a,pick(LINES.love));}const w=Math.sin(time*2.7),roll=Math.abs(C.roll)>.3;if(roll){cat.bones.chest.localToWorld(hs[0].set(0,-.2,.1+.12*w));cat.bones.hips.localToWorld(hs[1].set(0,-.24,-.05-.1*w));}else{cat.bones.head.localToWorld(hs[0].set(0,.36+.02*w,-.22+.13*w));cat.bones.hips.localToWorld(hs[1].set(0,.32,-.12+.2*w));}
-          if(side<0)[hs[0].x,hs[1].x,hs[0].y,hs[1].y,hs[0].z,hs[1].z]=[hs[1].x,hs[0].x,hs[1].y,hs[0].y,hs[1].z,hs[0].z];set('kneel',{T:.35,bow:.38+.03*w,nod:-.1,tilt:.1*Math.sin(q*.9),grab:hs,face:q%8<5?1:3});}k.parted();}
+      if(here){q=0;let n=3;while(here&&q<22&&!view){const dt=yield;q+=dt;if((n-=dt)<0){n=rnd(6,9);say(a,pick(LINES.love));}const w=Math.sin(time*2.7),turned=Math.min(1,Math.abs(C.roll)/1.35),over=turned>.5,near=side>0?0:1,far=1-near,up=.2*Math.sin(turned*PI);
+          // his head and his back, or his belly with one hand, while the other rests on her knee
+          if(over)fur(a,hs[near],'belly',.35,.5+.38*Math.sin(time*2.5),up,dt);else{fur(a,hs[near],'crown',.5,...strokes(time*.62),up,dt);fur(a,hs[far],'spine',.6,...strokes(time*.4+.45),up,dt);}
+          if(over)hs[far].lerp(at(a,want3,far?.27:-.27,.66,-.3),1-Math.exp(-10*dt));
+          set('kneel',{T:.35,bow:.38+.03*w,nod:-.1,tilt:.1*Math.sin(q*.9),grab:hs,high:over?1.3:.7,face:q%8<5?1:3});}k.parted();}
       yield*wait(.6,()=>set('stand',{T:.55}));}
     const REST={father:'read',mother:'tea',daughter:'phone'}[id];
     // sitting there for as long as it lasts
@@ -144,8 +153,12 @@ export function makeFolk(k){
   function*converse(t){talked=t;const ids=[...new Set(t.map(q=>q[0]))];for(let i=0;i<t.length;i++){const a=cast[t[i][0]];if(!a.P.on||view)break;for(const j of ids)cast[j].gaze={to:cast[j===a.id?t[(i||1)-(i?1:0)][0]:a.id],till:time+3.4};say(a,t[i][1]);yield*pause(2.1+t[i][1].length*.045);}}
   // ---- drawing. First the hands are sent to where they should be, then the pose is taken, then things go where the hands are
   function reach(a){const P=a.P,o=P.o,r=P.hold,[l,h]=a.hs,su=P.su;if(P.mode==='kneel'||P.mode==='sleep'&&r!=='tea1')return;const L=(x,y,z)=>at(a,l,x,y,z),R=(x,y,z)=>at(a,h,x,y,z),b=.012*Math.sin(time*6)*(1-su);
-    const rub=()=>cat.bones.chest.localToWorld(h.set(0,.34,-.05+.12*Math.sin(time*2.6)));
-    if(P.mode==='lap'){if(r==='paper'){cat.bones.chest.localToWorld(l.set(0,.34,-.05+.12*Math.sin(time*2.6)));cat.bones.hips.localToWorld(h.set(0,.36,.05+.16*Math.sin(time*2.6+1)));}else{if(r)L(-.4,1.34,-.4);else cat.bones.hips.localToWorld(l.set(0,.36,.05+.16*Math.sin(time*2.6+1)));rub();}o.grab=[l,h];return;}
+    if(P.mode==='lap'){ // the hand that is free, or both, and never one arm over the other; up in the air as long as he is still on his way
+      const both=!r||r==='paper',still=C.y>.6&&/sleep|loaf|sit|knead/.test(C.pose)&&Math.abs(wrap(C.h-(a.lh??9)))<.01,soon=1-Math.exp(-5/60),right=cat.bones.head.getWorldPosition(q3).sub(cat.bones.hips.getWorldPosition(q5)).dot(ahead(P,q4v,1,0,0))>=0;a.calm=still?(a.calm||0)+1/60:0;
+      // as long as he turns round and treads she opens her arms to make room for him
+      if(a.calm<.35){h.lerp(at(a,want3,.84,1.4,-.06),soon);if(both)l.lerp(at(a,want3,-.84,1.4,-.06),soon);}
+      else if(both){fur(a,right?h:l,'crown',.3,...strokes(time*.6+.4),0,1/60);fur(a,right?l:h,'spine',.25,...strokes(time*.42),0,1/60);}else fur(a,h,right?'crown':'spine',.25,...strokes(time*.46),0,1/60);
+      if(!both)L(-.66,1.42,-.3);a.lh=C.h;o.grab=[l,h];o.high=.7;return;}
     if(r==='tray'||r==='tea1'){L(lerp(-.25,-.17,su),lerp(1.44,1.13,su)+b,lerp(-.5,-.46,su));let hand=null;if(P.put>0||r==='tray'){R(.25,1.44-b,-.5);if(P.put>0)h.lerp(q3.set(...CUP).sub(ahead(P,q4v,0,.05,-.05)),P.put);hand=h;}o.grab=[l,hand];}
     else if(r==='tea'){L(-.12,1.15,-.48);const u=P.sip,n=near(u);R(.2,.93,-.44);if(n>0){hand0(a,h,lift(u),n);}o.grab=[l,h];}
     else if(r==='phone'){L(-.04,1.33,-.5);R(.1,1.36+.02*Math.max(0,Math.sin(time*5))*(Math.sin(time*.7)>0?1:0),-.55);o.grab=[l,h];}

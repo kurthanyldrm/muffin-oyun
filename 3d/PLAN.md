@@ -342,3 +342,11 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - The camera stands nearer (`FAR` 13) and sees the whole room; what is shown at first is a closer part of that picture (`snug` in home.js, `frameRoom` in main.js): 6.7 units of the back wall (`FILL`; the old picture that followed Muffin had 5.2), turned a little to the sofa (`EAST`). It follows nobody.
 - One finger on the floor looks to the sides, two fingers out show the whole room. Any other screen brings the first picture back.
 - What Muffin uses stands inside that picture unless it was moved by hand: tower beside the television, bowl in front with him behind it so that he eats towards the player, tray by the sofa, slipper in front. The aquarium and the stove stay on the left wall, a swipe away.
+
+## 23. Hands (28 December, 22:30)
+"While stroking it zooms far too fast, no zoom while stroking", "the hands of the people go into Muffin when they stroke him".
+- The picture stays where it is while he is stroked. Only two fingers change how close it is.
+- `touch.js`: a hand is sent to a real point of his skin, whatever pose he is in (`cat.feel(track, side, along)`; tracks: crown, spine, belly), and lies on it by its own thickness. A stroke goes along with the hair and comes back through the air (`strokes`, `fur` in folk.js).
+- On his back one hand rubs the belly, the other rests on her knee. On the lap no arm crosses the other; while he turns round to find his place the arms are open.
+- Elbows go out and up while stroking (`high`), so that no forearm cuts through his head.
+- tests/folk.py measures the depth of both hands and forearms against the real skin, thin and fat, kneeling and on all three laps.

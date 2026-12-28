@@ -5,6 +5,7 @@ import * as T from 'three';
 import {dist,field as makeField,grow,finish} from './grow.js';
 import {makeReal} from './real.js';
 import {lit,G,cut} from './light.js';
+import {feeler} from './touch.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 // bone name, parent, bind position. Forward is -z, up is +y, paws touch y=0.
 export const BONES=[['root',null,[0,0,0]],['hips','root',[0,.54,.34]],['chest','hips',[0,.55,-.12]],['head','chest',[0,.72,-.46]],
@@ -71,7 +72,7 @@ function rig(geo,shells){
   // scarf
   const red=lit({color:'#9f2a20',gloss:0.25,rim:.04,amb:1.4});const scarf=new T.Mesh(new T.TorusGeometry(.25,.034,10,28),red);scarf.scale.set(1,1,1.15);scarf.rotation.x=.95;const cp=BONES.find(b=>b[0]==='chest')[2];scarf.position.set(0,.66-cp[1],-.38-cp[2]);bones.chest.add(scarf);
   const flag=[];let par=bones.chest;for(let i=0;i<0;i++){const j=new T.Group();if(i)j.position.z=.15;else j.position.set(.05,.9-cp[1],-.2-cp[2]);par.add(j);const m=new T.Mesh(new T.BoxGeometry(.15+i*.012,.03,.17),red);m.position.z=.075;j.add(m);flag.push(j);par=j;}
-  const front=head.children.filter(o=>o!==maw&&!o.isLine&&!o.isBone&&!mark.has(o));const simple=[];group.traverse(o=>{if(!mark.has(o)&&mark.has(o.parent))simple.push(o);});let real=null,isReal=false;
+  const front=head.children.filter(o=>o!==maw&&!o.isLine&&!o.isBone&&!mark.has(o));const simple=[];group.traverse(o=>{if(!mark.has(o)&&mark.has(o.parent))simple.push(o);});let real=null,isReal=false,plain=null;
   const B=bones,rest={};for(const k in B)rest[k]=B[k].position.clone();
   // Legs are solved from where the paw has to be. In the side plane a vector is (y,z) and a
   // rotation about x by t is a complex multiply by e^(it), so angles simply add up.
@@ -85,7 +86,9 @@ function rig(geo,shells){
   const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1,creep:1,stretch:1,knead:1,squat:1,dig:1,loaf:1,wash:1,flank:1,leg:1,paw:1};
   const api={group,uni,eyeGlow:amber.uniforms.uEmit.value,bones:B,meshes,paws:{},fat:0,
     // the simple look is for running, the real one for wherever she is seen from close by. n: how many layers of fur
-    get real(){return isReal;},ready(ms){if(meshes[0].geometry!==STUB)return;if(!GEO){job??=body();const t=performance.now();let r;do r=job.next();while(!r.done&&(!ms||performance.now()-t<ms));if(!r.done)return true;GEO=r.value;job=null;}for(const m of meshes)m.geometry=GEO;return true;}, // true while there was something to do
+    get real(){return isReal;},
+    // a point of the coat, for the hand of somebody: see touch.js. fresh: the bones have moved since the last time
+    feel(k,x,u,out,nor,fresh){if(fresh)group.updateWorldMatrix(true,true);return(isReal?real.feel:plain??=feeler(meshes[0].geometry,skeleton))(k,x,u,out,nor);},ready(ms){if(meshes[0].geometry!==STUB)return;if(!GEO){job??=body();const t=performance.now();let r;do r=job.next();while(!r.done&&(!ms||performance.now()-t<ms));if(!r.done)return true;GEO=r.value;job=null;}for(const m of meshes)m.geometry=GEO;return true;}, // true while there was something to do
     look(on,n){if(on&&!real&&shells)real=makeReal({bones:B,list,group});on=on&&!!real;isReal=on;if(!on)this.ready();for(const o of simple)if(o!==maw)o.visible=!on;if(on){for(const m of meshes)m.visible=false;maw.visible=false;}if(real)real.show(on,n);},tone(f){if(isReal)real.tone(f);},
     // eyes, nose and mouth need not be drawn while she is only seen from behind
     face(on){if(!isReal)for(const o of front)o.visible=on;},

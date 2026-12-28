@@ -6,6 +6,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {dist,field,grow,finish} from './grow.js';
 import {lit,actor,OPT,cut} from './light.js';
 import {LIVE} from './shade.js';
+import {feeler} from './touch.js';
 const V=(...a)=>new T.Vector3(...a),sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},lerp=(a,b,t)=>a+(b-a)*t;
 const both=f=>[-1,1].flatMap(f),E=(b,c,r,k)=>Object.assign([b,'e',c,r],{k}),C=(b,p,q,ra,rb,k,flat)=>Object.assign([b,'c',p,q,ra,rb],{k,thin:flat});
 const EX=.147,EY=.838,HP=[0,.72,-.46];
@@ -98,7 +99,7 @@ export function makeReal({bones,list,group}){
       const bs=[[0,.03,.047,.98],[-.026,.05,.022,1],[.026,.05,.022,1],[-.064,-.042,.024,1],[-.023,-.076,.025,1],[.023,-.076,.025,1],[.064,-.042,.024,1]].map(([a,b,q,w])=>new T.SphereGeometry(q,12,8).scale(1.12*w,.5,1.12).translate(a,-.036,b));o.add(new T.Mesh(mergeGeometries(bs),bean));}}
   const g1=new T.Color(),st={c:0,p:.5};
   layers[0].layers.enable(LIVE); // the bare body throws the shadow
-  return{own,show(on,n){for(const o of own)if(o!==maw)o.visible=on;if(!on)maw.visible=false;else layers.forEach((m,i)=>m.visible=!n||i===0||i===LAY.length-1||Math.floor(i*n/LAY.length)!==Math.floor((i-1)*n/LAY.length));},
+  return{own,feel:feeler(geo,sk),show(on,n){for(const o of own)if(o!==maw)o.visible=on;if(!on)maw.visible=false;else layers.forEach((m,i)=>m.visible=!n||i===0||i===LAY.length-1||Math.floor(i*n/LAY.length)!==Math.floor((i-1)*n/LAY.length));},
     // ambient and rim light without their colour, brighter where the scene is
     tone(f){for(const[k,w]of[['uAmb',.8],['uRim',.72]]){const s=f[k].value,l=s.r*.2126+s.g*.7152+s.b*.0722,d=fr[k].value;d.setRGB(lerp(s.r,l*1.05,w),lerp(s.g,l,w),lerp(s.b,l*.97,w));}},
     face({closed,cross,wide,open,time}){const p=wide?.76:cross?.32:.6;st.p+=(p-st.p)*.12;eyes.forEach((e,i)=>{const u=e.material.uniforms;u.uP.value.set(st.p*.92,Math.min(.74,st.p*.92+.2));u.uLid.value=closed;e.rotation.set(.03*Math.sin(time*.9),.05*Math.sin(time*.63),0);});
