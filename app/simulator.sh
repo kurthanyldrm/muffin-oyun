@@ -1,17 +1,19 @@
 # starts the built app in a simulator, sends it a save and a sample message, and takes pictures (runs on a Mac only)
-set -x; APP=ios/build/Build/Products/Debug-iphonesimulator/App.app; ID=com.ekursoft.muffin; mkdir -p pictures
-ls -la "$APP" "$APP/public"
+set -x; APP=ios/build/Build/Products/Debug-iphonesimulator/App.app; ID=com.ekursoft.muffin; mkdir -p pictures; HERE=$PWD
 UD=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];l.sort(key=lambda q:q[0]);k=l[-1][0];p=[x for a,x in l if a==k];print((next((x for x in p if x['name'].endswith('Pro')),p[0]))['udid'])")
 xcrun simctl boot "$UD"; xcrun simctl bootstatus "$UD" -b
-brew tap wix/brew >/dev/null 2>&1; brew trust wix/brew >/dev/null 2>&1; brew install applesimutils >/dev/null 2>&1
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+for f in wix/brew/applesimutils cameroncooke/axe/axe; do brew tap "${f%/*}" 2>&1 | tail -2; brew trust "${f%/*}" 2>&1 | tail -1; brew install "$f" 2>&1 | tail -2; done
 xcrun simctl install "$UD" "$APP" || exit 1
 applesimutils --byId "$UD" --bundle $ID --setPermissions "notifications=YES" || echo "no permission for messages"
-(xcrun simctl spawn "$UD" log stream --level debug --predicate 'process == "App"' > pictures/log.txt 2>&1 &)
-P=$(xcrun simctl launch "$UD" $ID); echo "$P" | grep -q "$ID" || exit 1
-sleep 25; xcrun simctl io "$UD" screenshot pictures/1-start.png
-xcrun simctl openurl "$UD" "muffin://kayit/$(cat sample-save.txt)"; sleep 25; xcrun simctl io "$UD" screenshot pictures/2-moved-in.png
-xcrun simctl openurl "$UD" "muffin://dene"; sleep 2; xcrun simctl launch "$UD" com.apple.Preferences; sleep 7; xcrun simctl io "$UD" screenshot pictures/3-message.png
-sleep 4; xcrun simctl launch "$UD" $ID; sleep 10; xcrun simctl io "$UD" screenshot pictures/4-back.png
+pic(){ xcrun simctl io "$UD" screenshot "pictures/$1.png"; }
+# the system asks before one app may open another; somebody has to press the button
+url(){ xcrun simctl openurl "$UD" "$1"; sleep 5; pic "asks-$2"; axe tap --label Open --udid "$UD" || axe tap -x 275 -y 474 --udid "$UD"; }
+xcrun simctl launch --terminate-running-process --stdout="$HERE/pictures/out.txt" --stderr="$HERE/pictures/err.txt" "$UD" $ID || exit 1
+sleep 25; pic 1-start
+url "muffin://kayit/$(cat sample-save.txt)" save; sleep 4; pic 2-arrived; sleep 22; pic 3-moved-in
+url "muffin://dene" message; sleep 1; xcrun simctl launch "$UD" com.apple.Preferences; for i in 1 2 3 4; do sleep 2; pic 4-message-$i; done
+sleep 3; xcrun simctl launch "$UD" $ID; sleep 8; pic 5-back
+axe tap -x 200 -y 822 --udid "$UD"; sleep 9; pic 6-run
 xcrun simctl spawn "$UD" launchctl list | grep $ID || { echo "the app is not running any more"; exit 1; }
-grep -iE "JS Eval error|⚡️  \[error\]|SyntaxError|TypeError" pictures/log.txt | head -20
 exit 0

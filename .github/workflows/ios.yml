@@ -32,6 +32,6 @@ jobs:
         if: always()
         working-directory: app/pictures
         run: |
-          grep -a "⚡" log.txt | tail -300 > said.txt; rm -f log.txt; for f in *.png; do sips -Z 1100 "$f" >/dev/null; done
+          cat out.txt err.txt 2>/dev/null | cut -c1-400 | tail -400 > said.txt; rm -f out.txt err.txt; for f in *.png; do sips -Z 1100 "$f" >/dev/null; done
           git init -q -b ios-pictures; git add -A; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA:0:7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures
