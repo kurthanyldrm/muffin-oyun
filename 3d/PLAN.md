@@ -336,3 +336,9 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - So there is a ceiling with its mouldings, the lamp hangs in the middle of the room, the shell reaches to z=17, and whoever leaves goes out to the side in front, past the edge of the picture (`door` in folk.js).
 - The floor in front is part of the room now: Muffin, balls, the moth and the feather come up to `FRONT` (prey.js), called he comes there, the slipper lies there.
 - The end of the aquarium faces the player: water in layers, plants, bubbles. The mirror in the floor fades towards the front, where it only showed coloured stains.
+
+## 22. Closer (28 December, 22:10)
+"Can it be closer", then "a touch further away than before the surveillance camera is enough".
+- The camera stands nearer (`FAR` 13) and sees the whole room; what is shown at first is a closer part of that picture (`snug` in home.js, `frameRoom` in main.js): 6.7 units of the back wall (`FILL`; the old picture that followed Muffin had 5.2), turned a little to the sofa (`EAST`). It follows nobody.
+- One finger on the floor looks to the sides, two fingers out show the whole room. Any other screen brings the first picture back.
+- What Muffin uses stands inside that picture unless it was moved by hand: tower beside the television, bowl in front with him behind it so that he eats towards the player, tray by the sofa, slipper in front. The aquarium and the stove stay on the left wall, a swipe away.

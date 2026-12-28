@@ -34,7 +34,7 @@ function furniture(){
   const scallop=(w,y,z,x=0)=>[part(box(w,.12,.02,.004),LACE,[x,y,z]),...Array.from({length:Math.round(w/.2)},(_,i)=>part(cyl(.075,.075,.018,8),LACE,[x-w/2+.1+i*.2,y-.07,z],[Y90,0,0]))];
   // a white vase with blue rings and carnations
   F.vase=prop({shiny:[part(lathe([[0,0],[.13,0],[.24,.16],[.25,.3],[.14,.48],[.09,.56],[.12,.66]],22),'#e6e1d4'),...[[.215,.13],[.252,.24],[.215,.38],[.115,.63]].map(([q,y],k)=>part(tor(q,.014,6,24),k%2?'#2f5a86':'#3f78a0',[0,y,0],[Y90,0,0])),...Array.from({length:6},(_,k)=>part(sph(.045,8,6),'#2f5a86',[Math.cos(k*1.047)*.235,.31,Math.sin(k*1.047)*.235],[0,-k*1.047,0],[.35,1.3,1]))],fabric:Array.from({length:7},(_,k)=>part(cone(.1,.13,9),['#b5362a','#c65a44','#a12a22'][k%3],[Math.cos(k*2.4)*(.05+k*.028),1.0+(k%3)*.09,Math.sin(k*2.4)*(.05+k*.028)],[Math.PI,k,0])).concat(Array.from({length:7},(_,k)=>part(cyl(.011,.011,.42,5),'#54703f',[Math.cos(k*2.4)*(.03+k*.012),.8,Math.sin(k*2.4)*(.03+k*.012)])))});
-  F.rug=prop({kilim:[part(new T.PlaneGeometry(5.6,3.7),'#ffffff',[0,.02,0],[-Y90,0,0])],fabric:[-1,1].flatMap(q=>Array.from({length:30},(_,k)=>part(new T.BoxGeometry(.24,.012,.035),'#d9ccaa',[q*2.9,.012,-1.78+k*.1228],[0,((k*7)%5-2)*.09,0])))});
+  F.rug=prop({kilim:[part(new T.PlaneGeometry(4.6,3.04),'#ffffff',[0,.02,0],[-Y90,0,0])],fabric:[-1,1].flatMap(q=>Array.from({length:30},(_,k)=>part(new T.BoxGeometry(.24,.012,.035),'#d9ccaa',[q*2.38,.012,-1.46+k*.1007],[0,((k*7)%5-2)*.09,0])))});
   // enamel bowls with a blue rim
   F.bowl=prop({shiny:[-.42,.42].flatMap(x=>[part(lathe([[0,.02],[.26,.02],[.4,.18],[.38,.18],[.25,.06],[0,.06]],26),'#e4dfd2',[x,0,0]),part(tor(.39,.018,6,28),'#2f4f78',[x,.18,0],[Y90,0,0])]).concat([part(cyl(.33,.33,.012,24),'#8fb0b4',[.42,.13,0])]),fabric:[part(sph(.28,16,8),'#8a5a34',[-.42,.12,0],[0,0,0],[1,.36,1])]});
   F.photo=(()=>{const w=1.7,g=new T.PlaneGeometry(w,w),u=g.attributes.uv;for(let k=0;k<4;k++)u.setX(k,(u.getX(k)*.992+.004)/3);return prop({art:[part(g,'#ffffff',[0,3.75,.08],[0,0,0],1,1.15)],prop:[...[-1,1].map(q=>part(box(w+.3,.15,.12,.03),WAL,[0,3.75+q*(w/2+.075),.06])),...[-1,1].map(q=>part(box(.15,w+.3,.12,.03),WAL,[q*(w/2+.075),3.75,.06]))]});})();
@@ -55,8 +55,8 @@ function furniture(){
   return F;
 }
 // where things stand and where Muffin stands to use them: x, z, turn / x, z, heading
-const AT={table:[.75,-6.6,0],rug:[0,-3.9,0],bowl:[3.55,-4.45,-1.57],shoe:[1.45,-.75,-.6],photo:[-1.25,-D+.02,0],
-  yarn:[-.7,-2.6,0],bed:[-1.3,-6.7,0],post:[-3.35,-2.25,0],nip:[3.62,-3.35,0],tree:[-3.23,-8.2,0],tower:[-3.2,-1.05,.35],tank:[-3.5,-3.92,1.57],robot:[1.0,-4.9,0],fire:[-W+.02,-6.15,1.57],tray:[3.35,-2.2,1.57]};
+const AT={table:[.75,-6.6,0],rug:[-.18,-3.6,0],bowl:[1.55,-1.6,3.14],shoe:[-.2,-.78,.5],photo:[-1.25,-D+.02,0],
+  yarn:[-.7,-2.6,0],bed:[-1.3,-6.7,0],post:[-2.42,-4.35,0],nip:[-1.45,-.92,0],tree:[-3.23,-8.2,0],tower:[-1.86,-5.55,.3],tank:[-3.5,-2.1,1.57],robot:[1.0,-4.9,0],fire:[-W+.02,-6.15,1.57],tray:[2.45,-4.3,1.57]};
 // what belongs to him has his size, the rest the size of people
 const SC={bed:Q,post:Q,nip:Q,tower:Q,bowl:Q,tray:Q,robot:Q};
 // what can be moved, how it may stand (wall: only along the walls, its back to them), and its half width and depth
@@ -337,10 +337,14 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
   // Otherwise the whole room at once, always from the same place, as somebody sees it who stands in the door: at the height of the
   // eyes and almost level, everybody in the picture, the camera follows nobody. The walls decide how wide the lens is; what is left
   // between the head and the bar (area: where the head ends and the bar begins, as parts of the height) goes to ceiling and floor
-  let fit=null,fitKey='';const FAR=21,LY=1.9,LZ=-4.6,NEAR=-.4,TILT=6*Math.PI/180,SIDE=3.6,OVER=.52;
+  // On a tall screen that would make everybody small, so the picture is shown closer from the start (snug: how much, and how far
+  // down its middle lies, in heights of the screen): a little less than the back wall fills the width, more of the sofa than
+  // of the stove, because that is where people sit. A finger on the floor looks to the sides
+  let fit=null,fitKey='';const snug={k:1,x:0,y:0},FAR=13,LY=1.9,LZ=-4.6,NEAR=-.4,TILT=6*Math.PI/180,SIDE=3.6,FILL=3.35,EAST=.5,OVER=.5;
   function whole(a){const[A,B]=api.area,key=[a,A,B].map(v=>v.toFixed(3)).join();if(key===fitKey)return fit;fitKey=key;
-    const c=Math.cos(TILT),s=Math.sin(TILT),v=(y,z)=>((y-LY)*c-(z-LZ)*s)/(FAR-(y-LY)*s-(z-LZ)*c),top=v(TOP+.05,-D),low=v(0,NEAR),k=Math.max(SIDE/a/(FAR-(-2.4-LZ)*c),(top-low)/(2*(B-A-.02))),rest=B-A-(top-low)/(2*k);
-    return fit=[[0,LY+FAR*s,LZ+FAR*c],[0,LY,LZ],2*Math.atan(k)*180/Math.PI,(1-top/k)/2-A-rest*OVER];}
+    const c=Math.cos(TILT),s=Math.sin(TILT),v=(y,z)=>((y-LY)*c-(z-LZ)*s)/(FAR-(y-LY)*s-(z-LZ)*c),top=v(TOP+.05,-D),low=v(0,NEAR),k=Math.max(SIDE/a/(FAR-(-2.4-LZ)*c),(top-low)/(2*(B-A-.02))),tall=(top-low)/(2*k),at=A+(B-A-tall)*OVER;
+    snug.k=clamp(Math.min(k*a*(FAR+(D+LZ)*c)/FILL,(B-A-.01)/tall),1,2);snug.x=EAST/(2*k*a*(FAR+(D+LZ)*c))*clamp((snug.k-1)*4,0,1);snug.y=at-.5-(A+(B-A-tall*snug.k)*OVER-.5)/snug.k;
+    return fit=[[0,LY+FAR*s,LZ+FAR*c],[0,LY,LZ],2*Math.atan(k)*180/Math.PI,(1-top/k)/2-at];}
   let time=0,snore=1.5,sleepy=true;const cam={x:0},cp=new T.Vector3(0,5,8),cl=new T.Vector3(0,.9,-4.5);let jump=true,pan=0,shot=null,shift=0;
   let lens=.3;function life(dt){room();shoeStep(dt);glass.step(time,{wx,dark:halo>.7?1:0,boom:deco.kind==='lights'&&halo>.7});deco.step(time,Object.values(folk.cast).map(a=>a.m).filter(Boolean));tray.step(time);telly.step(time);if(wakeTill&&time>wakeTill){wakeTill=0;sleepy=true;}if(mend&&time>mend)vase1();if(carried){const m=mouth(tmp);carried.p.copy(m);carried.p.y-=.02;carried.v?.set(0,0,0);}if(gem){gem.g.position.copy(gem.p);if(gem.lie){gem.g.rotation.y+=dt*.9;gem.g.position.y=.08+.03*Math.sin(time*3);}GLOW.visible=!!gem.lie;GLOW.position.set(gem.p.x,.05,gem.p.z);GLOW.scale.setScalar(1.05+.1*Math.sin(time*4));}
     if(Math.abs(C.roll)>.05||petting>0){const far=(p,q)=>{const dx=p.x-C.x,dz=p.z-C.z,d=Math.hypot(dx,dz)||1;if(d<q){const x=p.x+(dx/d||1)*2.4*dt,z=p.z+dz/d*2.4*dt,k=p===br?.8*Q:.25;if(nav.gap(x,z,1)>=k||nav.gap(x,z,1)>nav.gap(p.x,p.z,1)){p.x=x;p.z=z;}}};far(br,2.1*Q);far(ball.position,1.9*Q);} // room to roll
@@ -413,7 +417,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     zone(cam,nx,ny){let best='head',bd=9;const at=(n,b,x,y,z,w=1)=>{cat.bones[b].localToWorld(tmp.set(x,y,z)).project(cam);const d=Math.hypot((tmp.x-nx)*cam.aspect,tmp.y-ny)*w;if(d<bd){bd=d;best=n;}};at('head','head',0,.42,-.15);at('chin','head',0,-.12,-.3);at('back','hips',0,.3,-.1);at('back','hips',0,.25,.15);at(Math.abs(C.roll)>.4?'belly':'back','chest',0,Math.abs(C.roll)>.4?-.15:.2,.15);at('tail','t3',0,0,0,1.15);at('tail','t5',0,0,0,1.15);return best;},
     // the scoop follows the finger; what it meets goes over the rim into the bag
     scoop(x,z){if(x===undefined){tray.rest();return;}const[a,b,r]=AT.tray,c=Math.cos(r),n=Math.sin(r),u=clamp(((x-a)*c-(z-b)*n)/Q,-.62,.62),v=clamp(((x-a)*n+(z-b)*c)/Q,-.4,.4),s=tray.scoop;x=a+(u*c+v*n)*Q;z=b+(v*c-u*n)*Q;s.position.set(u,.24,v);s.rotation.set(-.25,0,0);if(Math.random()<.25)puff(tmp.set(x,.16,z),1,['#cdbf9f'],.6);const o=tray.take(u,v);if(o){puff(tmp.set(x,.26,z),7,['#a08a62','#cdbf9f','#8f7a55'],2.6);api.onScoop?.();}},
-    get plot(){return plot;},get guilty(){return time<guilty;},call(x,z){if(film||petting>0||absent||plot)return;told=time+4;act(function*(){const q=room().roomy(clamp(x,-3.2,3.2),clamp(z,-8,.3),1.05*Q);yield*walk(q.x,q.z,Math.hypot(q.x-C.x,q.z-C.z)>1.8,undefined,1);yield*face(toCam());yield*wait(4,'sit');});},
+    snug,get plot(){return plot;},get guilty(){return time<guilty;},call(x,z){if(film||petting>0||absent||plot)return;told=time+4;act(function*(){const q=room().roomy(clamp(x,-3.2,3.2),clamp(z,-8,.3),1.05*Q);yield*walk(q.x,q.z,Math.hypot(q.x-C.x,q.z-C.z)>1.8,undefined,1);yield*face(toCam());yield*wait(4,'sit');});},
     spots(){const l=[['eat',{x:AT.bowl[0],z:AT.bowl[1]},.12],['tray',{x:AT.tray[0],z:AT.tray[1]},.2],['look',{x:1.9,z:-8.9},3.4]];for(const k in own)if(own[k].visible&&DO[k])l.push([k,own[k].position,{tree:2,tower:1,tank:1.7,fire:1,post:.65,nip:.4}[k]||.2]);if(has('bed'))l.push(['nap',own.bed.position,.2]);if(folk.couch)l.push(['sofa',{x:COUCH[0],z:COUCH[2]},COUCH[1]+.1]);return l;},telly,TV,
     quiet(){think.visible=false;},
     // for the photograph he turns round and poses, wherever he was going; a moment later he goes on as if nothing had happened
