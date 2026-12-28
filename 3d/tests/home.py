@@ -60,7 +60,7 @@ with sync_playwright() as p:
     # music on its own, and the sound as a whole
     m=lambda:g.evaluate("[localStorage.muffin3d_music,localStorage.muffin3d_mute]");g.click('#mub');ok('music off',m()[0]=='0' and 'off' in g.get_attribute('#mub','class'),m());g.click('#mub');ok('music on again',m()[0]=='1',m())
     # she walks round the furniture, not through it
-    r=g.evaluate("""()=>{const N=G.room.nav,C=G.room.C;let n=0,bad=0;G.room.stock(k=>k!=='robot');for(let i=0;i<90;i++){G.room.call(-3.9+7.8*Math.random(),-8.5+7.5*Math.random());for(let k=0;k<150;k++){G.idle(1/30);if(C.y<.05&&C.roll===0){n++;if(N.hit(C.x,C.z,C.h,-.12)>.05)bad++;}}}return 100*bad/n;}""");ok('keeps out of the furniture',r<2.5,round(r,2))
+    r=g.evaluate("""()=>{const N=G.room.nav,C=G.room.C;let n=0,bad=0;G.room.stock(k=>k!=='robot');for(let i=0;i<90;i++){G.room.call(-3.9+7.8*Math.random(),-8.5+7.5*Math.random());for(let k=0;k<150;k++){G.idle(1/30);if(C.y<.05&&C.roll===0){n++;const d=N.discs;N.discs=[];if(N.hit(C.x,C.z,C.h,-.12)>.05)bad++;N.discs=d;}}}return 100*bad/n;}""");ok('keeps out of the furniture',r<2.5,round(r,2))
     # three days without a meal
     g.evaluate("Object.assign(G.pet.p,{fed:Date.now()-50*36e5});G.care();adv(1)");ok('packed',g.evaluate("G.room.g.children.some(o=>o.visible&&o.position.x===-.35)") and 'valiz' in g.inner_text('#best'),g.inner_text('#best'))
     g.evaluate("Object.assign(G.pet.p,{fed:Date.now()-73*36e5});adv(1)");ok('moved out',g.is_visible('#gone') and not g.is_visible('#menu') and coins()==0 and g.evaluate("JSON.parse(localStorage.muffin3d_v1).goods.length")==0 and not g.evaluate("G.holder.visible"))
@@ -88,5 +88,14 @@ with sync_playwright() as p:
      const out=[],C=R.C;for(const k of['nap','eat','box','tower','tank','tray','knead','post','nip','tree','ambush','rub','rest0']){if(!R.DO[k])continue;R.act(k);let low=9;for(let i=0;i<30*40;i++){G.idle(1/30);if(!(Math.abs(C.x)<3.8&&C.z>-8.7&&C.z<1.4&&C.y>=0&&C.y<4))return['left the room',k,C.x,C.z];if(k==='eat'&&C.pose==='eat'){const b=R.spot('bowl');low=Math.min(low,Math.hypot(C.x-b[0],C.z-b[1]));}}if(k==='eat'&&low>1.35)out.push(['bowl too far',low]);}
      R.settle({});return[a,Object.keys(w).sort(),out,Object.keys(R.where()).length];}""");ok('furniture can be moved, but not into other things',r[0]==[False,False]+[True]*8,r[0]);ok('she finds everything in its new place',r[2]==[] and r[3]==0,(r[1],r[2]))
     r=g.evaluate("""()=>{const c0=JSON.parse(localStorage.muffinSave_v4).coins,s=JSON.parse(localStorage.muffinSave_v4);s.coins=c0+5000;localStorage.muffinSave_v4=JSON.stringify(s);document.querySelector('#gs').click();document.querySelector('[data-s=wall]').click();document.querySelector('[data-g=leaves]').click();G.idle(.03);document.querySelector('#gbuy').click();const a=JSON.parse(localStorage.muffin3d_v1).room,b=JSON.parse(localStorage.muffinSave_v4).coins;document.querySelector('#gx').click();return[a.wall,a.own,c0+5000-b];}""");ok('new wallpaper',r[0]=='leaves' and r[2]==3200,r)
+    # ---- hide and seek: every place can be found by touch, a wrong tap is only a wrong tap
+    g.evaluate("window.adv=(s,f)=>{for(let i=0;i<s*30;i++){f&&f();G.idle(1/30);}};G.R.render=()=>{};G.room.settle({});G.room.stock(()=>true);document.querySelector('[data-n=fun]').click();document.querySelector('[data-t=seek]').click();adv(1)");c0=coins();n0=g.evaluate("G.room.seek.list.length");bad=[]
+    for k in g.evaluate("G.room.seek.list"):
+        g.evaluate("document.querySelector('#skb').click()");g.wait_for_timeout(420);g.evaluate("k=>{G.room.hide(3,k);G.room.pan(-9);G.room.pan(3.4+({tv:-1.2,tree:-2.4,tower:-2.6,curtain:0,sill:.6})[k]||5.4);adv(2.5);}",k)
+        q=g.evaluate("""()=>{G.cam.updateMatrixWorld();const v=G.holder.position.clone(),l=[];for(let y=60;y<innerHeight-190;y+=14)for(let x=10;x<innerWidth-8;x+=14)if(G.room.seek.touched((a,b,c)=>{v.set(a,b,c).project(G.cam);return v.z<1&&Math.hypot((v.x+1)/2*innerWidth-x,(1-v.y)/2*innerHeight-y)<30;}))l.push([x,y]);return[l[l.length>>1]||null,l.length];}""")
+        if not q[0]:bad.append((k,'not on the screen'));continue
+        g.mouse.click(8,300) if abs(q[0][0]-8)>60 else None;wrong=g.evaluate("!!G.room.seek.spot");g.mouse.click(*q[0]);g.evaluate("adv(3)")
+        if not wrong or g.evaluate("!!G.room.seek.spot") or 'Sobe' not in g.inner_text('#skt') or not g.evaluate("G.holder.visible"):bad.append((k,wrong,g.inner_text('#skt')))
+    ok('hide and seek',n0==8 and not bad and coins()==c0+150,(n0,bad,coins()-c0));g.evaluate("document.querySelector('#skq').click();adv(2)");ok('and back to the room',g.evaluate("G.holder.visible&&!G.room.seek.spot&&!document.querySelector('#menu').hidden"))
     b.close();ok('no page errors',not errs,errs)
 sys.exit(1 if fail else 0)

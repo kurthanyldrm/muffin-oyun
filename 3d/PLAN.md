@@ -285,4 +285,5 @@ The owner's idea: the room is where people want to be, and they run to be able t
 - `flat.js` is the real living room, drawn by eye after photos from the owner (the photos themselves are not in the repository and nobody in them is shown): off-white corner sofa under the window, dark curtains with white net, the round grey table that slides over the seat, walnut cabinet with the television, the tall plant, black radiator, black lamp with amber bulbs, white mouldings. `SEAT`, `LAP`, `COUCH`, `TV`, `LAMP` say where things are for everybody else.
 - `telly.js`: five channels, a tap changes them; the weather channel tells what `clock.js` has outside. Muffin watches, bats at birds and fish, and sits down in front of the screen, which is commented on from the sofa.
 - What was saved about furniture is checked against the new room when it is loaded; what no longer fits goes back to its first place.
-- Next: hide and seek, visits by link, album, rain and snow on the window, special days.
+- `seek.js`: hide and seek, eight places. There is always a bit of her left over: ears, tail, two eyes in the dark. The body stands inside a wall or a piece of furniture. The family knows where she went: a tap on them is a hint. Five finds a day are paid.
+- Next: visits by link, album, rain and snow on the window, special days.
