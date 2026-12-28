@@ -370,7 +370,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     end();}
   const putDown=()=>{if(eating)return;if(held){held.visible=false;held.placed=0;}held=hand=null;};
   const api={g,C,GOODS,DO,act,nav,br,get film(){return film;},tray,vase,feather,wool,school,get petting(){return petting>0;},get hissing(){return !!hissing;},get sleepy(){return sleepy;},ball,bot,gift,moth,paper,get doing(){return now;},
-    show(on){g.visible=on;if(on){vase0();sleepy=true;love=0;C.roll=0;C.y=0;jump=true;pan=0;shot=null;film=null;posing='';hissing=sulk=petT=0;putDown();dot.visible=comb.visible=false;if(!run)Object.assign(C,{x:0,z:-3,h:Math.PI});run=null;folk.reset(1);}else{purr(0);purrV=0;film=null;shot=null;}},
+    show(on){g.visible=on;if(on){vase0();sleepy=true;love=0;C.roll=0;C.y=0;jump=true;pan=0;shot=null;film=null;posing='';hissing=sulk=petT=0;putDown();dot.visible=comb.visible=false;if(!run)Object.assign(C,{x:0,z:-3,h:Math.PI});run=null;folk.reset(1);}else{purr(0);purrV=0;film=null;shot=null;folk.rush();}},
     stock(fn,bad=broken){has=fn;broken=bad;for(const k in own)own[k].visible=fn(k);heap();},heap(){return FRAIL.filter(k=>heaps[k]?.visible).map(k=>[k,AT[k]]);},
     try(k){for(const q in own)own[q].visible=has(q)||q===k;heap();focus=k;},
     leave(){focus=null;api.stock(has);},

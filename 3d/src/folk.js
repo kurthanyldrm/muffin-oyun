@@ -174,6 +174,8 @@ export function makeFolk(k){
     // home (awake 1) they are up to something already
     reset(awake){const a=awake?cast[lady.who]:lead();for(const i of IDS){const b=cast[i];if(b!==a&&(awake||!b.P.seat||b.P.at==='mid'))b.gone();b.gaze=null;}mover=null;here=false;view='';later=null;speaker=a;a.sit('mid');a.run=null;for(const o of ALL)o.visible=false;cup=0;plan=null;if(!awake)return;
       a.run=a.stay(1);plan=director(1);if(!night()&&Math.random()<.6){const b=cast[pick(IDS.filter(i=>i!==a.id))];b.sit('left');b.run=b.stay();}},
+    // the run begins: whoever sits in the middle gets up and goes after him, so the body has to be back in the hands of the chase
+    rush(){const a=lead();mover=null;for(const i of IDS)away(cast[i]);lady.call(a.id);her.visible=true;return a.id;},
     // while somebody jumps up in a scene of its own, the others go on sitting there
     scene(dt,t,f){time=t;const a=lead();for(const i of IDS){const b=cast[i];if(b!==a&&b.P.on&&b.run&&b.run.next(dt).done)b.run=null;}const was=mover;mover=a;if(lady.who!==a.id||lady.now.root.parent!==her)lady.call(a.id);away(a);for(const i of IDS){const b=cast[i];if(b===a)continue;if(b.P.on)show(b,dt);else away(b);}f();mover=was===a?null:was;yours.visible=cup>0;},
     get P(){return(mover||lead()).P;},get mover(){return mover;},get asleep(){return on('mid')?.P.mode==='sleep';},get sits(){const a=on('mid');return!!a&&!a.wish;},get reads(){return on('mid')?.P.mode==='read';},get where(){return mover?'room':seated().length?'seat':'';},get couch(){return!taken('end');},get count(){return people().length;},
