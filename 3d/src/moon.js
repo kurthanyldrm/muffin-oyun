@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {cut} from './light.js';
 export const SEEN=5; // layer of the things that the parquet mirrors
-const DIR=[-.26,-.66],X0=1.1,WX=1.6,Y0=2.25,WY=2.55,Z0=-8.9; // the way of the light for every metre into the room; the panes
+const DIR=[-.26,-.66],X0=1.1,WX=1.6,Y0=1.95,WY=2.2,Z0=-8.9; // the way of the light for every metre into the room; the panes
 const PANE=`float pane(vec2 u,float e){vec2 a=smoothstep(vec2(0.),vec2(e,e*.7),u)*smoothstep(vec2(0.),vec2(e,e*.7),1.-u);return a.x*a.y*smoothstep(.0,e*.8,abs(u.x-.5)-.025);}`;
 export function makeMoon(){
   const g=new T.Group(),time={value:0},tint={value:new T.Vector3(.24,.33,.36)},wet={v:1},mat=(vs,fs,o={})=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{t:time,k:{value:1},tint},vertexShader:vs,fragmentShader:fs,...o});

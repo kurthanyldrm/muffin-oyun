@@ -5,9 +5,9 @@ export const BODY=[[.62,.4],[0,.45],[-.45,.38]]; // how far ahead of her middle,
 // places around a point, the nearest first
 const AROUND=(()=>{const l=[];for(let i=-45;i<=45;i++)for(let j=-45;j<=45;j++)l.push([i*.2,j*.2,Math.hypot(i,j)*.2]);return l.sort((a,b)=>a[2]-b[2]);})();
 export class Nav{
-  constructor(x0,x1,z0,z1){Object.assign(this,{x0,x1,z0,z1,w:Math.round((x1-x0)/C),h:Math.round((z1-z0)/C),things:{},discs:[]});this.d=new Float32Array(this.w*this.h).fill(99);}
+  constructor(x0,x1,z0,z1,q=1){Object.assign(this,{x0,x1,z0,z1,body:BODY.map(b=>b.map(v=>v*q)),q,w:Math.round((x1-x0)/C),h:Math.round((z1-z0)/C),things:{},discs:[]});this.d=new Float32Array(this.w*this.h).fill(99);}
   // a thing's footprint, from the triangles of its model between shin and shoulder height
-  add(name,tris,lo=.15,hi=1.6){const s=this.things[name]??=new Uint8Array(this.w*this.h),dot=(x,z)=>{const i=Math.floor((x-this.x0)/C),j=Math.floor((z-this.z0)/C);if(i>=0&&j>=0&&i<this.w&&j<this.h)s[j*this.w+i]=1;};
+  add(name,tris,lo=.12,hi=1){const s=this.things[name]??=new Uint8Array(this.w*this.h),dot=(x,z)=>{const i=Math.floor((x-this.x0)/C),j=Math.floor((z-this.z0)/C);if(i>=0&&j>=0&&i<this.w&&j<this.h)s[j*this.w+i]=1;};
     for(let q=0;q<tris.length;q+=9){const a=tris.subarray(q,q+3),b=tris.subarray(q+3,q+6),c=tris.subarray(q+6,q+9);if(Math.max(a[1],b[1],c[1])<lo||Math.min(a[1],b[1],c[1])>hi)continue;
       const L=(p,r)=>Math.hypot(p[0]-r[0],p[1]-r[1],p[2]-r[2]),n=Math.max(1,Math.ceil(Math.max(L(a,b),L(b,c),L(a,c))/.07));for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,t=1-u-v,y=a[1]*t+b[1]*u+c[1]*v;if(y>=lo&&y<=hi)dot(a[0]*t+b[0]*u+c[0]*v,a[2]*t+b[2]*u+c[2]*v);}}}
   // which things stand in the room now
@@ -17,7 +17,7 @@ export class Nav{
   // free space around a point: furniture, walls, and round things that may move (discs: x, z, radius)
   gap(x,z,skip){const i=Math.min(this.w-1,Math.max(0,Math.floor((x-this.x0)/C))),j=Math.min(this.h-1,Math.max(0,Math.floor((z-this.z0)/C)));let g=Math.min(this.d[j*this.w+i],x-this.x0,this.x1-x,z-this.z0,this.z1-z);if(!skip)for(const q of this.discs)g=Math.min(g,Math.hypot(x-q[0],z-q[1])-q[2]);return g;}
   // how deep the body is in something, 0 when it is clear
-  hit(x,z,h,more=0){let s=0;const a=-Math.sin(h),b=-Math.cos(h);for(const[o,r]of BODY){const g=r+more-this.gap(x+a*o,z+b*o);if(g>0)s+=g;}return s;}
+  hit(x,z,h,more=0){let s=0;const a=-Math.sin(h),b=-Math.cos(h);for(const[o,r]of this.body){const g=r+more-this.gap(x+a*o,z+b*o);if(g>0)s+=g;}return s;}
   // which way round to turn on the spot: 1, -1, or 0 when neither is free
   sweep(x,z,h0,h1){const a=wrap(h1-h0),way=d=>{const t=d>0?(a<0?a+TAU:a):(a>0?a-TAU:a),n=Math.max(1,Math.ceil(Math.abs(t)/.25));let s=0;for(let i=1;i<=n;i++)s=Math.max(s,this.hit(x,z,h0+t*i/n));return s;},s=a>=0?1:-1;if(Math.abs(a)<.1)return s;const p=way(s);if(p<.03)return s;const q=way(-s);return q<.03?-s:p<=q+.05?(p<.12?s:0):q<.12?-s:0;}
   line(x0,z0,x1,z1,back){const L=Math.hypot(x1-x0,z1-z0),h=Math.atan2(x0-x1,z0-z1)+(back?Math.PI:0),n=Math.max(1,Math.ceil(L/.1));for(let i=0;i<=n;i++)if(this.hit(x0+(x1-x0)*i/n,z0+(z1-z0)*i/n,h)>.02)return false;return true;}
@@ -25,7 +25,7 @@ export class Nav{
   near(x,z,h,more=.03){let best=null,bs=1e9;const f=(a,b)=>typeof h==='function'?h(a,b):h,test=(a,b)=>{const D=Math.hypot(a-x,b-z);if(D>=bs)return;let s=9;if(h===undefined)for(let k=0;k<8;k++)s=Math.min(s,this.hit(a,b,k*TAU/8,more));else s=this.hit(a,b,f(a,b),more);s=D+s*25;if(s<bs){bs=s;best={x:a,z:b,h:f(a,b)};}};
     for(const[a,b,D]of AROUND){if(D>=bs)break;const u=x+a,v=z+b;if(!D||u>this.x0+.5&&u<this.x1-.5&&v>this.z0+.5&&v<this.z1-.5)test(u,v);}return best;}
   // nearest place with room to turn right round, or to roll over
-  roomy(x,z,r=1.12){let best={x,z},bs=1e9;const test=(a,b)=>{const s=Math.hypot(a-x,b-z)+Math.max(0,r-this.gap(a,b))*25;if(s<bs){bs=s;best={x:a,z:b};}};for(const[a,b,D]of AROUND){if(D>=bs)break;const u=x+a,v=z+b;if(!D||u>this.x0+.5&&u<this.x1-.5&&v>this.z0+.5&&v<this.z1-.5)test(u,v);}return best;}
+  roomy(x,z,r=1.12*this.q){let best={x,z},bs=1e9;const test=(a,b)=>{const s=Math.hypot(a-x,b-z)+Math.max(0,r-this.gap(a,b))*25;if(s<bs){bs=s;best={x:a,z:b};}};for(const[a,b,D]of AROUND){if(D>=bs)break;const u=x+a,v=z+b;if(!D||u>this.x0+.5&&u<this.x1-.5&&v>this.z0+.5&&v<this.z1-.5)test(u,v);}return best;}
   // way from one place and direction to another: a list of points. Squeezing through something is possible but very dear,
   // so she always gets out of a tight spot and never chooses one. A generator: it hands back control now and then, so that
   // thinking about it is spread over a few frames
@@ -33,7 +33,7 @@ export class Nav{
     if(Math.hypot(x1-x0,z1-z0)<.12)return[[x1,z1]];
     {const h=Math.atan2(x0-x1,z0-z1);if(this.line(x0,z0,x1,z1)&&this.sweep(x0,z0,h0,h)&&(h1===undefined||this.sweep(x1,z1,h,h1)))return[[x1,z1]];}
     const S=.2,w=Math.round((this.x1-this.x0)/S),n=Math.round((this.z1-this.z0)/S),X=i=>this.x0+(i+.5)*S,Z=j=>this.z0+(j+.5)*S,I=(x,m,k)=>Math.min(k-1,Math.max(0,Math.floor((x-m)/S))),K=h=>((Math.round(h/TAU*8)%8)+8)%8;
-    const N=w*n*8,cost=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),hit=new Float32Array(N).fill(-1),at=s=>{if(hit[s]<0){const k=s%8,c=(s-k)/8,i=c%w,j=(c-i)/w;hit[s]=this.hit(X(i),Z(j),k*TAU/8)*60+this.hit(X(i),Z(j),k*TAU/8,.18)*1.2;}return hit[s];};
+    const N=w*n*8,cost=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),hit=new Float32Array(N).fill(-1),at=s=>{if(hit[s]<0){const k=s%8,c=(s-k)/8,i=c%w,j=(c-i)/w;hit[s]=this.hit(X(i),Z(j),k*TAU/8)*60+this.hit(X(i),Z(j),k*TAU/8,.14)*1.2;}return hit[s];};
     const gi=I(x1,this.x0,w),gj=I(z1,this.z0,n),gk=h1===undefined?-1:K(h1),start=(I(z0,this.z0,n)*w+I(x0,this.x0,w))*8+K(h0),est=s=>{const c=s>>3,i=c%w,j=(c-i)/w;return Math.hypot(i-gi,j-gj)*S;};
     const heap=[],push=(s,f)=>{let i=heap.length;heap.push([f,s]);while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}},pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let m=i;for(const c of[2*i+1,2*i+2])if(c<heap.length&&heap[c][0]<heap[m][0])m=c;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return t;};
     cost[start]=0;push(start,est(start));let end=-1,work=0;while(heap.length){if(++work%220===0)yield;const[f,s]=pop(),k=s%8,c=(s-k)/8,i=c%w,j=(c-i)/w;if(f>cost[s]+est(s)+1e-4)continue;if(i===gi&&j===gj&&(gk<0||k===gk)){end=s;break;}

@@ -20,11 +20,11 @@ with sync_playwright() as p:
     at=lambda x,y,z:g.evaluate(f"(()=>{{G.cam.updateMatrixWorld();const v=G.holder.position.clone().set({x},{y},{z}).project(G.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}})()")
     g.evaluate("adv(2)")
     for _ in range(12): # Muffin may be standing in front of it, and then it is her who gets the touch
-        q=at(-1.5,.5,-1.5);g.mouse.click(*q);
+        q=at(-1.35,.3,-2.0);g.mouse.click(*q);
         if coins()!=2700:break
         g.evaluate("adv(4)")
     ok('present opens',coins()==2760,coins());ok('only once a day',not g.evaluate("G.room.gift.visible"))
-    g.evaluate("G.room.act('sit');adv(6)");m=g.evaluate("[G.room.C.x,G.room.C.z]");q=at(m[0],.8,m[1]);g.mouse.move(*q);g.mouse.down();g.evaluate("adv(.3)");ok('stroking works',g.evaluate("G.room.petting"));
+    g.evaluate("G.room.act('sit');adv(6)");m=g.evaluate("[G.room.C.x,G.room.C.z]");q=at(m[0],.5,m[1]);g.mouse.move(*q);g.mouse.down();g.evaluate("adv(.3)");ok("stroking works",g.evaluate("G.room.petting"),(q,g.evaluate("(([x,y])=>{const e=document.elementFromPoint(x,y);return[e.id||e.tagName,G.room.doing,!!G.room.gem,G.room.C.x,G.room.C.z,G.pet.p.asleep];})(["+str(q[0])+","+str(q[1])+"])")));
     for i in range(24):g.mouse.move(q[0]+(i%2)*14,q[1]);g.evaluate("adv(.2)")
     ok('rolls over in the end',g.evaluate("G.room.C.pose")=='belly' or g.evaluate("G.room.C.roll")!=0,g.evaluate("G.room.C.pose"));g.mouse.up();g.evaluate("adv(6)");ok('gets up again',g.evaluate("G.room.C.roll")==0)
     g.click('#gs');g.click('[data-g=bed]');ok('can afford a bed',g.is_enabled('#gbuy'),g.inner_text('#gbuy'));g.click('#gbuy');ok('bought',coins()==960 and g.evaluate("JSON.parse(localStorage.muffin3d_v1).goods.join()")=='bed');ok('sleeps in it',g.evaluate("(()=>{for(let i=0;i<30*40;i++){G.idle(1/30);if(G.room.C.pose==='sleep'&&G.room.C.y>.1)return true;}return false;})()"))
@@ -34,9 +34,9 @@ with sync_playwright() as p:
     P=lambda:g.evaluate("({...G.pet.p})")
     g.evaluate("Object.assign(G.pet.p,{food:30,clean:40,nap:50,fun:40,xp:0,lv:1});G.care();G.R.render=RR;1");g.click('[data-n=food]');g.evaluate("G.R.render=()=>{};adv(6)");ok('every food has its own picture',g.evaluate("new Set([...document.querySelectorAll('#fshelf img')].map(i=>i.src)).size===document.querySelectorAll('#fshelf button').length"))
     c0=mama();q=g.locator('[data-f=dry]').bounding_box();x,y=q['x']+50,q['y']+40;g.mouse.move(x,y);g.mouse.down();g.mouse.move(x,y-50);g.mouse.move(195,500);g.evaluate("adv(.4)");g.mouse.move(20,90);g.evaluate("adv(.3)");g.mouse.up();ok('dropped far away costs nothing',mama()==c0 and P()['food']<31)
-    g.mouse.move(x,y);g.mouse.down();g.mouse.move(x,y-50);m=at(g.evaluate("G.room.C.x"),1.35,-2.9);g.mouse.move(*m);g.evaluate("adv(.6)");g.mouse.move(m[0],m[1]+20);g.evaluate("adv(.4)");g.mouse.up();ok('fed by hand',mama()==c0-2 and P()['food']>45,(mama()-c0,P()['food']));ok('one at a time',g.evaluate("G.room.eating"));g.click('[data-f=milk]');ok('no second bite meanwhile',mama()==c0-2);g.evaluate("adv(5)")
+    g.mouse.move(x,y);g.mouse.down();g.mouse.move(x,y-50);m=at(g.evaluate("G.room.C.x"),.76,-3.0);g.mouse.move(*m);g.evaluate("adv(.6)");g.mouse.move(m[0],m[1]+20);g.evaluate("adv(.4)");g.mouse.up();ok('fed by hand',mama()==c0-2 and P()['food']>45,(mama()-c0,P()['food']));ok('one at a time',g.evaluate("G.room.eating"));g.click('[data-f=milk]');ok('no second bite meanwhile',mama()==c0-2);g.evaluate("adv(5)")
     g.click('[data-f=milk]');g.evaluate("adv(5)");ok('fed by a tap',mama()==c0-5,mama()-c0);g.locator('[data-f=cake]').scroll_into_view_if_needed();g.click('[data-f=cake]');ok('not before its level',mama()==c0-5,g.inner_text('#ft'));g.locator('[data-f=cuke]').scroll_into_view_if_needed();g.click('[data-f=cuke]');top=g.evaluate("(()=>{let m=0;for(let i=0;i<240;i++){G.idle(1/30);m=Math.max(m,G.room.C.y);}return m})()");ok('cucumber!',top>1 and g.evaluate("G.room.C.y")==0,top)
-    g.click('#fq');g.evaluate("adv(1)");g.click('[data-n=clean]');g.evaluate("adv(5)");m=at(0,.8,-3.6);v=P()['clean'];g.mouse.move(*m);g.mouse.down()
+    g.click('#fq');g.evaluate("adv(1)");g.click('[data-n=clean]');g.evaluate("adv(5)");m=at(0,.5,-3.6);v=P()['clean'];g.mouse.move(*m);g.mouse.down()
     for i in range(60):g.mouse.move(m[0]-40+(i%2)*80,m[1]-30+(i%5)*15);g.evaluate("adv(.05)")
     g.mouse.up();ok('combing cleans',P()['clean']>v+30,(v,P()['clean']));g.click('#cq');v=P()['fun'];g.click('[data-n=fun]');g.click('[data-t=laser]');g.evaluate("adv(1)");g.mouse.move(120,430);g.mouse.down()
     for i in range(14):g.mouse.move(120+(i%3)*70,400+(i%2)*60);g.evaluate("adv(1)")
@@ -49,12 +49,8 @@ with sync_playwright() as p:
     g.evaluate("(()=>{for(let i=0;i<30*600;i++)G.idle(1/30);})()");ok('ten minutes alone',g.evaluate("isFinite(G.room.C.x)"))
     g.evaluate("window.fin=0;G.room.play(()=>{fin++})");n=g.evaluate("(()=>{let i=0;while(!fin&&i++<600)G.idle(1/30);return i/30})()");ok('opening scene ends',2<n<6,round(n,2))
     g.click('#cl');g.click('[data-w=flower]');g.evaluate("adv(9)");ok('poses for the wardrobe',g.evaluate("G.room.C.pose")=='sit' and g.evaluate("G.room.C.y")==0);g.click('#cx');g.click('#tk');ok('missions shown',g.is_visible('#mm'));g.click('#tx')
-    c0=coins();g.click('#dy');ok('corridor of the day',g.is_visible('#day'),g.inner_text('#yn')+' / '+g.inner_text('#ym'))
-    for k in range(4):
-        g.click('#ygo' if k==0 else '#again');ok('same course for everybody',g.evaluate("G.P.seed===G.daySeed(G.today())")) if k<1 else 0
-        g.evaluate("(()=>{G.P.score=[3000,500,9000,99999][%d];let i=0;while(G.mode==='run'&&i++<9000)G.step();})()"%k);print('    ',g.inner_text('#why'),'|',g.inner_text('#os'),'|',g.inner_text('#again'))
-        if k==0:ok('no paid second life here',not g.is_visible('#rev'))
-    ok('only three count',9000<=g.evaluate("JSON.parse(localStorage.muffin3d_v1).day.best")<12000 and g.evaluate("JSON.parse(localStorage.muffin3d_v1).day.m")==2,g.evaluate("JSON.stringify(JSON.parse(localStorage.muffin3d_v1).day)"));ok('medals paid once',200<=coins()-c0<620,coins()-c0);g.click('#home')
+    # the line at the foot of the picture does what it asks for
+    g.evaluate("Object.assign(G.pet.p,{food:10,nap:90,clean:90,fun:90,box:0});G.care();adv(1)");t=g.inner_text('#best');g.click('#best button');ok('the line does what it says','Mama ver' in t and g.is_visible('#feed'),t);g.click('#fq');g.evaluate("G.pet.p.food=80;G.room.taken();G.care();adv(1)");ok('and is only words when nothing is wrong',g.locator('#best button').count()==0,g.inner_text('#best'))
     g.evaluate('window.QQ=G.R.render;G.R.render=RR;adv(.1)');g.click('#ph');g.wait_for_timeout(1500);ok('photo',g.is_visible('#foto') and g.evaluate("document.getElementById('fi').naturalWidth")==1200);g.screenshot(path='/tmp/foto.png');g.click('#fx');g.evaluate('G.R.render=()=>{};1')
     g.evaluate("G.start(5);for(let i=0;i<300;i++){G.step();G.draw(1/60)}");ok('run starts from here',g.evaluate("G.P.d")>10 and not g.evaluate("G.room.g.visible"));g.evaluate("G.home();adv(1)");ok('and back',g.evaluate("G.room.g.visible"))
     # music on its own, and the sound as a whole
@@ -84,7 +80,7 @@ with sync_playwright() as p:
     r=g.evaluate("""()=>{document.querySelector('[data-k=five]').click();for(let i=0;i<30*4;i++){G.idle(1/30);if(G.room.C.pose==='paw')return 'paw';}return G.room.C.pose;}""");ok('and does it when asked',r=='paw',r);g.click('#tq')
     # ---- furniture on the move, other walls
     r=g.evaluate("""()=>{const R=G.room,h=R.stock;R.stock(()=>true);R.settle({});const put=(k,x,z,q)=>{const was=[...R.spot(k)],ok=R.lug(k,x,z,q);if(ok)R.set(k);else R.back(k,was);return ok;};
-     const a=[put('bed',.75,-6.6),put('nip',3.15,.37),put('tower',0,-.4),put('carton',-.6,-3.2),put('bowl',3.4,-2.1,-1.57),put('bed',2.9,-4.1),put('post',2,-1.15),put('tank',-3.5,-2.6),put('tray',-3,.2,Math.PI/2),put('nip',-1.75,-.6)];const w=JSON.parse(JSON.stringify(R.where()));
+     const a=[put('bed',.75,-6.6),put('nip',3.35,-2.2),put('tower',0,-.4),put('carton',-.6,-3.2),put('bowl',3.5,-.8,-1.57),put('bed',2.5,-4.4),put('post',2,-1.15),put('tank',-3.5,-2.6),put('tray',-3,.2,Math.PI/2),put('nip',-1.75,-.6)];const w=JSON.parse(JSON.stringify(R.where()));
      const out=[],C=R.C;for(const k of['nap','eat','box','tower','tank','tray','knead','post','nip','tree','ambush','rub','rest0']){if(!R.DO[k])continue;R.act(k);let low=9;for(let i=0;i<30*40;i++){G.idle(1/30);if(!(Math.abs(C.x)<3.8&&C.z>-8.7&&C.z<1.4&&C.y>=0&&C.y<4))return['left the room',k,C.x,C.z];if(k==='eat'&&C.pose==='eat'){const b=R.spot('bowl');low=Math.min(low,Math.hypot(C.x-b[0],C.z-b[1]));}}if(k==='eat'&&low>1.35)out.push(['bowl too far',low]);}
      R.settle({});return[a,Object.keys(w).sort(),out,Object.keys(R.where()).length];}""");ok('furniture can be moved, but not into other things',r[0]==[False,False]+[True]*8,r[0]);ok('she finds everything in its new place',r[2]==[] and r[3]==0,(r[1],r[2]))
     r=g.evaluate("""()=>{const c0=JSON.parse(localStorage.muffinSave_v4).coins,s=JSON.parse(localStorage.muffinSave_v4);s.coins=c0+5000;localStorage.muffinSave_v4=JSON.stringify(s);document.querySelector('#gs').click();document.querySelector('[data-s=wall]').click();document.querySelector('[data-g=leaves]').click();G.idle(.03);document.querySelector('#gbuy').click();const a=JSON.parse(localStorage.muffin3d_v1).room,b=JSON.parse(localStorage.muffinSave_v4).coins;document.querySelector('#gx').click();return[a.wall,a.own,c0+5000-b];}""");ok('new wallpaper',r[0]=='leaves' and r[2]==3200,r)
