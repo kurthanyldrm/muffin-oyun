@@ -5,7 +5,7 @@ import {OPT,CEIL} from './light.js';
 // wall: which drawing, wood: skirting and cornice, lamp: light of the wall lamps, amb: light from everywhere, dark: the far end
 const LIT={lamp:'#ffe0b6',amb:'#706862',rim:'#cbb89a',dark:'#120d09'};
 export const THEMES=[
- {name:'Antre',wall:'grey',floor:'laminate',wood:'#5a3a26',...LIT},
+ {name:'Antre',wall:'grey',floor:'laminate',wood:'#ddd8cf',...LIT},
  {name:'Misafir odası',wall:'ovals',floor:'mosaic',wood:'#5a341e',...LIT,lamp:'#ffdcae'},
  {name:'Yatak odaları',wall:'roses',floor:'mosaic',wood:'#e2d8c4',...LIT},
  {name:'Arka koridor',wall:'boards',floor:'mosaic',wood:'#5e3a20',...LIT,lamp:'#ffd8a6'},
@@ -14,7 +14,7 @@ export const THEMES=[
  {name:'Elektrikler gitti!',room:'dark',wall:'paint',floor:'mosaic',wood:'#4a3020',lamp:'#0a0c12',amb:'#3c4a5e',rim:'#8fa2b8',dark:'#04060a'},
  {name:'Çocuk odası',room:'kids',wall:'kids',floor:'mosaic',wood:'#e8dfcc',...LIT,lamp:'#ffdcaa',amb:'#776a5c'},
  {name:'Dama çıktın!',room:'roof',open:1,wall:'paint',floor:'terrace',wood:'#8a5a42',lamp:'#ffcf94',amb:'#56616e',rim:'#a9b8c4',dark:'#0c1420'}];
-export const HOME_THEME={wall:'grey',floor:'laminate',wood:'#5a3a26',...LIT,lamp:'#ffd6a0',amb:'#7d7064'};
+export const HOME_THEME={wall:'grey',floor:'laminate',wood:'#e2ded6',trim:'#e9e5dc',ceil:'#aeaaa3',...LIT,lamp:'#ffd6a0',amb:'#7d7064'};
 export const themeOf=d=>d.room?4+['kitchen','bath','dark','kids','roof'].indexOf(d.room):Math.floor(d.start/650)%4;
 
 export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=OPT.lite?2:4;return t;}
@@ -34,7 +34,7 @@ const FLOOR={
       const hx=rnd(.25,.75)*w,hy=rnd(.15,.85)*L,up=rnd()<.5?-1:1,heart=rnd()<.6,bend=(a,b)=>heart?0:Math.sin(b/L*6.3+a*.07)*2.4*u;
       for(let k=0;k<70;k++){const a=rnd(0,w),d=rnd()<.62;q.strokeStyle=d?`rgba(98,84,68,${rnd(.05,.26)})`:`rgba(232,226,214,${rnd(.05,.2)})`;q.lineWidth=rnd(.5,1.7)*u;q.beginPath();const y0=rnd(-.2,.7)*L,y1=y0+rnd(.3,1)*L;for(let b=y0;b<=y1;b+=L/14){const t=heart?Math.exp(-(((b-hy)/(L*.2))**2)):0;q.lineTo(a+bend(a,b)+Math.sign(a-hx||1)*t*(w*.2)*Math.exp(-Math.abs(a-hx)/(w*.3)),b);}q.stroke();}
       if(heart)for(let k=0;k<7;k++){const r=(k+1)*w*.055;q.strokeStyle=`rgba(94,80,64,${rnd(.1,.24)})`;q.lineWidth=rnd(.6,1.4)*u;q.beginPath();for(let t=-1;t<=1.001;t+=.1)q.lineTo(hx+t*r*1.25,hy+up*(-L*.1-k*L*.034+t*t*L*(.17+k*.02)));q.stroke();}
-      if(rnd()<.36){const a=rnd(.2,.8)*w,b=rnd(.1,.9)*L;for(let k=5;k>0;k--){q.fillStyle=`rgba(74,60,46,${.05+.055*(5-k)})`;q.beginPath();q.ellipse(a,b,k*1.5*u,k*4.6*u,0,0,7);q.fill();}}
+      if(rnd()<.22){const a=rnd(.2,.8)*w,b=rnd(.1,.9)*L;for(let k=5;k>0;k--){q.fillStyle=`rgba(74,60,46,${.04+.04*(5-k)})`;q.beginPath();q.ellipse(a,b,k*1.5*u,k*4.6*u,0,0,7);q.fill();}}
       q.fillStyle='rgba(52,42,32,.62)';q.fillRect(0,0,i%4===2?2.6*u:1.2*u,L);q.fillRect(0,0,w,1.5*u);q.fillStyle='rgba(255,250,240,.2)';q.fillRect(i%4===2?2.6*u:1.2*u,0,1,L);if(i%4===1){q.fillStyle='rgba(52,42,32,.62)';q.fillRect(w-2.4*u,0,2.6*u,L);} // the joint between two lanes shows a little more
       for(const o of[-W,0])if(y+o<W&&y+o+L>0)g.drawImage(c,x,y+o,w+.5,L+.5);}
     wear(g,0,0,W,W,18,.05,'70,60,50','255,252,246');},
@@ -76,7 +76,7 @@ const skirt=(g,W,c,h=.32)=>{g.fillStyle=c;g.fillRect(0,Y(h),W,H-Y(h));g.fillStyl
 const plaster=(g,W,c,y0=0,y1=H)=>{g.fillStyle=c;g.fillRect(0,y0,W,y1-y0);wear(g,0,y0,W,y1-y0,30,.09);specks(g,0,y0,W,y1-y0,2600,.07);};
 const WALL={
   // dark grey, rolled on by hand: hers, as it really is
-  grey(g,W){g.fillStyle='#5c5d61';g.fillRect(0,0,W,H);wear(g,0,0,W,H,14,.035);specks(g,0,0,W,H,5200,.035);skirt(g,W,'#5a3a26',.34);},
+  grey(g,W){g.fillStyle='#75706a';g.fillRect(0,0,W,H);wear(g,0,0,W,H,14,.035);specks(g,0,0,W,H,5200,.035);skirt(g,W,'#e2ded6',.32);},
   // for the living room only: green damask of leaves, and a warm plain wash with a stencilled border
   leaves(g,W){g.fillStyle='#4f6a5a';g.fillRect(0,0,W,H);for(let r=0;r<15;r++)for(let c=0;c<5;c++){const x=(c+(r&1?.5:0)+.25)*W/4.5,y=r*H/14.2;g.save();g.translate(x,y);g.strokeStyle='#8aa287';g.lineWidth=3;g.beginPath();g.moveTo(0,44);g.quadraticCurveTo(6,10,0,-30);g.stroke();for(let i=0;i<4;i++)for(const s of[-1,1]){g.fillStyle=(i+s)&1?'#7d9a80':'#96ad8c';g.save();g.translate(0,30-i*18);g.rotate(s*(.9-.1*i));g.beginPath();g.ellipse(s*17,0,17-i*1.6,6.4,0,0,7);g.fill();g.restore();}g.fillStyle='#d9b36a';g.beginPath();g.arc(0,-34,5.5,0,7);g.fill();g.restore();}wear(g,0,0,W,H,26,.08);skirt(g,W,'#3a4a3e',.4);},
   sunny(g,W){plaster(g,W,'#e0b35c');const y=Y(1.3);g.fillStyle='#c98f3e';g.fillRect(0,y,W,H-y);wear(g,0,y,W,H-y,20,.1);for(let i=0;i<8;i++){const x=(i+.5)*W/8;for(const[a,b,c]of[[0,-24,'#a5472c'],[-16,-14,'#2f5358'],[16,-14,'#2f5358']]){g.fillStyle=c;g.beginPath();g.ellipse(x+a,y+b,7,11,a*.03,0,7);g.fill();}}g.fillStyle='#8f3a26';g.fillRect(0,y-4,W,6);g.fillRect(0,y-44,W,4);skirt(g,W,'#7a4a24',.36);},

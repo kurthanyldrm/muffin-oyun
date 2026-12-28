@@ -60,7 +60,7 @@ export function shell(seg,m,th,cap=false){
   // a wall runs from a to b (points on the floor plan), room on its left-hand normal n
   const wall=(a,b,n)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=L/2.9,at=(p,y,o=0)=>[p[0]+n[0]*o,y,p[1]+n[2]*o];W.add(at(a,0),at(b,0),at(b,CEIL),at(a,CEIL),n,'#fff',0,[0,0,u,0,u,1,0,1]);
     R.add(at(a,0,.07),at(b,0,.07),at(b,.32,.07),at(a,.32,.07),n,th.wood);R.add(at(a,.32,.07),at(b,.32,.07),at(b,.32),at(a,.32),[0,1,0],th.wood,.2,undefined,1.3);
-    for(const[y,o]of[[CEIL-.3,.07],[CEIL-.16,.2]]){R.add(at(a,y,o),at(b,y,o),at(b,CEIL,o),at(a,CEIL,o),n,'#ddd3bc');R.add(at(b,y,o),at(a,y,o),at(a,y),at(b,y),[0,-1,0],'#cfc4aa',0,undefined,.8);}};
+    for(const[y,o]of[[CEIL-.3,.07],[CEIL-.16,.2]]){R.add(at(a,y,o),at(b,y,o),at(b,CEIL,o),at(a,CEIL,o),n,th.trim);R.add(at(b,y,o),at(a,y,o),at(a,y),at(b,y),[0,-1,0],'#cfc4aa',0,undefined,.8);}};
   if(cap){const z=ROAD+EDGE;fl(-WALL,WALL,-z,0,.55);wall([-WALL,z],[-WALL,-EDGE],[1,0,0]);wall([WALL,-EDGE],[WALL,z],[-1,0,0]);wall([WALL,z],[-WALL,z],[0,0,-1]);R.add([-WALL,CEIL,0],[WALL,CEIL,0],[WALL,CEIL,z],[-WALL,CEIL,z],[0,-1,0],'#cbbfa6',0,undefined,.85);return[F.mesh(m.floor),W.mesh(m.wall),R.mesh(m.trim)];}
   if(s0<0)fl(-HALF,HALF,s0,0,.55);
   for(let j=0;j<3;j++){let i=0;const x=(j-1.5)*LANE;while(i<cells){if(holes.has(i*3+j)){i++;continue;}let k=i;while(k<cells&&!holes.has(k*3+j))k++;fl(x,x+LANE,i*LANE,k*LANE,.55);i=k;}}
@@ -99,9 +99,9 @@ export function roomShell(m,th,w,d){const F=new Quads(1),W=new Quads(.9),R=new Q
   F.add([-w,0,front],[w,0,front],[w,0,-d],[-w,0,-d],[0,1,0],'#fff',.55,[(-w+4.4)/8.8,-front/8.8,(w+4.4)/8.8,-front/8.8,(w+4.4)/8.8,d/8.8,(-w+4.4)/8.8,d/8.8]);
   const wall=(a,b,n)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=L/2.9,at=(p,y,o=0)=>[p[0]+n[0]*o,y,p[1]+n[2]*o];W.add(at(a,0),at(b,0),at(b,CEIL),at(a,CEIL),n,'#fff',0,[0,0,u,0,u,1,0,1]);
     R.add(at(a,0,.07),at(b,0,.07),at(b,.32,.07),at(a,.32,.07),n,th.wood);R.add(at(a,.32,.07),at(b,.32,.07),at(b,.32),at(a,.32),[0,1,0],th.wood,.2,undefined,1.3);
-    for(const[y,o]of[[CEIL-.3,.07],[CEIL-.16,.2]]){R.add(at(a,y,o),at(b,y,o),at(b,CEIL,o),at(a,CEIL,o),n,'#ddd3bc');R.add(at(b,y,o),at(a,y,o),at(a,y),at(b,y),[0,-1,0],'#cfc4aa',0,undefined,.8);}};
+    for(const[y,o]of[[CEIL-.3,.07],[CEIL-.16,.2]]){R.add(at(a,y,o),at(b,y,o),at(b,CEIL,o),at(a,CEIL,o),n,th.trim);R.add(at(b,y,o),at(a,y,o),at(a,y),at(b,y),[0,-1,0],th.trim,0,undefined,.75);}};
   wall([-w,front],[-w,-d],[1,0,0]);wall([w,-d],[w,front],[-1,0,0]);wall([-w,-d],[w,-d],[0,0,1]);
-  R.add([-w,CEIL,-d],[w,CEIL,-d],[w,CEIL,front],[-w,CEIL,front],[0,-1,0],'#cbbfa6',0,undefined,.85);
+  R.add([-w,CEIL,-d],[w,CEIL,-d],[w,CEIL,front],[-w,CEIL,front],[0,-1,0],th.ceil,0,undefined,.85);
   return[F.mesh(m.floor),W.mesh(m.wall),R.mesh(m.trim)];}
 export function pillowGeo(w,h,d,n=10){
   let g=new T.BoxGeometry(2,2,2,n,4,n);g.deleteAttribute('normal');const p=g.attributes.position;

@@ -7,6 +7,7 @@ import {lit,cut} from './light.js';
 import {STRIDE} from './people.js';
 import {S} from './sound.js';
 import {RoundedBoxGeometry} from './rbox.js';
+import {SEAT} from './flat.js';
 const PI=Math.PI,TAU=PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=x=>x*x*(3-2*x),wrap=a=>a-TAU*Math.round(a/TAU);
 const box=(x,y,z,r=.01)=>new RoundedBoxGeometry(x,y,z,2,r),cyl=(a,b,h,s=18)=>new T.CylinderGeometry(a,b,h,cut(s)),lathe=(p,n=20)=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),cut(n));
 
@@ -21,6 +22,7 @@ export const LINES={
   love:['Oyy, motor çalıştı.','Bu nasıl bir yumuşaklık.','Seni yerim ben.','Göbek kimin göbeği?'],
   hush:['Şşş, uyuyor.','Ay, uyuyor. Uyandırmayalım.'],
   shoo:['Muffin, ayağımın altında dolaşma!','Çekil kızım, düşeceğim.'],
+  tv:['Muffin, çekil önünden, göremiyorum!','Kızım, sen cam mısın?','Tam da en heyecanlı yerinde.','Kumanda kimdeyse sesini açsın.'],
   cup:['Afiyet olsun.','Bir tane daha doldurayım mı?']};
 const HEADS=[['KEDİLER','HAKLI ÇIKTI'],['KÖRFEZDE','BALIK BOL'],['KOLTUK','DAVASI BİTTİ'],['BUGÜN','UYKU VAR']];
 // a paper that does not exist, for people who have a cat
@@ -32,7 +34,7 @@ const pageTex=n=>canvasTex(512,340,(g,W,H)=>{let s=11+n;const R=()=>(s=s*16807%2
   for(let c=0;c<2;c++)lines(18+c*(w/2+4),24,w/2-8,150);g.fillStyle='#17130f';for(let i=0;i<7;i++)for(let j=0;j<7;j++){g.strokeStyle='#17130f';g.lineWidth=1.4;g.strokeRect(20+i*16,196+j*17,16,17);if(R()<.24)g.fillRect(20+i*16,196+j*17,16,17);}lines(150,198,w-134,118);});
 const PW=1.42,PH=.94;
 export function makeFolk(k){
-  const{g,dress,lady,her,C,nav,room,puff,cat}=k,SEAT={x:2.75,y:.02,z:-6.7,h:PI-.62},off=(d,s=0)=>[SEAT.x-Math.sin(SEAT.h)*d+Math.cos(SEAT.h)*s,SEAT.z-Math.cos(SEAT.h)*d-Math.sin(SEAT.h)*s],FRONT=off(1.38);
+  const{g,dress,lady,her,C,nav,room,puff,cat}=k,off=(d,s=0)=>[SEAT.x-Math.sin(SEAT.h)*d+Math.cos(SEAT.h)*s,SEAT.z-Math.cos(SEAT.h)*d-Math.sin(SEAT.h)*s],FRONT=off(1.38);
   const P={x:SEAT.x,y:SEAT.y,z:SEAT.z,h:SEAT.h,mode:'sleep',o:{},on:true,seat:true,hold:'',v:0};let run=null,time=0,lap=false,cup=0,nudged=0,wish='',quiet=0,view='',here=false,later=null;
   // ---- what they carry. The paper: two leaves with a fold in the middle
   const leaf=q=>{const n=6,geo=new T.PlaneGeometry(PW/2,PH,n,1),p=geo.attributes.position,u=geo.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i)+PW/4,t=x/(PW/2);p.setXYZ(i,q*x,p.getY(i),-.13*t+.1*Math.sin(t*PI));u.setX(i,.5+q*t/2);}if(q<0){const ix=geo.index.array;for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]];}geo.computeVertexNormals();return part(geo,'#ffffff');};
@@ -102,7 +104,7 @@ export function makeFolk(k){
       while(view||k.busy())yield*busy(4);
       yield*out();yield*wait(rnd(1.5,2.5));const id=pick(['mother','father','daughter'].filter(q=>q!==lady.who));lady.prepare(id,k.R);yield*wait(rnd(2,5));while(view)yield;
       yield*enter(id);const m={father:'read',mother:'tea',daughter:'phone'}[id];yield*settle(m);}}
-  return{P,LINES,
+  return{P,LINES,say:l=>say(pick(l)),
     // back in the armchair and fast asleep, as at the start of a run; awake: up to something already, as when you come home
     reset(awake){Object.assign(P,SEAT,{on:true,seat:true,hold:'',mode:'sleep',o:{},v:0});lap=false;here=false;wish='';view='';later=null;first=true;for(const o of[paper,fold,mine,yours,phone])o.visible=false;cup=0;run=awake?day():null;},
     get asleep(){return P.on&&P.seat&&P.mode==='sleep';},get sits(){return P.on&&P.seat&&!wish;},get reads(){return P.on&&P.seat&&P.mode==='read';},get where(){return!P.on?'':P.seat?'seat':'room';},
