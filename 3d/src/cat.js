@@ -82,7 +82,7 @@ function rig(geo,shells){
   // in the opposite order (round the body), then gathered flight. Touchdown times within a stride:
   const DOWN={hl:0,hr:.075,fr:.42,fl:.515};
   // A walk is four even beats, hind foot first, then the fore foot of the same side; most of the time three paws are down
-  const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1,creep:1,stretch:1,knead:1,squat:1,dig:1,loaf:1,wash:1,flank:1,leg:1};
+  const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1,creep:1,stretch:1,knead:1,squat:1,dig:1,loaf:1,wash:1,flank:1,leg:1,paw:1};
   const api={group,uni,eyeGlow:amber.uniforms.uEmit.value,bones:B,meshes,paws:{},fat:0,
     // the simple look is for running, the real one for wherever she is seen from close by. n: how many layers of fur
     get real(){return isReal;},ready(ms){if(meshes[0].geometry!==STUB)return;if(!GEO){job??=body();const t=performance.now();let r;do r=job.next();while(!r.done&&(!ms||performance.now()-t<ms));if(!r.done)return true;GEO=r.value;job=null;}for(const m of meshes)m.geometry=GEO;return true;}, // true while there was something to do
@@ -149,12 +149,13 @@ function rig(geo,shells){
         long=(hyy+c[0]+sh[0])/(LEGS.fl.l1+LEGS.fl.l2);r('fl1',-A0);r('fl2',0);r('fr1',b?.55+(o.reach??.45)*w:-A0,0,b?-.12:0);r('fr2',b?-.25-.4*w:0);
         // washing. The paw goes to the mouth and then, wet, round over the ear and down across the eye; the head comes to meet it
         if(name==='wash'){const s=o.side||1,p=s>0?'fr':'fl',f=o.face||0,c=S(time*6.4),l=(1-f)*(.5+.5*S(time*11));r(p+'1',L(1.0+.05*l,1.38+.2*c,f),0,s*L(.1,-.1-.26*c,f));r(p+'2',L(.5,.66,f),0,s*L(-.42,-.12,f));r('head',-A0*.9+L(-.34-.12*l,-.36+.1*c,f),s*L(.05,.16,f),s*L(-.12,-.34-.12*c,f));}
+        if(name==='paw'){const h=o.high||0,w=.05*S(time*7);r('fr1',L(1.08,1.62,h)+w,0,-.1);r('fr2',L(.28,.2,h),0,.05);r('head',-A0*.9+(o.nod||0)+.04,(o.yaw||0)-.08,.1);} // give a paw; high: up against a hand
         if(name==='flank'){const s=o.side||1,l=S(time*9);r('chest',Ch-.04,.62*s,.1*s);r('head',-A0*.9-.52-.1*l,1.12*s,.42*s);}
         if(name==='leg'){const s=o.side||1,h=s>0?'hr':'hl',l=S(time*8.5);r('hips',.95,-.3*s,.16*s);r('chest',-.62,.5*s,0);r('head',-.62-.09*l,.5*s,.2*s);r(h+'1',1.75,0,-1.0*s);r(h+'2',.3);}
         B.hips.position.y=L(B.hips.position.y,hyy,q);B.chest.position.z=rest.chest.z;}
       // weight sits on the belly: the trunk widens, head and tail keep their size
       const fw=1+.78*api.fat,fh=1+.17*api.fat;B.hips.scale.set(fw,fh,fh);for(const k of['head','t1'])B[k].scale.set(1/fw*(k==='head'?1+.1*api.fat:1),1/fh,1/fh);
-      {const w=name==='wash'?(o.side||1):0;B.fl1.scale.y=L(B.fl1.scale.y,w<0?1.62:long,q);B.fr1.scale.y=L(B.fr1.scale.y,w>0?1.62:name==='bat'?1:long,q);for(const[k,g]of[['hl1',-1],['hr1',1]])B[k].scale.y=L(B[k].scale.y,name==='leg'&&(o.side||1)===g?1.55:1,q);}
+      {const w=name==='wash'?(o.side||1):name==='paw'?1:0;B.fl1.scale.y=L(B.fl1.scale.y,w<0?1.62:long,q);B.fr1.scale.y=L(B.fr1.scale.y,w>0?1.62:name==='bat'?1:long,q);for(const[k,g]of[['hl1',-1],['hr1',1]])B[k].scale.y=L(B[k].scale.y,name==='leg'&&(o.side||1)===g?1.55:1,q);}
       // tail: streams behind as a counterweight, whips against the turn and trails the spine
       const go=!CALM[name],W=flat?time*17:TAU*ph,T0=[.5,.42,.25,-.2,-.35],up=name==='air'?-.25*(o.vy||0):0;
       if(name==='belly')for(let i=1;i<=5;i++)r('t'+i,[.62,.52,.5,.42,.3][i-1],.24*S(time*(o.lash?8.5:2.1)-i*.5),0);else if(name==='squat')[.95,.5,.25,-.2,-.35].forEach((x,i)=>r('t'+(i+1),x,.03*S(time*21-i)*(o.push||0),0));else if(name==='sleep'||name==='loaf')[.55,.5,.5,.4,.2].forEach((x,i)=>r('t'+(i+1),x,-.5-i*.08));else if(name==='held')for(let i=1;i<=5;i++)r('t'+i,[1.2,.32,.12,-.1,-.2][i-1],.16*S(time*(o.beat||3)*.5-i*.6),0); // hangs straight down, clear of whoever holds her

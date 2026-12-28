@@ -11,7 +11,8 @@ import {makeFood,makeComb} from './food.js';
 import {ICON} from './pet.js';
 import {Nav} from './nav.js';
 import {makeMoth,makePaper,makeFeather} from './prey.js';
-import {makeTray,makeHabits} from './habits.js';
+import {makeTray,makeHabits,makeSchool} from './habits.js';
+import {makeFind} from './finds.js';
 
 const W=4,D=9; // half width, depth
 export const SIZE=1.06;const K=SIZE/1.25; // how big Muffin is beside the furniture; most distances below were first measured at 1.25
@@ -187,8 +188,11 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
   // ---- her habits, written in habits.js
   let purrTill=-9,tempting=0,carried=null,wakeTill=0,mend=0;vase.home=true;
   Object.assign(DO,makeHabits({C,set,wait,walk,face,turn,beside,hop,down,toCam,room,cat,drift,puff,tray,vase,paper,has:q=>has(q),purrFor:t=>{purrTill=time+t;},sleeper:()=>sleepy,lap:[2.47,1.16,-6.28],eyeX:()=>cam.x,
-    tempt(v){tempting=v?1:0;},caught:()=>tempting===2,stroke(v){purrTill=v?time+30:0;},carry(p){carried=p;},say:t=>api.onSay?.(t),onWash:()=>api.onWash?.(),onTray:w=>api.onTray?.(w),fast:()=>DO.zoom(),
+    tempt(v){tempting=v?1:0;},caught:()=>tempting===2,stroke(v){purrTill=v?time+30:0;},carry(p){carried=p;},say:t=>api.onSay?.(t),onWash:()=>api.onWash?.(),onTray:w=>api.onTray?.(w),fast:()=>DO.zoom(),flop,gift:()=>gem,onBring:()=>api.onBring?.(),
     smash(){vase.visible=vase.home=false;S.crash();puff(new T.Vector3(vase.position.x+.5,.3,vase.position.z+.2),26,['#e6e1d4','#2f5a86','#b5362a','#e6e1d4'],4.2);sleepy=false;wakeTill=time+3.4;mend=time+75;S.shout();api.onSmash?.();}}));
+  // what she carries home, until somebody picks it up
+  let gem=null;const GLOW=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:mats.halo.map,color:'#f2b83a',transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}));GLOW.renderOrder=3;GLOW.visible=false;g.add(GLOW);
+  const school=makeSchool({C,set,wait,face,turn,walk,toCam,room,munch(){S.munch();namnam();},onDone:id=>api.onTrick?.(id)});DO.trick=function*(){const l=api.learnt?.()||[];if(!l.length)return;const q=room().roomy(0,-3);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.6,'sit',{mood:'wild'});const id=l[Math.random()*l.length|0];yield*school.perform(id);api.onShow?.(id);};
   const vase1=()=>{vase0();vase.home=true;mend=0;};
   // ---- the hour. Looked at once a minute; the view from the window is painted anew when it has changed enough
   let checked=-99,seenH=-9,halo=1,hour=22,wx='';const view0=(()=>{let v=null;pane.traverse(q=>{if(q.userData.k==='view')v=q;});v.material=v.material.clone();return v;})();
@@ -210,9 +214,9 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
   function*flop(t,s=1){yield*over(s,1);yield*squirm(s,q=>q>t);yield*over(s,0);}
   // what now? Rest when she is tired and otherwise only now and then; most of the time she is up to something. The needs and
   // the time since she last did a thing decide, chance does the rest
-  const KIND={rest:['nap','lap'],play:['moth','paper','tail','zoom','ambush','yarn','post','nip','tree','vase','fetch'],look:['look','sit','tank','tower','fire','loaf'],care:['groom','groom2','eat','box','rub','stretch','knead']},HAS=new Set(GOODS.map(q=>q[0])),done={};let begun=-99,now='';
+  const KIND={rest:['nap','lap'],play:['moth','paper','tail','zoom','ambush','yarn','post','nip','tree','vase','fetch','trick'],look:['look','sit','tank','tower','fire','loaf'],care:['groom','groom2','eat','box','rub','stretch','knead']},HAS=new Set(GOODS.map(q=>q[0])),done={};let begun=-99,now='';
   DO.groom2=(...a)=>DO.groom(...a);
-  const fits=k=>DO[k]&&!(k==='lap'&&(!sleepy||pet.cross))&&!(k==='vase'&&(!vase.home||!sleepy))&&!(k==='fetch'&&!paper.g.visible)&&(!HAS.has(k)||has(k))&&!(k==='eat'&&pet.cross);
+  const fits=k=>DO[k]&&!(k==='trick'&&!api.learnt?.().length)&&!(k==='lap'&&(!sleepy||pet.cross))&&!(k==='vase'&&(!vase.home||!sleepy))&&!(k==='fetch'&&!paper.g.visible)&&(!HAS.has(k)||has(k))&&!(k==='eat'&&pet.cross);
   function next(){if(pet.asleep)return DO.rest();if(pet.due&&next.last!=='tray'){next.last=now='tray';return DO.tray();}if(pet.want&&Math.random()<(pet.cross?.65:.4)&&next.last!=='beg'){next.last='beg';now='';return pet.want==='sand'?DO.tray():DO.beg();}
     const W1={rest:pet.tired?5:time-(done.nap??begun)>80?.9:0,play:pet.tired?.6:4+(pet.want==='fun'?2:0),look:1.5,care:1.1},l=[];for(const c in KIND){const own=KIND[c].filter(fits);for(const k of own){const ago=time-(done[k]??-200);if(k!==next.last&&W1[c]>0)l.push([k,W1[c]/Math.sqrt(own.length)*clamp(ago/90,.04,1)]);}}
     let q=Math.random()*l.reduce((a,b)=>a+b[1],0),k=l[0][0];for(const[n,w]of l)if((q-=w)<=0){k=n;break;}next.last=k;done[k]=time;now=k;return DO[k]();}
@@ -258,7 +262,7 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
 
   // ---- the room by itself
   let time=0,snore=1.5,sleepy=true;const cam={x:0},cp=new T.Vector3(0,5,8),cl=new T.Vector3(0,.9,-4.5);let jump=true,pan=0,shot=null;
-  function life(dt){room();tray.step(time);if(wakeTill&&time>wakeTill){wakeTill=0;sleepy=true;}if(mend&&time>mend)vase1();if(carried){const m=mouth(tmp);carried.p.copy(m);carried.p.y-=.03;carried.v.set(0,0,0);}
+  function life(dt){room();tray.step(time);if(wakeTill&&time>wakeTill){wakeTill=0;sleepy=true;}if(mend&&time>mend)vase1();if(carried){const m=mouth(tmp);carried.p.copy(m);carried.p.y-=.03;carried.v?.set(0,0,0);}if(gem){gem.g.position.copy(gem.p);if(gem.lie){gem.g.rotation.y+=dt*.9;gem.g.position.y=.1+.04*Math.sin(time*3);}GLOW.visible=!!gem.lie;GLOW.position.set(gem.p.x,.05,gem.p.z);GLOW.scale.setScalar(1.5+.15*Math.sin(time*4));}
     if(Math.abs(C.roll)>.05||petting>0){const far=(p,q)=>{const dx=p.x-C.x,dz=p.z-C.z,d=Math.hypot(dx,dz)||1;if(d<q){const x=p.x+(dx/d||1)*2.4*dt,z=p.z+dz/d*2.4*dt,k=p===br?.8:.4;if(nav.gap(x,z,1)>=k||nav.gap(x,z,1)>nav.gap(p.x,p.z,1)){p.x=x;p.z=z;}}};far(br,2.1);far(ball.position,1.9);} // room to roll
     // yarn ball
     if(grip?.q!==wool){const p=ball.position;p.y=Math.max(.34,p.y-4*dt);p.addScaledVector(bv,dt);bv.multiplyScalar(1-1.5*dt);if(C.y<.05&&(C.pose==='walk'||C.pose==='run')){const dx=p.x-C.x+Math.sin(C.h)*.4,dz=p.z-C.z+Math.cos(C.h)*.4,d=Math.hypot(dx,dz)||1;if(d<.95&&bv.length()<1.4)bv.x+=dx/d*9*dt,bv.z+=dz/d*9*dt;} // nudged along by her nose
@@ -287,13 +291,17 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     shot={p:[-1.6,1.5,-2.2],l:[.6,1.0,-6],f:52};jump=true;C.h=Math.PI-.7;yield*hop(-.4,0,-4.8,.3);S.meow();let q=0;while(q<.55){const dt=yield;q+=dt;C.h=lerp(C.h,Math.PI-.25,.2);C.x-=Math.sin(C.h)*7*dt;C.z-=Math.cos(C.h)*7*dt;C.ph+=7*dt/3.3;set('run',{duty:.17,speed:1,mood:'shock'});}
     end();}
   const putDown=()=>{if(eating)return;if(held){held.visible=false;held.placed=0;}held=hand=null;};
-  const api={g,C,GOODS,DO,act,nav,br,get film(){return film;},tray,vase,feather,wool,get petting(){return petting>0;},get hissing(){return !!hissing;},get sleepy(){return sleepy;},ball,bot,gift,moth,paper,get doing(){return now;},
+  const api={g,C,GOODS,DO,act,nav,br,get film(){return film;},tray,vase,feather,wool,school,get petting(){return petting>0;},get hissing(){return !!hissing;},get sleepy(){return sleepy;},ball,bot,gift,moth,paper,get doing(){return now;},
     show(on){g.visible=on;if(on){vase0();sleepy=true;love=0;C.roll=0;C.y=0;jump=true;pan=0;shot=null;film=null;posing='';hissing=sulk=petT=0;putDown();dot.visible=comb.visible=false;if(!run)Object.assign(C,{x:0,z:-3,h:Math.PI});run=null;}else{purr(0);purrV=0;film=null;shot=null;}},
     stock(fn){has=fn;for(const k in own)own[k].visible=fn(k);},
     try(k){for(const q in own)own[q].visible=has(q)||q===k;focus=k;},
     leave(){focus=null;api.stock(has);},
     arrive(k){act(DO[k]?k:'sit');const[x,z]=AT[k];puff(new T.Vector3(x,1,z),30,['#f2b83a','#b5362a','#e6d8b4','#8fa7a0'],5);S.buy();},
     pet(where){zone=where||zone;if(film||hissing||absent)return;if(tempting){tempting=2;return;}if(now==='tray')return;if(sulk>0&&!posing){sulk=0;run=hiss();return;}if(petting<=0&&purrV<.05){if(busy==='ride'){busy='';br.v=0;}now='';run=petted();}petting=.4;},
+    // she has found something: g is what it looks like. taken: the player has picked it up
+    offer(id){if(gem)g.remove(gem.g);const o=dress(makeFind(id));o.scale.setScalar(1.15);g.add(o);gem={id,g:o,p:new T.Vector3(-1.2,-1,-8),lie:0};act('bring');},
+    get gem(){return gem;},taken(){if(!gem)return'';const id=gem.id;puff(gem.g.position,22,['#f2b83a','#fff2b0','#e6d8b4'],3);g.remove(gem.g);gem.lie=0;gem=null;GLOW.visible=false;return id;},
+    greet(){if(film||absent||pet.asleep)return false;const b=has('bed')?[-2.3,.18,-6.2]:[.4,0,-5.6];Object.assign(C,{x:b[0],y:b[1],z:b[2],h:Math.PI-.7,roll:0,pose:'sleep'});act('greet');return true;},
     // ---- things you can pick up and throw
     toy(q){return q==='yarn'?wool:paper;},
     lift(q){q=api.toy(q);grip={q};q.v.set(0,0,0);if(!pet.asleep&&!absent&&C.y<.6)act(function*(){yield*face(bearing(q));while(grip){yield;set('sit',eye(q));}});},
@@ -332,9 +340,9 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
     skip(end){film=null;shot=null;jump=true;sleepy=true;vase0();run=null;C.y=0;Object.assign(C,{x:0,z:-3.4,h:Math.PI});end();},
     // t: seconds; view: '' room, 'cat' close to Muffin (wardrobe)
     draw(dt,now,camera,view){time=now;moon?.step(now,pet.asleep?1.5:1);const port=camera.aspect<.8;life(dt);
-      if(film)film.next(dt);else if(!absent){if(!run)run=posing==='laser'?chase():posing==='wand'?bird():posing==='sand'?guard():posing?pose():next();if(run.next(dt).done)run=null;}
-      if(!film&&(view||'')!==posing){if(eating){eating=false;if(held){held.visible=false;held.scale.setScalar(1.15);}held=hand=null;}putDown();posing=view||'';C.roll=0;if(posing){busy='';act(posing==='laser'?chase:posing==='wand'?bird:posing==='sand'?guard:pose);}else run=null;}
-      petting-=dt;combing-=dt;sulk-=dt;petT=petting>0?petT+dt:Math.max(0,petT-dt*.6);laserOff+=dt;{const near=!!view&&view!=='laser'&&view!=='wand'&&view!=='sand';feather.show(view==='wand');ball.visible=!near&&!film&&has('yarn');paper.g.visible=!near&&!film;if(near||film||petting>0&&moth.on)moth.go();bot.visible=!near&&!film&&has('robot');gift.position.x=near?-9:-1.5;}dot.visible=view==='laser'&&!!laser&&laserOff<.4;if(laser)dot.position.set(laser.x+rnd(-.01,.01),.05,laser.z);if(view!=='comb')comb.visible=false;else comb.rotation.z=Math.sin(time*2)*.05;
+      if(film)film.next(dt);else if(!absent){if(!run)run=posing==='laser'?chase():posing==='wand'?bird():posing==='sand'?guard():posing==='train'?school.run():posing?pose():next();if(run.next(dt).done)run=null;}
+      if(!film&&(view||'')!==posing){if(eating){eating=false;if(held){held.visible=false;held.scale.setScalar(1.15);}held=hand=null;}putDown();posing=view||'';C.roll=0;if(posing){busy='';act(posing==='laser'?chase:posing==='wand'?bird:posing==='sand'?guard:posing==='train'?school.run:pose);}else run=null;}
+      petting-=dt;combing-=dt;sulk-=dt;petT=petting>0?petT+dt:Math.max(0,petT-dt*.6);laserOff+=dt;{const near=!!view&&view!=='laser'&&view!=='wand'&&view!=='sand';if(near&&gem&&!gem.lie){g.remove(gem.g);gem=null;}feather.show(view==='wand');ball.visible=!near&&!film&&has('yarn');paper.g.visible=!near&&!film;if(near||film||petting>0&&moth.on)moth.go();bot.visible=!near&&!film&&has('robot');gift.position.x=near?-9:-1.5;}dot.visible=view==='laser'&&!!laser&&laserOff<.4;if(laser)dot.position.set(laser.x+rnd(-.01,.01),.05,laser.z);if(view!=='comb')comb.visible=false;else comb.rotation.z=Math.sin(time*2)*.05;
       if(hand&&held&&!eating){held.position.lerp(hand,damp(24,dt));held.rotation.y=Math.sin(time*2)*.4;if(C.pose==='sit'){mouth(headAt);C.o={yaw:clamp((held.position.x-headAt.x)*.75,-.75,.75),nod:clamp((held.position.y-headAt.y)*.5,-.5,.45),mood:'wild'};}}else if(held)held.rotation.y=.35;
       if(!film&&pet.cross&&!pet.asleep&&C.pose!=='sleep'&&!C.o.mood)C.o={...C.o,mood:'angry',lash:1};
       if(!film&&!petting&&pet.tired&&C.pose!=='sleep')C.o={...C.o,eyes:Math.max(C.o.eyes||0,.42)};
@@ -351,6 +359,7 @@ export function makeHome({scene,cat,holder,lady,her,catShade,herShade,puff,wall}
       else if(view==='laser'){p=[0,port?7.4:5.6,port?5.2:3.6];l=[0,.2,port?-3.9:-4];f=port?56:48;}
       else if(view==='wand'){p=[0,port?5.4:4.6,port?5.0:3.8];l=[0,.55,-4];f=port?52:46;}
       else if(view==='sand'){const[x,z]=AT.tray;p=[x+.3,port?3.6:3,z+(port?2.7:2.6)];l=[x+.06,port?-.1:.1,z];f=port?46:40;}
+      else if(view==='train'){p=[0,port?2.5:2.2,port?1.9:1.4];l=[0,port?.35:.6,-3.4];f=port?46:42;}
       else if(view){const low=!port&&(view==='feed'||view==='cat');p=[(hand?0:Math.sin(time*.3)*.6),low?1.5:1.75,-3.6+(port?5.2:low?6.1:4.2)];l=[0,low?-.5:view==='cat'?.48:port?.5:.66,-3.6];f=port?50:42;}
       else{const k=petting>0||hissing||purrV>.3&&time>=purrTill?1:time<purrTill&&!busy?.38:0;far=lerp(far,k,damp(2.2,dt));far>.02&&k&&(pan*=1-damp(3,dt));const tx=clamp(C.x*(C.y>1?.9:port?.85:.45)+pan,-3.2,3.2),lie=Math.min(1,Math.abs(C.roll)); // stroking: Muffin herself is what the camera looks at
        p=[lerp(tx*.85,C.x*.94,far),lerp(port?4.7:4,C.y+2.4+lie*1.4,far),lerp(port?6.1:5,C.z+(port?4.8:4),far)];l=[lerp(tx,C.x-Math.sin(C.h)*.6*lie-(port?.2:0),far),lerp((port?1.1:1.15)+(C.y>1?C.y*.5:0),C.y+(port?.36:.6)-lie*.25,far),lerp(-5,C.z,far)];f=port?lerp(52,44,far):44;}

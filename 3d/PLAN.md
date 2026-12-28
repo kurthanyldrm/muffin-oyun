@@ -276,4 +276,6 @@ The owner's idea: the room is where people want to be, and they run to be able t
 - Playing by hand: the paper ball and the yarn can be picked up and thrown, a feather on a stick (`makeFeather`) and the laser are the toys behind "Neşe". All of them are hunted with the same `hunt()`.
 - Where the hand is matters: chin, head, back, belly, tail (she does not like the tail).
 - `clock.js`: light, sky and bay by the phone's clock, weather by the date.
-- Next: greeting, diary and finds; tricks; furniture to move and rooms to paper; visits by link, hide and seek, album, the family, radio, special days.
+- `diary.js`, `finds.js`: she keeps a diary in her own words (what she did while nobody was there, and what happened), runs up to whoever comes back after twenty minutes, and up to twice a day brings one of sixteen small things, which are kept in the diary.
+- `makeSchool` in habits.js: clicker training. She tries things out, the button has to come while she does the right one; every fifth bite costs one food money. What she knows she does when asked, and now and then by herself.
+- Next: furniture to move and rooms to paper; visits by link, hide and seek, album, the family, radio, special days.

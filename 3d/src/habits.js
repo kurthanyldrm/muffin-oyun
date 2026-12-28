@@ -65,5 +65,35 @@ export function makeHabits(k){
     yield*hop(x+.05,.17,z,.34);yield*turn(1.57);const dig=function*(s,side){let n=0;yield*wait(s,'dig',{side,nod:-.1},q=>{if(q>n){n+=.43;S.dig();puff(new T.Vector3(C.x-Math.sin(C.h)*.35,.25,C.z-Math.cos(C.h)*.35),2,['#cdbf9f','#e0d5b8'],1);}});};
     yield*dig(1.7,1);yield*turn(-1.57);yield*wait(.5,'stand');yield*wait(3,undefined,undefined,q=>set('squat',{push:q>.5&&q<2.4?1:0,eyes:.12,nod:.12,yaw:.12*Math.sin(q*2)}));t.set(t.n+1);k.onTray?.('done');yield*turn(1.57);yield*wait(.5,'eat',{nod:-.3});yield*dig(1.5,1);yield*dig(.9,-1);
     yield*hop(x+1.25,0,z-.45,.36);if(Math.random()<.6&&k.fast)yield*k.fast();};
+  // ---- somebody is back: from wherever she is to the front as fast as her legs go, a word or two, once round, and over
+  H.greet=function*(){yield*wait(.5,'sit',{mood:'shock'});S.brrt();const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-2.3);yield*walk(q.x,q.z,1);yield*face(toCam());S.meow();yield*wait(1.1,'sit',{nod:.16,mood:'wild'});purrFor(7);drift(C.x,C.y+1.15,C.z+.3);
+    {const s=Math.random()<.5?1:-1;let a=0;while(a<Math.PI*2){const dt=yield;a+=dt*3.1;C.h+=s*dt*3.1;C.ph+=dt*1.1;set('walk',{duty:.2,speed:.4,tilt:-s*.3,yaw:-s*.35,turn:-s*.3,eyes:.7});}}
+    yield*face(toCam());drift(C.x-.2,C.y+1.1,C.z+.3);yield*k.flop(3.2,1);S.meow();yield*wait(1.6,'sit',{eyes:.4,nod:.1});};
+  // ---- something in her mouth, laid down in front of you with great ceremony. It stays there until it is taken
+  H.bring=function*(){const it=k.gift();if(!it)return;const b=[-1.2,-7.2];if(Math.hypot(C.x-b[0],C.z-b[1])>1.5){yield*beside(b[0],b[1],b[0],b[1]-1);yield*wait(.8,'eat',{nod:-.35});}k.carry(it);const q=room().roomy(clamp(k.eyeX()*.5,-1,1),-2.2);yield*walk(q.x,q.z);yield*face(toCam());yield*wait(.5,'eat',{nod:-.3});k.carry(null);it.p.set(C.x-Math.sin(C.h)*.85,.05,C.z-Math.cos(C.h)*.85);it.lie=1;S.meow();k.onBring?.();
+    for(let i=0;i<9&&it.lie;i++){yield*wait(2.4,'sit',{nod:-.12+.24*(i&1),mood:'wild'});if(i===4)S.meow();}yield*wait(.8,'sit',{eyes:.5});};
   return H;
+}
+// ---- learning. She offers things she could do; whoever clicks at the right moment tells her which one is worth a bite. That is
+// how cats really learn: a sound that says 'this, right now', and then the food
+export const TRICKS=[['sit','Otur'],['paw','Pati'],['spin','Dön'],['down','Yat'],['say','Konuş'],['five','Çak']],LEARNT=100;
+const SHOW={sit:['sit',{nod:.14}],paw:['paw',{high:0}],down:['loaf',{eyes:.15,nod:.1}],say:['sit',{hiss:.55,nod:.3}],five:['paw',{high:1}]};
+export function makeSchool(k){
+  const{C,set,wait,face,turn,walk,toCam,room}=k;let offer='',ask='',goal='sit',skill=()=>0,got=0;
+  function*show(id,t=1.35){offer=id;if(id==='spin'){let a=0;while(a<Math.PI*2){const dt=yield;const w=7.2*dt;a+=w;C.h+=w;C.ph+=w*.42;set('walk',{duty:.2,speed:.6,turn:1,yaw:.5});if(got)break;}C.h-=a;C.h+=0;}
+    else{const[p,o]=SHOW[id];if(id==='say')S.meow();let q=0;while(q<t&&!got){q+=yield;set(p,{...o,mood:'wild'});}}
+    offer='';}
+  const treat=function*(){got=0;k.munch();yield*wait(.7,undefined,undefined,q=>set('sit',{nod:-.12+.16*Math.sin(q*18),eyes:.3}));};
+  return{get offer(){return offer;},set goal(v){goal=v;},get goal(){return goal;},set skill(f){skill=f;},ask(id){ask=id;},
+    // the click: right or wrong, she stops what she is doing
+    click(){const r=!!offer&&offer===goal;if(offer||r)got=r?1:2;return r;},
+    // t: she has done it on command and wants what she was promised
+    *run(){yield*walk(0,-3.4,0,Math.PI,1);let last='';for(;;){
+        if(ask){const id=ask;ask='';yield*face(toCam());yield*show(id,1.9);got=0;k.onDone?.(id);yield*treat();continue;}
+        const s=skill(goal)/LEARNT;yield*wait(.55+Math.random()*.9,'sit',{yaw:.35*Math.sin(Math.random()*6),nod:.05});if(ask)continue;
+        const others=TRICKS.map(q=>q[0]).filter(q=>q!==goal&&q!==last&&!(q==='sit')),id=Math.random()<.42+.4*s||last!==goal&&Math.random()<.35?goal:others[Math.random()*others.length|0];last=id;
+        if(id==='sit'){yield*wait(.5,'stand');}yield*show(id);
+        if(got===1)yield*treat();else if(got===2){got=0;yield*wait(1.1,'sit',{tilt:.4,yaw:.2,mood:'shock'});}}},
+    // shows one of them of her own accord
+    *perform(id){yield*show(id,1.8);got=0;yield*wait(1.3,'sit',{nod:.12,eyes:.3});}};
 }
