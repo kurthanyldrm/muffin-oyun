@@ -12,7 +12,7 @@ url(){ xcrun simctl openurl "$UD" "$1"; sleep 5; pic "asks-$2"; axe tap --label 
 xcrun simctl launch --terminate-running-process --stdout="$HERE/pictures/out.txt" --stderr="$HERE/pictures/err.txt" "$UD" $ID || exit 1
 sleep 25; pic 1-start
 url "muffin://kayit/$(cat sample-save.txt)" save; sleep 4; pic 2-arrived; sleep 22; pic 3-moved-in
-url "muffin://dene" message; sleep 1; xcrun simctl launch "$UD" com.apple.Preferences; for i in 1 2 3 4; do sleep 2; pic 4-message-$i; done
+xcrun simctl openurl "$UD" "muffin://dene"; sleep 3; pic asks-message; axe tap --label Open --udid "$UD"; sleep 1; xcrun simctl launch "$UD" com.apple.Preferences; for i in 1 2 3 4 5 6; do sleep 3; pic 4-message-$i; done
 sleep 3; xcrun simctl launch "$UD" $ID; sleep 8; pic 5-back
 axe tap -x 200 -y 822 --udid "$UD"; sleep 9; pic 6-run
 xcrun simctl spawn "$UD" launchctl list | grep $ID || { echo "the app is not running any more"; exit 1; }

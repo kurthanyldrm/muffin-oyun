@@ -15,8 +15,11 @@ let plan='',busy=Promise.resolve();
 async function lay(l){const{display}=await Notes.checkPermissions(),key=display+JSON.stringify(l.map(q=>[Math.round(q.at/6e5),q.kind]));if(key===plan)return;const old=(await Notes.getPending()).notifications;if(old.length)await Notes.cancel({notifications:old.map(n=>({id:n.id}))});
   if(display==='granted'&&l.length)await Notes.schedule({notifications:l.map((q,i)=>({id:i+1,title:q.title,body:q.body,sound:'miyav.wav',schedule:{at:new Date(q.at)}}))});plan=key;}
 const seen=()=>quiet(Notes.removeAllDeliveredNotifications());
-// ---- a line that starts with muffin://kayit/ brings a save, muffin://dene a sample message after six seconds
-let waiting='';const open=url=>{if(/^muffin:\/\/dene\b/.test(url||''))return void quiet(Notes.schedule({notifications:[{id:99,title:'Muffin acıktı',body:'Bu bir deneme. Boş mama kabının başında oturuyor.',sound:'miyav.wav',schedule:{at:new Date(Date.now()+6000)}}]})); // to see what one looks like
+// ---- a line that starts with muffin://kayit/ brings a save, muffin://dene a sample message after a quarter of a minute
+// The phone gives the link the app was started with again after every start of the page, and sometimes twice: once is enough
+let waiting='',last=['',0];try{last=JSON.parse(sessionStorage.getItem('opened'))||last;}catch{}
+const open=(url,start)=>{if(!url||url===last[0]&&(start||Date.now()-last[1]<8000))return;last=[url,Date.now()];try{sessionStorage.setItem('opened',JSON.stringify(last));}catch{}
+  if(/^muffin:\/\/dene\b/.test(url||''))return void quiet(Notes.schedule({notifications:[{id:99,title:'Muffin acıktı',body:'Bu bir deneme. Boş mama kabının başında oturuyor.',sound:'miyav.wav',schedule:{at:new Date(Date.now()+15000)}}]})); // to see what one looks like
   const m=/^muffin:\/\/kayit\/(.+)$/.exec(url||'');if(!m)return;if(app.onSave)app.onSave(m[1]);else waiting=m[1];};
 let hook=null;const app={
   reminders(l){busy=busy.then(()=>quiet(lay(l)));},
@@ -29,6 +32,6 @@ let hook=null;const app={
 window.MUFFIN_APP=app;
 (async()=>{
   await Promise.race([restore(),new Promise(r=>setTimeout(r,2500))]);seen();
-  quiet(App.addListener('appUrlOpen',e=>open(e.url)));quiet(App.getLaunchUrl().then(e=>open(e?.url)));quiet(App.addListener('appStateChange',s=>{if(s.isActive)seen();}));
+  quiet(App.addListener('appUrlOpen',e=>open(e.url)));quiet(App.getLaunchUrl().then(e=>open(e?.url,true)));quiet(App.addListener('appStateChange',s=>{if(s.isActive)seen();}));
   const s=document.createElement('script');s.type='module';s.textContent=document.getElementById('game').textContent;document.body.append(s);
 })();

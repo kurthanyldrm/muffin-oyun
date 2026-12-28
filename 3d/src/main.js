@@ -162,8 +162,9 @@ function drawRival(alpha,dt){const on=ghost&&gB&&(ghost.sim.mode==='run'||ghost.
   rival.pose(s.air?'air':s.slide>0||s.mode!=='run'?'splat':'run',gB.ph,time,{dt,speed:s.speed/12,duty:contact(s.speed),vy:clamp(s.vy/JUMP,-1,1),land:s.land,turn:0});}
 const trail=[],said=new Set();
 // what the phone will say while nobody plays is worked out again whenever something has changed
-let foresee=0;const foretell=()=>{if(APP&&!foresee)foresee=setTimeout(tellNow,1500);},tellNow=()=>{clearTimeout(foresee);foresee=0;APP.reminders(rec.tell?reminders(rec.pet):[]);for(const k of KEPT)APP.keep(k,localStorage.getItem(k));},KEPT=['muffin3d_v1','muffinSave_v4','muffin3d_album'];
-const lastSeen=rec.at||0,diary=new Diary(rec),saveRec=()=>{rec.at=Date.now();put('muffin3d_v1',rec);foretell();},mis=new Missions(rec,saveRec,t=>{say('Görev tamam: '+t);S.power();});
+let moved=false; // another Muffin has moved in and the page is about to start again: the one before him is not saved any more
+let foresee=0;const foretell=()=>{if(APP&&!foresee)foresee=setTimeout(tellNow,1500);},tellNow=()=>{clearTimeout(foresee);foresee=0;if(moved)return;APP.reminders(rec.tell?reminders(rec.pet):[]);for(const k of KEPT)APP.keep(k,localStorage.getItem(k));},KEPT=['muffin3d_v1','muffinSave_v4','muffin3d_album'];
+const lastSeen=rec.at||0,diary=new Diary(rec),saveRec=()=>{if(moved)return;rec.at=Date.now();put('muffin3d_v1',rec);foretell();},mis=new Missions(rec,saveRec,t=>{say('Görev tamam: '+t);S.power();});
 // wardrobe: hats hang on the head bone; what was bought in the first game still counts
 const hats=makeHats();for(const h of Object.values(hats)){h.visible=false;cat.bones.head.add(h);}
 rec.own??=[];const has=id=>{const w=WEAR.find(x=>x[0]===id);return rec.own.includes(id)||(w[3]?rec.mis.r>=w[3]:false)||!rec.noOld&&(get('muffinSave_v4').unlockedSkins||[]).includes(id);};
@@ -583,7 +584,7 @@ let bag='';// packed when the page opens: Safari only lets the finger itself cop
 function haul(){bag='';luggage().then(c=>bag=c);show('haul');$('hao').hidden=!APPLE;$('hac').className=APPLE?'':'big';$('hac').textContent='Kodu kopyala';$('hat').textContent=APPLE?'Uygulama bu telefonda kuruluysa Muffin tek dokunuşla oraya geçer. Başka telefon için kodu kopyala, orada “Kod gir” de.':'Kodu kopyala, Muffin\'in taşınacağı yerde “Kod gir” de. Albümdeki fotoğraflar burada kalır.';}
 const luggage=()=>{saveRec();return packSave({...rec,frame:0,coins:get('muffinSave_v4')});};
 async function moveIn(code){const o=await unpackSave(code);if(!o){say('Bu kod eksik ya da yanlış',1);return false;}
-  const lv=Math.max(1,o.pet.lv|0),go=()=>{const coins=o.coins;delete o.coins;o.tell=rec.tell;o.pet.t=Math.min(Date.now(),+o.pet.t||Date.now());for(const k in rec)delete rec[k];Object.assign(rec,o);put('muffin3d_v1',o);if(coins&&typeof coins==='object')put('muffinSave_v4',coins);if(APP)for(const k of KEPT)APP.keep(k,localStorage.getItem(k));setTimeout(()=>location.reload(),APP?400:60);};
+  const lv=Math.max(1,o.pet.lv|0),go=()=>{const coins=o.coins;delete o.coins;o.tell=rec.tell;o.pet.t=Math.min(Date.now(),+o.pet.t||Date.now());moved=true;put('muffin3d_v1',o);if(coins&&typeof coins==='object')put('muffinSave_v4',coins);if(APP)for(const k of KEPT)APP.keep(k,localStorage.getItem(k));setTimeout(()=>location.reload(),APP?400:60);};
   if(rec.runs>0||rec.pet.lv>1)door('Muffin geldi!',`Seviye ${lv}, ${nf(o.coins?.coins|0)} yastık. Buradaki seviye ${rec.pet.lv} Muffin'in yerine geçecek.`,'Yerleşsin',go,'Vazgeç',()=>show('menu'));else go();return true;}
 $('hau').onclick=()=>{wake();haul();};$('hax').onclick=()=>show('menu');$('hao').onclick=()=>{if(bag)location.href='muffin://kayit/'+bag;};
 $('hac').onclick=async()=>{const c=bag;if(!c)return;try{await navigator.clipboard.writeText(c);$('hac').textContent='Kod kopyalandı';}catch{prompt('Kodu kopyala:',c);}};

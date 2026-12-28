@@ -4,7 +4,7 @@ The same game as on the web, in a Capacitor shell (`ios/App`). What the shell ad
 
 - messages while the game is shut, planned on the phone itself (`3d/src/remind.js` says when and what), no server
 - a copy of the save outside the web view
-- `muffin://kayit/<code>`: a save from the browser moves in; `muffin://dene`: a sample message after six seconds
+- `muffin://kayit/<code>`: a save from the browser moves in; `muffin://dene`: a sample message after 15 seconds (leave the app at once: nothing is shown while it is open)
 - vibration and the share sheet of the phone
 
 Everything is packed into the app and works without a connection. A new version of the game reaches the app with a new build.
