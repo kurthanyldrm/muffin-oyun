@@ -339,10 +339,10 @@ $('tc').onclick=()=>{if((rec.tricks[aim]||0)>=LEARNT)return;if(rec.mama<1){$('tt
 room.onTrick=()=>{pet.play(2);care();};room.onShow=id=>say(`Muffin kendiliğinden yaptı: ${TN[id]}`,1);
 // ---- her diary and what she found
 let leaf='d',fpics=null,unread=false;const findPics=()=>fpics??=foodPics(R,makeFinds());
-function pages(){for(const b of $('ds').children)b.className=b.dataset.p===leaf?'on':'';const n=FINDS.filter(id=>rec.finds[id]).length;$('ds').lastChild.textContent=`Bulduklarım ${n}/${FINDS.length}`;
+function pages(){for(const b of $('dseg').children)b.className=b.dataset.p===leaf?'on':'';const n=FINDS.filter(id=>rec.finds[id]).length;$('dseg').lastChild.textContent=`Bulduklarım ${n}/${FINDS.length}`;
   if(leaf==='d')$('dl').innerHTML=rec.diary.length?rec.diary.map(e=>`<p><small>${when(e.t)}</small></p>`).join(''):'<p>Henüz bir şey yazmadım. Sen gidince yazarım.</p>';else{const p=findPics();$('dl').innerHTML='<div class="g">'+FINDS.map(id=>rec.finds[id]?`<button data-i="${id}"><img src="${p[id]}" alt="">${NAMES[id]}</button>`:'<button class="no" disabled><i></i>Aranıyor</button>').join('')+'</div>';}
   if(leaf==='d')[...$('dl').children].forEach((q,i)=>rec.diary[i]&&q.append(rec.diary[i].x));$('dl').scrollTop=0;}
-$('dg').onclick=()=>{wake();S.pick(2);unread=false;leaf='d';show('diary');pages();};$('ds').onclick=e=>{const p=e.target.dataset.p;if(p){leaf=p;S.pick(3);pages();}};$('dx').onclick=()=>{show('menu');care();};
+$('dg').onclick=()=>{wake();S.pick(2);unread=false;leaf='d';show('diary');pages();};$('dseg').onclick=e=>{const p=e.target.dataset.p;if(p){leaf=p;S.pick(3);pages();}};$('dx').onclick=()=>{show('menu');care();};
 let from='';const card=(id,b)=>{$('fni').src=findPics()[id];$('fnn').textContent=NAMES[id];$('fnt').textContent=NOTES[id];$('fnx').textContent=b;show('find');};
 $('dl').onclick=e=>{const id=e.target.closest('[data-i]')?.dataset.i;if(id){from='diary';card(id,'Kapat');}};$('fnx').onclick=()=>{if(from==='diary'){show('diary');pages();}else{show('menu');care();}from='';};
 function pickUp(){const id=room.taken();if(!id)return;diary.keep(id,today());diary.add(`Bir ${NAMES[id].toLocaleLowerCase('tr-TR')} buldum. Verdim. Karşılığını bekliyorum.`);saveRec();pet.gain(8);S.gold();from='';card(id,'Rafa koy');}

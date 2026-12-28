@@ -33,5 +33,6 @@ with sync_playwright() as p:
     z.click('#dare');z.fill('#nm','Kurt');z.click('#nok');z.wait_for_timeout(200);t2=z.evaluate("sent")[-1];ok('rematch',t2.startswith('Rövanş'),t2[:60])
     y=person('http'+t2.split('http')[1]);ok('rematch opens',y.inner_text('#dn').startswith('Kurt'),y.inner_text('#dn'));y.click('#dno');ok('can play alone instead',y.is_visible('#menu') and y.evaluate("G.race")is None)
     w=person(U+'#c=zzzz');ok('broken link is explained',w.is_visible('#duel') and not w.is_visible('#dgo'),w.inner_text('#dn'))
+    ok('no two things share an id',w.evaluate("(()=>{const l=[...document.querySelectorAll('[id]')].map(e=>e.id);return l.length===new Set(l).size;})()"))
     b.close();ok('no page errors',not errs,errs)
 subprocess.run("montage "+" ".join(f"/tmp/d{i}.png" for i in range(6))+" -tile 6x1 -geometry 390x800+4+4 /tmp/duel.jpg",shell=True);sys.exit(1 if fail else 0)
