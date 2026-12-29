@@ -37,3 +37,6 @@ In Xcode: App > Signing & Capabilities > pick the Team, choose the phone at the 
 - `python3 test.py` runs the packed game in a browser with stand-ins for the plugins
 - `.github/workflows/ios.yml` builds the app on every change here, starts it in the simulator and keeps pictures (Actions > iOS app > pictures)
 - `python3 art.py` makes the icon, the start picture and the meow of the messages from the game
+
+## TestFlight (since 29 December 2026)
+App Store Connect: "Muffin: Sanal Kedim", app 6853670634. Build 1.0 (2) is the first one uploaded. Internal group "Ekip" gets every build at once; external group "Arkadaşlar" gets a build only when it is added there, and the first one of a version goes through Beta App Review. The leaderboard `com.ekursoft.muffin.puan` ("En iyi koşu") exists. Every upload needs a higher `CURRENT_PROJECT_VERSION`; the project stands at the next free one.
