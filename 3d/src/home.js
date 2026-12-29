@@ -346,7 +346,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     else{if(was<K2){S.slap();puff(hit0.clone(),14,['#8f8a86','#a39d98','#f3ead6'],2.6);}const u=ease(clamp((t-K2)/(K3-K2),0,1));p.set(lerp(hit0.x,rx,u),lerp(hit0.y+.1,.02,u)+.9*Math.sin(u*Math.PI),lerp(hit0.z,rz,u));shoeG.rotation.set(.1+(Math.PI*2-.1)*u,rh*u,0);if(t>=K3){shoeT=-1;S.pat();}}}
   // ---- the room by itself
   // hide and seek: height, distance, what is looked at, lens, how far the picture is shifted down instead of tilting the camera
-  const VIEW={true:[5.2,11.5,3.9,28,.2],false:[4.2,9.5,2.6,25,.04]};
+  const VIEW={true:[5.2,11.5,3.9,28,.245],false:[4.2,9.5,2.6,25,.04]};
   // Otherwise the whole room at once, always from the same place, as somebody sees it who stands in the door: at the height of the
   // eyes and almost level, everybody in the picture, the camera follows nobody. The walls decide how wide the lens is; what is left
   // between the head and the bar (area: where the head ends and the bar begins, as parts of the height) goes to ceiling and floor

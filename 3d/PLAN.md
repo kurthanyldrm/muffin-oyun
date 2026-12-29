@@ -395,3 +395,11 @@ Game Center, no server of ours. One list (`com.ekursoft.muffin.puan`), shown on 
 - By a friend's challenge: first the lesson, then the race; Muffin introduces himself when they come home.
 - Left in the middle: it is offered again, up to three runs. Who has played more never sees any of it. Görevler → "Nasıl oynanır" repeats it.
 - `tests/lesson.mjs`: 600 players who swipe at random, none of them touches anything. `tests/first.py`: a first visit by touch on three screens, skipping, leaving, a challenge, at night. The random player of `tests/monkey.py` is a newcomer once as well.
+
+## 30. Glass (30 December, 01:33)
+"Let us make the bottom bar in Apple's glass design, like this it looks awful, crowded and coarse."
+- The black band is gone, the room goes down to the edge of the screen. On it float: four doors in one piece of glass, the run in a piece of its own, and above them five dials without words (white, or dark by day; only what he lacks takes a colour). The record moved from the button into Görevler. Every sheet that opens at the foot of the room (things, wardrobe, food, comb, toys, sand, tricks, hide and seek, the box) is a larger piece of the same glass, always smoked. Buttons are round everywhere.
+- `src/lens.js` draws the glass into the picture: it copies what lies behind (only that part), bends it at the rim, frosts it a little, splits the colours at the edge, lights the edge from above. A style sheet only blurs on an iPhone, that is why. The page says where the pieces are (`panes()` in main.js), the letters stay page. A finger lights it up.
+- It looks how bright it is behind it (one line of pixels, read without waiting): light glass with dark letters by day, smoked glass with white letters in the evening (`body.day`).
+- Standing still, only every fourth picture is copied; while the camera moves, every one.
+- Weak phones, phones that refuse the copy and phones that copy nonsense get plain panes from the style sheet (`body.flat`, `body.weak`).
