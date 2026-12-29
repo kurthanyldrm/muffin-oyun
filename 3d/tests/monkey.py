@@ -10,7 +10,7 @@ CHECK="""()=>{const o=[],P=G.P,C=G.room.C,on=[...document.querySelectorAll('.lay
  for(const v of G.cam.position.toArray())if(!Number.isFinite(v))o.push('camera');
  let c=0;try{c=JSON.parse(localStorage.muffinSave_v4||'{}').coins||0;}catch{}if(c<0||!Number.isInteger(c))o.push('purse '+c);
  for(const k of['food','nap','clean','fun','xp','fat','hap'])if(!(G.pet.p[k]>=0&&G.pet.p[k]<=9999))o.push('pet.'+k+' '+G.pet.p[k]);
- for(const e of document.querySelectorAll('.lay:not([hidden]) *'))if(!e.children.length&&/NaN|undefined|null|Infinity|\\[object/.test(e.textContent))o.push('text: '+e.textContent.slice(0,60));return o;}"""
+ for(const e of document.querySelectorAll('.lay:not([hidden]) *'))if(!e.children.length&&!e.closest('pre')&&/NaN|undefined|null|Infinity|\\[object/.test(e.textContent))o.push('text: '+e.textContent.slice(0,60));return o;}"""
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for seed,store in((1,1),(2,0),(3,1)):

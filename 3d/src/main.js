@@ -616,7 +616,7 @@ async function ranks(ask){const n=++boardN;for(const b of $('bseg').children)b.c
   let r;try{r=await LIST.top(scope);}catch{if(n===boardN)boardSays('Listeye ulaşılamadı. İnternetin varsa biraz sonra yine bak.','Yeniden dene',()=>ranks(false));return;}
   if(n!==boardN)return;const l=rows(r);if(!l.length)return boardSays(scope==='week'?'Bu hafta henüz kimse koşmadı. İlk sen ol.':'Liste boş. İlk sen ol.');
   const e=$('bl');e.textContent='';for(const q of l){const d=document.createElement('div');d.className='r'+(q.me?' me':'')+(q.far?' far':'');d.setAttribute('role','listitem');for(const[t,x]of[['b',q.rank],['span',q.name],['i',nf(q.score)]]){const c=document.createElement(t);c.textContent=x;d.append(c);}e.append(d);}e.scrollTop=0;}
-if(LIST){$('rnk').hidden=false;if(rec.gc)setTimeout(()=>enter(false),2500);}
+if(LIST){APP.onBoard=()=>{if(mode!=='menu'||room.film||pet.p.gone)return;boardFrom='menu';show('board');ranks(false);};$('rnk').hidden=false;if(rec.gc)setTimeout(()=>enter(false),2500);}
 for(const[b,from]of[['rnk','tasks'],['orb','over']])$(b).onclick=()=>{wake();boardFrom=from;show('board');ranks(false);};
 $('bseg').onclick=e=>{const p=e.target.dataset.p;if(p){scope=p;S.pick(3);ranks(false);}};$('bx').onclick=()=>{boardN++;show(boardFrom);};
 // ---- what this is, who made what, and what it knows about you: nothing
