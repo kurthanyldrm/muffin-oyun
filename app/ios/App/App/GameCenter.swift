@@ -39,9 +39,8 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             if self.busy { return }
             self.busy = true
-            GKLocalPlayer.local.authenticateHandler = { [weak self] sheet, _ in
+            GKLocalPlayer.local.authenticateHandler = { sheet, _ in
                 DispatchQueue.main.async {
-                    guard let self = self else { return }
                     if let sheet = sheet {
                         if self.ask {
                             self.bridge?.viewController?.present(sheet, animated: true)
