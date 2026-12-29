@@ -1,0 +1,24 @@
+# Opens the game many times in the iPhone simulator's Safari, with parts of the drawn glass left out, to see what costs it the picture.
+name: Glass on an iPhone
+on: {workflow_dispatch: {inputs: {reps: {default: '5'}, secs: {default: '9'}}}}
+jobs:
+  safari:
+    runs-on: macos-26
+    permissions: {contents: write}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open it again and again
+        env: {REPS: '${{ inputs.reps }}', SECS: '${{ inputs.secs }}'}
+        run: |
+          mkdir -p out; python3 3d/tests/apple.py > out/log.txt 2>&1 &
+          UD=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];l.sort(key=lambda q:q[0]);print(l[-1][1]['udid'])")
+          xcrun simctl boot "$UD"; xcrun simctl bootstatus "$UD" -b; sleep 5; xcrun simctl openurl "$UD" http://localhost:8123/run/0
+          for i in $(seq 140); do sleep 10; [ -f /tmp/glass-done ] && break; [ $((i % 9)) = 3 ] && xcrun simctl io "$UD" screenshot "out/$i.png" >/dev/null 2>&1; done
+          cp /tmp/glass.json out/; cat out/glass.json; for f in out/*.png; do sips -Z 900 "$f" >/dev/null; done; ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -20 > out/crashes.txt; true
+      - name: Keep it as a branch
+        if: always()
+        working-directory: out
+        run: |
+          git init -q -b glass-out; git add -A; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Glass, ${GITHUB_SHA:0:7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" glass-out
