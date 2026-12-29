@@ -43,9 +43,10 @@ export class Lens{
     for(let i=0;i<N;i++){const q=L[i];if(!q){this.u.uB.value[i].set(0,0,0,0);continue;}this.u.uB.value[i].set((q.x+q.w/2)*k,H-(q.y+q.h/2)*k,q.w/2*k,q.h/2*k);this.u.uR.value[i].set(Math.min(q.r,q.w/2,q.h/2)*k,q.frost??2.3,0);}this.tone();
     if(!this.tex||this.tex.image.width!==w||this.tex.image.height!==h){this.tex?.dispose();const t=this.tex=new T.FramebufferTexture(w,h);if(!this.gl.getContextAttributes().alpha){t.format=T.RGBFormat;t.internalFormat='RGB8';} /* the picture has no alpha, and a copy may not invent one */t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;this.u.uT.value=t;this.fresh=true;}}
   // moving: the camera is on its way. Then what lies behind is taken with every picture; standing still, every fourth one is enough
-  draw(dt,moving){if(!this.list||!this.ok)return;const R=this.R,gl=this.gl,k=R.getPixelRatio(),H=R.getDrawingBufferSize(this.v).y,key=k+'|'+H+'|'+this.v.x;if(key!==this.key){this.key=key;this.place(k,H);this.n=0;}
+  draw(dt,moving){if(!this.list||!this.ok||this.off||this.gl.isContextLost())return;const R=this.R,gl=this.gl,k=R.getPixelRatio(),H=R.getDrawingBufferSize(this.v).y,key=k+'|'+H+'|'+this.v.x;if(key!==this.key){this.key=key;this.place(k,H);this.n=0;}
     const[x,y,w,h]=this.box;if(w<8||h<8)return;
     if(moving&&this.n>0)this.n=0;if(this.n--<=0){this.n=3;
+      if(this.fresh)for(let i=0;i<9&&gl.getError();i++); /* what went wrong before is not the fault of the glass */
       R.copyFramebufferToTexture(this.tex,this.v.set(x,y));
       if(this.fresh){this.fresh=false;const e=gl.getError();if(e||!this.same(x+(w>>1),y+(h>>1),w>>1,h>>1)){this.why=e||'copy';this.fail();return;}}
       R.state.bindTexture(gl.TEXTURE_2D,R.properties.get(this.tex).__webglTexture);gl.generateMipmap(gl.TEXTURE_2D);R.state.unbindTexture();this.peek();}

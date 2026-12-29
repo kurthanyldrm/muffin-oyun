@@ -26,6 +26,7 @@ with sync_playwright() as p:
     for w,h in((390,780),(320,568),(780,360)):
         g=page(b,w=w,h=h);g.evaluate("go(2.5)");tag=f'{w}x{h}: '
         ok(tag+'Muffin introduces himself','okşa' in g.evaluate("says()") and inside(g) and apart(g),[g.evaluate("says()"),g.evaluate("bub()"),g.evaluate("ring()")]);pic(g,'pet')
+        ok(tag+'no glass without anything on it',g.evaluate("G.pane.list.length===[...document.querySelectorAll('#menu .glass')].filter(e=>getComputedStyle(e).visibility==='visible').length&&G.pane.list.length===3"))
         g.mouse.click(*g.evaluate("(()=>{const r=document.getElementById('go').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()"));g.evaluate("go(.2)");ok(tag+'nothing else can be touched yet',g.evaluate("vis()")=='menu' and g.evaluate("G.mode")=='menu')
         for _ in range(5):
             x,y=g.evaluate("ring()");g.mouse.move(x,y);g.mouse.down()
