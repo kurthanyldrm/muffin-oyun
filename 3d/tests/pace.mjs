@@ -1,0 +1,7 @@
+// node tests/pace.mjs : how often is drawn, on screens of all kinds
+import {Pace} from '../src/pace.js';let bad=0;const ok=(n,c,x='')=>{console.log(c?'ok  ':'FAIL',n,x);if(!c)bad++;};
+const run=(hz,want,jit=0,sec=10)=>{const p=new Pace();let t=0,s=5,n=0,k=0,gaps=[],l=0;const R=()=>(s=s*16807%2147483647)/2147483647;while(t<sec*1000){t+=1000/hz*(jit&&R()<jit?2:1);k++;if(p.beat(t,typeof want==='function'?want(t):want)){if(t>2000){n++;gaps.push(t-l);}l=t;}}return{fps:n/(sec-2),beats:k,even:Math.max(...gaps.slice(5))-Math.min(...gaps.slice(5)),p};};
+for(const[hz,w,a,b]of[[60,60,59,61],[60,30,29.5,30.5],[60,15,14.5,15.5],[60,10,9.5,10.5],[120,60,59,61],[120,30,29,31],[90,60,88,91],[90,30,29,31],[144,60,71,73],[30,60,29,31],[30,30,29,31],[59.94,60,59,61]]){const r=run(hz,w);ok(`a screen of ${hz}, ${w} wanted`,r.fps>=a&&r.fps<=b&&r.even<.01,r.fps.toFixed(1));}
+{const r=run(60,60,.12);ok('late beats do not make it leave pictures out',r.fps>50,r.fps.toFixed(1));const q=run(60,30,.12);ok('nor at half speed',q.fps>25&&q.fps<31,q.fps.toFixed(1));}
+{const p=new Pace();let t=0,d=0;for(let i=0;i<120;i++){t+=16.7;p.beat(t,10);}t+=16.7;ok('a touch: the very next beat is drawn',p.beat(t,60));ok('and it takes half a second before the phone is judged by it',!p.full);for(let i=0;i<40;i++){t+=16.7;p.beat(t,60);}ok('then it is',p.full);p.beat(t+9e4,60);ok('back after a long while: nothing odd',p.every===1);}
+process.exit(bad?1:0);

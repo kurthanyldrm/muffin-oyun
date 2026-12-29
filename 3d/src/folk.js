@@ -147,8 +147,8 @@ export function makeFolk(k){
   function*director(first){yield*pause(first?rnd(7,13):rnd(3,5));for(;;){
       while(view||mover||time<hush)yield;const l=seated(),n=l.length,want=night()?1+(n>1&&Math.random()<.5?1:0):pick(MANY>2?[2,2,2,2,3]:[2]);
       const absent=IDS.filter(i=>!cast[i].P.on);let s;
-      if(n<want&&absent.length&&(s=seatFor())){const a=cast[pick(absent)];lady.prepare(a.id,k.R);yield*pause(rnd(.6,1.4));if(view||mover)continue;a.run=a.visit(s);yield;while(mover)yield;yield*pause(rnd(9,16));}
-      else if(n>1&&Math.random()<(n>2?.8:.4)){const w=l.filter(a=>!a.lap&&!(a.P.at==='mid'&&k.busy())&&time-a.since>30&&a.P.mode!=='sleep');if(w.length){const a=w.sort((p,q)=>p.since-q.since)[0];a.run=a.out();while(mover)yield;yield*pause(rnd(4,9));}else yield*pause(4);}
+      if(n<want&&absent.length&&(s=seatFor())){const a=cast[pick(absent)];lady.prepare(a.id,k.R);yield*pause(rnd(.6,1.4));if(view||mover)continue;a.run=a.visit(s);yield;while(mover)yield;yield*pause(rnd(26,48));}
+      else if(n>1&&Math.random()<(n>2?.6:.3)){const w=l.filter(a=>!a.lap&&!(a.P.at==='mid'&&k.busy())&&time-a.since>70&&a.P.mode!=='sleep');if(w.length){const a=w.sort((p,q)=>p.since-q.since)[0];a.run=a.out();while(mover)yield;yield*pause(rnd(10,18));}else yield*pause(4);}
       else{const c=TALKS.filter(t=>t!==talked&&t.every(([i])=>cast[i].P.seat&&cast[i].P.mode!=='sleep'));if(c.length)yield*converse(pick(c));yield*pause(rnd(9,20));}}}
   function*converse(t){talked=t;const ids=[...new Set(t.map(q=>q[0]))];for(let i=0;i<t.length;i++){const a=cast[t[i][0]];if(!a.P.on||view)break;for(const j of ids)cast[j].gaze={to:cast[j===a.id?t[(i||1)-(i?1:0)][0]:a.id],till:time+3.4};say(a,t[i][1]);yield*pause(2.1+t[i][1].length*.045);}}
   // ---- drawing. First the hands are sent to where they should be, then the pose is taken, then things go where the hands are

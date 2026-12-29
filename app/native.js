@@ -20,6 +20,7 @@ const seen=()=>quiet(Notes.removeAllDeliveredNotifications());
 let waiting='',last=['',0];try{last=JSON.parse(sessionStorage.getItem('opened'))||last;}catch{}
 const open=(url,start)=>{if(!url||url===last[0]&&(start||Date.now()-last[1]<8000))return;last=[url,Date.now()];try{sessionStorage.setItem('opened',JSON.stringify(last));}catch{}
   if(/^muffin:\/\/dene\b/.test(url||''))return void quiet(Notes.schedule({notifications:[{id:99,title:'Muffin acıktı',body:'Bu bir deneme. Boş mama kabının başında oturuyor.',sound:'miyav.wav',schedule:{at:new Date(Date.now()+15000)}}]})); // to see what one looks like
+  {const m=/^muffin:\/\/([cvb])\/([\w-]+)$/.exec(url||'');if(m){location.hash=`#${m[1]}=${m[2]}`;return;}} // a challenge or a visit, as in the browser
   const m=/^muffin:\/\/kayit\/(.+)$/.exec(url||'');if(!m)return;if(app.onSave)app.onSave(m[1]);else waiting=m[1];};
 let hook=null;const app={
   reminders(l){busy=busy.then(()=>quiet(lay(l)));},
@@ -32,6 +33,7 @@ let hook=null;const app={
 window.MUFFIN_APP=app;
 (async()=>{
   await Promise.race([restore(),new Promise(r=>setTimeout(r,2500))]);seen();
-  quiet(App.addListener('appUrlOpen',e=>open(e.url)));quiet(App.getLaunchUrl().then(e=>open(e?.url,true)));quiet(App.addListener('appStateChange',s=>{if(s.isActive)seen();}));
+  quiet(App.addListener('appUrlOpen',e=>open(e.url)));quiet(App.getLaunchUrl().then(e=>open(e?.url,true)));quiet(App.addListener('appStateChange',s=>{if(s.isActive)seen();else app.onAway?.();})); // away: also when the control centre or a call comes over the game, which the page does not notice
+  quiet(App.getInfo().then(i=>{app.version=`${i.version} (${i.build})`;}));
   const s=document.createElement('script');s.type='module';s.textContent=document.getElementById('game').textContent;document.body.append(s);
 })();

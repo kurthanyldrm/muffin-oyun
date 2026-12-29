@@ -131,7 +131,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
 
   // ---- Muffin
   const C={x:0,z:-3.2,y:0,h:Math.PI,ph:0,pose:'sit',o:{},roll:0,vy:0};let zone='head',grip=null;let run=null,petting=0,love=0,has=()=>false,busy='',focus=null,purrV=0;const STRIDE=.78*K;
-  const set=(p,o={})=>{C.pose=p;C.o=o;};
+  const set=(p,o={})=>{C.pose=p;C.o=o;},FAST=new Set(['walk','run','air','bat','belly','dig','arch','rear','creep','stretch','rim','held']);
   function*wait(t,p,o,each){if(p)set(p,o);let q=0;while(q<t){const dt=yield;q+=dt;each?.(q,dt);}}
   // ---- finding her way: everything that stands on the floor, as it is modelled
   const nav=new Nav(-W+.05,W-.05,-D+.05,1.7,Q),tris=(()=>{const v=new T.Vector3();return o=>{const l=[];o.updateWorldMatrix(true,true);o.traverse(q=>{const p=q.isMesh&&q.geometry.attributes.position;if(!p||q.material===catShade.material||q.material.transparent)return;const ix=q.geometry.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(q.matrixWorld);l.push(v.x,v.y,v.z);}});return new Float32Array(l);};})();{
@@ -428,6 +428,8 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     zone(cam,nx,ny){let best='head',bd=9;const at=(n,b,x,y,z,w=1)=>{cat.bones[b].localToWorld(tmp.set(x,y,z)).project(cam);const d=Math.hypot((tmp.x-nx)*cam.aspect,tmp.y-ny)*w;if(d<bd){bd=d;best=n;}};at('head','head',0,.42,-.15);at('chin','head',0,-.12,-.3);at('back','hips',0,.3,-.1);at('back','hips',0,.25,.15);at(Math.abs(C.roll)>.4?'belly':'back','chest',0,Math.abs(C.roll)>.4?-.15:.2,.15);at('tail','t3',0,0,0,1.15);at('tail','t5',0,0,0,1.15);return best;},
     // the scoop follows the finger; what it meets goes over the rim into the bag
     scoop(x,z){if(x===undefined){tray.rest();return;}const[a,b,r]=AT.tray,c=Math.cos(r),n=Math.sin(r),u=clamp(((x-a)*c-(z-b)*n)/Q,-.62,.62),v=clamp(((x-a)*n+(z-b)*c)/Q,-.4,.4),s=tray.scoop;x=a+(u*c+v*n)*Q;z=b+(v*c-u*n)*Q;s.position.set(u,.24,v);s.rotation.set(-.25,0,0);if(Math.random()<.25)puff(tmp.set(x,.16,z),1,['#cdbf9f'],.6);const o=tray.take(u,v);if(o){puff(tmp.set(x,.26,z),7,['#a08a62','#cdbf9f','#8f7a55'],2.6);api.onScoop?.();}},
+    // is something going on that needs every picture there is? Sitting, sleeping, washing do not
+    get lively(){return !!film||FAST.has(C.pose)&&!absent||petting>0||!!grip||!!hand||eating||shoeT>=0||hissing||moth.on||feather.on||carrier.on||posing==='vet'||guest.here||folk.mover?.P.mode==='walk'||Math.hypot(bv.x,bv.z)>.25||Math.hypot(paper.v.x,paper.v.z)>.25||fl.some(f=>f.l>0&&!f.z)||words.some(q=>q.l>0);},
     snug,get plot(){return plot;},get guilty(){return time<guilty;},call(x,z){if(film||petting>0||absent||plot)return;told=time+4;act(function*(){const q=room().roomy(clamp(x,-3.2,3.2),clamp(z,-8,.3),1.05*Q);yield*walk(q.x,q.z,Math.hypot(q.x-C.x,q.z-C.z)>1.8,undefined,1);yield*face(toCam());yield*wait(4,'sit');});},
     spots(){const l=[['eat',{x:AT.bowl[0],z:AT.bowl[1]},.12],['tray',{x:AT.tray[0],z:AT.tray[1]},.2],['look',{x:1.9,z:-8.9},3.4]];for(const k in own)if(own[k].visible&&DO[k])l.push([k,own[k].position,{tree:2,tower:1,tank:1.7,fire:1,post:.65,nip:.4}[k]||.2]);if(has('bed'))l.push(['nap',own.bed.position,.2]);if(folk.couch)l.push(['sofa',{x:COUCH[0],z:COUCH[2]},COUCH[1]+.1]);return l;},telly,TV,
     quiet(){think.visible=false;},

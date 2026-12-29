@@ -20,13 +20,18 @@ import {Pet,FOODS,WANT,ICON,NEEDS,xpFor,VET} from './pet.js';
 import {makeFood,foodPics} from './food.js';
 import {packSave,unpackSave} from './save.js';
 import {reminders} from './remind.js';
+import {Pace} from './pace.js';
+import {MADE_WITH,TEXTS} from './licences.js';
 
 const APP=window.MUFFIN_APP; // the shell of the app around the page, see app/native.js; nothing in a browser
 
+// what goes wrong is written down here, on the phone; stats() shows it, nobody else sees it
+const fault=m=>{try{const l=JSON.parse(localStorage.getItem('muffin3d_err')||'[]');if(l[0]?.m===m)return;l.unshift({t:Date.now(),m:String(m).slice(0,300)});localStorage.setItem('muffin3d_err',JSON.stringify(l.slice(0,5)));}catch{}};
+addEventListener('error',e=>e.message&&fault(`${e.message} ${(e.error?.stack||'').split('\n').slice(1,3).join(' ').trim()}`));addEventListener('unhandledrejection',e=>fault(e.reason?.message||e.reason));
 const seen={};
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-Math.exp(-k*dt);
 let R;try{ // the drawing library always asks for a see-through canvas, which the browser then has to blend with the page in every frame; so the context is made here
-  const o={alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'high-performance'},gl=$('c').getContext('webgl2',o);R=new T.WebGLRenderer({canvas:$('c'),...o,...(gl?{context:gl}:{})});}catch(e){$('load').remove();$('err').style.display='grid';throw e;}
+  const o={alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'default'},gl=$('c').getContext('webgl2',o);R=new T.WebGLRenderer({canvas:$('c'),...o,...(gl?{context:gl}:{})});}catch(e){$('load').remove();$('err').style.display='grid';throw e;}
 // A weak graphics chip, by its name or because it turned out so last time: fewer pixels to begin with, shorter shaders, thinner fur.
 let CHIP='';
 const WEAK=(()=>{if(/[?&]lite/.test(location.search))return true;let n='';try{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));}catch{}CHIP=n;let was=false;try{was=!!JSON.parse(localStorage.getItem('muffin3d_v1'))?.sharp?.lite;}catch{}
@@ -258,10 +263,12 @@ async function send(){if(!shot)return;if(!rec.name)return ask(()=>{show('over');
 let asked=null;const ask=(ok,no)=>{asked={ok,no};show('ask');$('nm').value='';setTimeout(()=>$('nm').focus(),60);};
 $('dare').onclick=send;$('nok').onclick=()=>{const n=cleanName($('nm').value);if(!n){$('nm').focus();return;}rec.name=n;saveRec();asked?.ok();};$('nno').onclick=()=>asked?.no();$('nm').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('nok').click();};
 // ---- receiving one
-function receive(){if(pet.p.gone)return false;const m=/^#c=([\w-]+)$/.exec(location.hash);if(!m)return false;if(room.film)room.skip(()=>{});const r=unpack(m[1]);history.replaceState(null,'',location.pathname+location.search);
+function receive(){if(pet.p.gone)return false;const m=/^#c=([\w-]+)$/.exec(location.hash);if(!m)return false;intoApp($('dap'),location.hash);if(room.film)room.skip(()=>{});const r=unpack(m[1]);history.replaceState(null,'',location.pathname+location.search);
   $('dgo').style.display='';$('ds').textContent='';if(!r||!r.same){$('dn').textContent=r?`${r.name} sana meydan okudu`:'Bu link bozuk';$('dt').textContent=r?'Ama link oyunun eski sürümünden. Yeni bir tane göndermesini iste.':'Eksik kopyalanmış olabilir. Yeniden göndermesini iste.';$('dgo').style.display='none';show('duel');return true;}
   const q=replay(r);r.score=q.score;race=r;$('dn').textContent=`${r.name} sana meydan okuyor`;$('ds').textContent=nf(q.score);$('dt').textContent=`${km(q.metres)} metre koştu. Hayaleti yanında, aynı parkurda koşacak.`;show('duel');return true;}
-addEventListener('hashchange',()=>{if(mode==='menu'||mode==='over'){if(mode==='over')home();receiveVisit()||receive();}});
+// a link opened in the browser can go on into the app, if it is there
+const intoApp=(b,hash)=>{const m=/^#([cvb])=([\w-]+)$/.exec(hash);b.hidden=!APPLE||!m;if(m)b.onclick=()=>{location.href=`muffin://${m[1]}/${m[2]}`;};};
+addEventListener('hashchange',()=>{if(mode==='run'||mode==='pause'){say('Koşu bitince açılacak',1);return;}if(mode==='menu'||mode==='over'){if(mode==='over')home();receiveVisit()||receive();}});
 // How big everybody is. A person stands as tall as the furniture asks for, and Muffin is a cat beside them: a third of their height,
 // a little more than life, so that she can be read from behind
 const BESIDE=1.02,CLOSER=.72; // she is drawn this far to the side, and nearer than the rules have her
@@ -275,10 +282,10 @@ function hugSpot(g){const turned=P.why==='corner'?2.5:0,d=g.data,b0=clamp(P.s-P.
 function revive(){lives++;W.spot=null;W.eu=W.ex=0;W.key=undefined;W.x1=undefined;W.px=undefined;for(const m of W.hid||[])m.visible=true;W.hid=null;W.told=W.hugged=0;purr(0);for(const v of views.values())v.open();P.revive();trail.length=0;syncViews();snap();prev=cur;first=true;mode='run';show('hud');S.power();say('Kaldığın yerden');}
 // last 20 runs, for tuning the difficulty (hold the title for a second, or open with #stats)
 function log(e){const l=get('muffin3d_log').l||[];l.unshift(e);put('muffin3d_log',{l:l.slice(0,20)});}
-function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}${e.js===undefined?'':`, geciken %${e.lt} (${e.ow} kod), kod ${e.js} ms${e.wy?`\n  hızlıyken %${e.hl}, sebep ${e.wy}${e.fx?', gölgeli':''}${e.pc?`, netlik ${e.pc}`:''}`:''}`}`).join('\n'):'Henüz koşu yok.';$('stats').hidden=false;}
+function stats(){const l=get('muffin3d_log').l||[];$('st').textContent=l.length?`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}\nOda: ${Math.round(calm.n/Math.max(.1,calm.t))} fps, ${Math.round(calm.t)} saniyede ${calm.late} geciken kare, en uzunu ${Math.round(calm.worst*1000)} ms, çözünürlük ${dpr.toFixed(2)}\n${CHIP}${OPT.lite||lite?', hafif mod':''}${sharp?.half?', sabit 30':''}\n\n`+l.map(e=>`${nf(e.s)} puan  ${km(e.d)} m  ${e.t} sn  x${e.x}\n  kıl payı ${e.k}, kaçış ${e.e}, yastık ${e.y}, son: ${e.w}${e.kg?`, ${e.kg} kg, sürüm ${e.v}`:''}\n  ${e.fps} fps, en uzun kare ${e.low} ms, çözünürlük ${e.px}${e.js===undefined?'':`, geciken %${e.lt} (${e.ow} kod), kod ${e.js} ms${e.wy?`\n  hızlıyken %${e.hl}, sebep ${e.wy}${e.fx?', gölgeli':''}${e.pc?`, netlik ${e.pc}`:''}`:''}`}`).join('\n'):'Henüz koşu yok.';{const f=get('muffin3d_err');if(Array.isArray(f)&&f.length)$('st').textContent+='\n\nHatalar\n'+f.map(q=>`${when(q.t)}  ${q.m}`).join('\n');$('st').textContent=(APP?.version?`Uygulama ${APP.version}\n`:'')+$('st').textContent;}$('stats').hidden=false;}
 function menuInfo(){line();$('mp').textContent=nf(purse());{$('gor').textContent=rec.score?`Rekorun ${nf(rec.score)}`:'';const n=rec.mis.done.filter(Boolean).length;$('tkn').textContent=n?`${n}/3`:'';const c=purse();$('gs').className=GOODS.some(w=>!owns(w[0])&&c>=w[2])?'new':'';$('cl').className=WEAR.some(w=>w[2]&&!has(w[0])&&c>=w[2])?'new':'';}$('mm').innerHTML=mis.html();}
 let lift=0,liftTo=0;const lifted=()=>{const e=mode==='menu'&&[...document.querySelectorAll('.lay:not([hidden])')].map(q=>q.querySelector('.low,.bot,.bot2')).find(Boolean),h=e?e.offsetHeight:0;liftTo=h&&h<innerHeight*.6&&innerWidth<innerHeight&&$('menu').hidden?h*.46:0;if(!$('menu').hidden){const tall=innerWidth<innerHeight,t=tall?Math.max($('joy').getBoundingClientRect().bottom,$('lvl').getBoundingClientRect().bottom)+7:innerHeight*.05,b=$('needs').getBoundingClientRect().top-(tall?38:22);if(b>t+80)room.area=[t/innerHeight,b/innerHeight];}};
-function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','foto','feed','comb','laser','sand','train','diary','find','seek','door','haul','crate','vet'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
+function show(id){queueMicrotask(lifted);if((id==='over'||id==='menu')&&sharp?.rest()){size();keepSharp();}if(id!=='hud'){$('msg').classList.remove('on');$('laf').classList.remove('on');if(id!=='pz'){$('mult').className='';}}if(id==='menu'&&pet.p.gone){id='gone';farewell();}for(const k of['gone','menu','hud','pz','over','closet','duel','ask','goods','tasks','film','foto','feed','comb','laser','sand','train','diary','find','seek','door','haul','crate','vet','about'])$(k).hidden=!(k===id||(id==='pz'&&k==='hud'));if(id==='menu')menuInfo();}
 
 // ---- drawing
 const look=new T.Vector3(),cp=new T.Vector3(),pos=new T.Vector3(),D0=new T.Vector3(),D1=new T.Vector3();let first=true;
@@ -411,7 +418,7 @@ async function sendVisit(b){if(!rec.name)return ask(()=>{show('diary');leaf='v';
   if(await pass(`${named(rec.name,'gen')} Muffin'i sana misafirliğe geliyor, kapıyı aç: `,base()+'#v='+packVisit(ticket()),b)){rec.visits.unshift({t:Date.now(),k:'out'});diary.add('Valizimi topladım, misafirliğe davetliyim. Uzun kalmam, yatağım burada.');saveRec();}}
 const door=(h,t,b,f,x,g)=>{$('drn').textContent=h;$('drt').textContent=t;$('drb').textContent=b;$('drb').onclick=f;$('drx').textContent=x;$('drx').onclick=g;show('door');};
 const fresh=id=>{if(rec.got.includes(id))return false;const d=today(),q=rec.vday?.d===d?rec.vday:rec.vday={d,n:0};if(q.n>=5)return false;q.n++;rec.got.unshift(id);return true;};
-function receiveVisit(){if(pet.p.gone)return false;const m=/^#([vb])=([\w-]+)$/.exec(location.hash);if(!m)return false;const v=unpackVisit(m[2]);history.replaceState(null,'',location.pathname+location.search);if(room.film)room.skip(()=>{});if(!v)return false;
+function receiveVisit(){if(pet.p.gone)return false;const m=/^#([vb])=([\w-]+)$/.exec(location.hash);if(!m)return false;const v=unpackVisit(m[2]),from=location.hash;setTimeout(()=>intoApp($('drap'),from),0);history.replaceState(null,'',location.pathname+location.search);if(room.film)room.skip(()=>{});if(!v)return false;
   if(m[1]==='b'){const fr=fresh('b'+v.id);door('Muffin döndü!',fr?`${named(v.name,'abl')} geliyor. Ağzında bir şey var, bir de 60 yastık getirmiş.`:`${named(v.name,'abl')} geliyor. Bu yolculuğun hediyesini zaten almıştın.`,'Kapıyı aç',()=>{wake();rouse();show('menu');S.bell();if(fr){earn(60);gemFrom=v.name;room.offer(FINDS[v.gift%FINDS.length]);diary.add(`${named(v.name,'gen')} evine gittim. ${pick(HOMES)}`);rec.visits.unshift({t:Date.now(),k:'back',n:v.name});unread=true;saveRec();}},'Sonra',()=>show('menu'));return true;}
   door(`${named(v.name,'gen')} Muffin'i kapıda`,'Misafirliğe gelmiş, ağzında bir şey tutuyor. İçeri alalım mı?','İçeri al',()=>{wake();rouse();show('menu');S.bell();host={...v,fresh:fresh('v'+v.id)};room.visit({hat:WEAR[v.hat-1]?.[0],fat:v.fat});say(`Hoş geldin, ${named(v.name,'gen')} Muffin'i!`,1);diary.add(`${named(v.name,'gen')} Muffin'i geldi. Adı da benimki gibi. Şüpheli.`);rec.visits.unshift({t:Date.now(),k:'in',n:v.name});saveRec();},'Şimdi değil',()=>show('menu'));return true;}
 room.onGuestGift=(x,z)=>{if(!host?.fresh||room.gem)return;host.fresh=false;gemFrom=host.name;room.gemAt(FINDS[host.gift%FINDS.length],x,z);say(`${named(host.name,'gen')} Muffin'i hediye getirdi`,1);buzz(20);};
@@ -566,7 +573,7 @@ const KEYS={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowUp:'U',w:'U',' ':'U',A
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='Escape'||e.key==='p')return mode==='run'?pause():mode==='pause'?resume():0;const k=KEYS[e.key];if(!k)return;if(mode==='run'){e.preventDefault();input(k);}});
 function pause(){if(mode!=='run')return;mode='pause';show('pz');rest();}
 function resume(){wake();mode='run';show('hud');lastT=performance.now();}
-function home(){race=ghost=null;lady.call(heir||lady.other());heir='';reset();mode='menu';atHome(true);yaw=0;show('menu');}
+function home(){race=ghost=null;lady.call(heir||lady.other());heir='';reset();mode='menu';atHome(true);yaw=0;show('menu');if(location.hash.length>2)setTimeout(()=>{if(mode==='menu')receiveVisit()||receive();},0);}
 $('dno').onclick=()=>{race=null;show('menu');};$('dgo').onclick=()=>launch();
 const launch=()=>{kick=0;bank=0;start(window.G?.seed);first=true;yaw=0;};
 // the first run of a visit starts with what Muffin did
@@ -597,7 +604,10 @@ $('gbuy').onclick=()=>{if(tab==='move'){mine.at={};room.settle({});saveRec();S.t
 const telling=()=>{$('tell').textContent=rec.tell?'Bildirimleri kapat':'Bildirimleri aç';};
 async function tellMe(on){if(!on){rec.tell=false;saveRec();telling();return;}const ok=await APP.ask();rec.tell=ok;saveRec();telling();say(ok?'Muffin acıkınca haber verecek':'Bildirimlere Ayarlar\'dan izin ver',1);}
 const offerNews=()=>door('Haber versin mi?','Acıkınca ya da valizini toplayınca telefonuna bildirim gelir. Çoğu gün gelmez, gece hiç gelmez.','Haber versin',()=>{show('menu');tellMe(true);},'Gerek yok',()=>{rec.tell=false;saveRec();telling();show('menu');});
-if(APP){$('tell').hidden=false;telling();}$('tell').onclick=()=>tellMe(!rec.tell);
+if(APP){$('tell').hidden=false;telling();}// ---- what this is, who made what, and what it knows about you: nothing
+$('abo').onclick=()=>{const v=APP?.version?`Sürüm ${APP.version}`:'';$('abt').innerHTML='<h3>Muffin</h3><p class="v"></p><p>Gerçek bir kedinin oyunu. Kendisi gri, tombul ve erkek; mama saatini hiç kaçırmaz.</p><h3>Gizlilik</h3><p>Muffin senden hiçbir bilgi toplamaz. Hesap yok, reklam yok, izleme yok. Kaydın, adın ve fotoğrafların yalnızca bu telefonda durur.</p><p>Meydan okuma ya da misafirlik linki yollarsan, linkin içinde yazdığın ad ve koşun olur. Başka kimseye bir şey gitmez.</p><h3>Emeği geçenler</h3>'+MADE_WITH.map(()=>'<details><summary></summary><pre></pre></details>').join('');const q=$('abt').querySelector('.v');q.textContent=v;q.hidden=!v;[...$('abt').querySelectorAll('details')].forEach((d,i)=>{const[n,c,l]=MADE_WITH[i];d.firstChild.textContent=n;d.lastChild.textContent=c+'\n\n'+TEXTS[l];});show('about');$('abt').scrollTop=0;};
+$('abx').onclick=()=>show('tasks');
+$('tell').onclick=()=>tellMe(!rec.tell);
 // ---- moving house: the save as a code, or straight into the app
 const APPLE=!APP&&/iphone|ipod/i.test(navigator.userAgent);
 let bag='';// packed when the page opens: Safari only lets the finger itself copy or leave for an app, not something that took a moment
@@ -609,7 +619,7 @@ async function moveIn(code){const o=await unpackSave(code);if(!o){say('Bu kod ek
 $('hau').onclick=()=>{wake();haul();};$('hax').onclick=()=>show('menu');$('hao').onclick=()=>{if(bag)location.href='muffin://kayit/'+bag;};
 $('hac').onclick=async()=>{const c=bag;if(!c)return;try{await navigator.clipboard.writeText(c);$('hac').textContent='Kod kopyalandı';}catch{prompt('Kodu kopyala:',c);}};
 $('hai').onclick=()=>{const c=prompt('Kodu yapıştır:');if(c)moveIn(c);};
-if(APP){APP.onSave=moveIn;document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRec();tellNow();}});}
+if(APP){APP.onAway=()=>pause();APP.onSave=moveIn;document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRec();tellNow();}});}
 $('tk').onclick=()=>{wake();show('tasks');menuInfo();};$('tx').onclick=()=>show('menu');
 // ---- a picture to keep: the room as it is now, printed on instant film
 let film=null;
@@ -668,10 +678,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRec();
 
 const keepSharp=()=>{rec.sharp={v:3,px:sharp.px,top:sharp.found||99,lite:sharp.lite&&(WEAK||sharp.px<=sharp.min+.01),half:sharp.half,t:Date.now()};saveRec();};
 let lastT=performance.now(),bank=0,even=1/60;
-function frame(now){requestAnimationFrame(frame);if(sharp.half&&now-lastT<25)return; // an even 30 looks better than anything between 35 and 50
+// ---- battery. In a run every picture counts. In the room it depends on what is going on, and behind a page hardly anybody looks
+const pace=new Pace();let touched=0;for(const k of['pointerdown','pointermove','keydown'])addEventListener(k,()=>touched=performance.now(),{capture:true,passive:true});
+const BEHIND={diary:10,about:10,stats:10,foto:15,over:30,gone:15,door:15,haul:15,duel:15,ask:15,find:30,pz:10};
+function howOften(now){const most=sharp.half?30:60;if(mode==='run')return most;if(mode==='pause')return 10;for(const k in BEHIND)if(!$(k).hidden)return BEHIND[k];return now-touched<2500||room.film||room.lively?most:30;}
+function frame(now){requestAnimationFrame(frame);if(!pace.beat(now,howOften(now)))return;
   const raw=(now-lastT)/1000;lastT=now;even=Math.abs(raw-even)<even*.25?even+(raw-even)*.06:raw;const dt=Math.min(.05,even),t0=performance.now(); // the clock ticks in whole milliseconds, the screen does not: an evened-out step keeps the motion smooth
-  if(sharp.frame(raw)){size();if(mode==='run'&&perf.px.length<6)perf.px.push(Math.round(P.time)+' sn '+dpr.toFixed(2));if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
-  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu'&&raw<.5){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
+  if(pace.full&&sharp.frame(raw)){size();if(mode==='run'&&perf.px.length<6)perf.px.push(Math.round(P.time)+' sn '+dpr.toFixed(2));if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
+  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu')calm.all=(calm.all||0)+1;if(mode==='menu'&&raw<.5&&pace.full){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
   cause=0;
   if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:(P.zoom>0?1.22:P.mult>4?1.07:1)*(1+.12*steep(P.d)),{place:mode==='menu'?'home':['','','night','morning'][views.get(P.seg)?.ti??0],m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
   perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;

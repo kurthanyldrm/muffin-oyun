@@ -374,3 +374,13 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - The box (`carrier.js`), three steps. Catch him: while he looks at you (the eye over his head) he is gone before you touch him; when he pretends to wash he can be caught; a treat holds him, twice. Four paws on the rim: tap them loose, all at the same time; each comes back after a moment, they shuffle along the rim, and at the last moment he catches hold once more; red rings mean he is hissing: hands off, or he scratches and all four are back. The lid: only while his head is down, then two latches. If it goes wrong it gets a little easier; every visit to the vet makes him a little cleverer (`level`).
 - The vet (`clinic.js`): a room of its own, a look, a needle, a cone. 400 pillows; who has fewer pays what there is. The cone stays on for six hours, also in a run.
 - `tests/vet.py` plays all of it by touch, with quick, usual and slow fingers.
+
+## 27. An app has duties (29 December, 14:03)
+"Let us set up TestFlight, then look at battery and performance; now that it is an app we have to be serious about such things."
+- Battery (`pace.js`, `howOften` in main.js): 60 pictures a second in a run and whenever something moves fast or a finger is on the glass; 30 while he sits, sleeps, washes; 10 to 15 behind a page that covers the room; screens that beat 120 times are not followed. Whole beats only. The quality control judges the phone only at full speed.
+- Sound: muted means that nothing is played and the sound hardware sleeps; other people's music goes on (`ambient`).
+- The family comes and goes less often; somebody walking through the room is also what costs most.
+- Memory in the room: about 30 MB of pictures and 25 MB of shapes. Start: under a second here, two and a half on a processor a quarter as fast.
+- A call or the control centre over the game pauses the run (`appStateChange`), swipes from the edge belong to the game first.
+- Challenge and visit links: the browser on an iPhone offers "Uygulamada aç" (`muffin://c/…`, `v`, `b`).
+- About page: version, privacy, licences (`licences.js`). Privacy page: `docs/gizlilik/`. Faults are kept on the phone (title held for a second shows them), nothing is sent.
