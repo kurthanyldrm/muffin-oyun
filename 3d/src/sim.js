@@ -90,14 +90,14 @@ export const blockAt=(g,s,x)=>{const l=clamp(Math.round(x/LANE),-1,1);for(const 
 export const topAt=(b,s)=>!b?0:s>=b.a?TOP:TOP*(s-b.a+RAMP)/RAMP;
 
 export class Sim{
-  constructor(seed,{single=true,on=null,start=0,fat=0}={}){
+  constructor(seed,{single=true,on=null,start=0,fat=0,first=null}={}){ // first: a corridor to begin with that somebody has laid out by hand, see lesson.js
     // fat: 0 to 15. The run gets faster for a heavy cat just the same, but every way out takes her longer: she changes lanes
     // at half the speed, has to gather herself before a jump, jumps lower, needs time to get down on her belly, and after a
     // trip the family stays on her heels for longer. And she runs out of breath: all of it gets worse on the way. For a cat of normal weight every course stays possible, however far; the fattest one will meet something she cannot escape, some time after 550 m
     this.fat=clamp(fat|0,0,15);this.prep=this.sink=this.puffed=0;this.weigh(0);
     Object.assign(this,{seed,single,on,mode:'run',n:0,log:[],queue:[],s:3,x:0,lane:0,y:0,vy:0,slide:0,d:0,pillows:0,speed:0,ph:0,land:0,want:null,near:2.6,gap:5,jumped:0,from:0,turnT:0,turned:'',rides:0,knock:0,kdir:0,stun:0,zoom:0,fill:0,magnet:0,shield:0,double:0,paws:0,robot:0,safe:0,buf:0,streak:0,last:-9,time:0,t:0,dead:'',why:'',air:false,dive:0,
       score:0,chain:0,hold:0,maxMult:1,nears:0,lineCount:0,evades:0,row:0,bumps:0,tired:0,sunk:0,atk:null,revived:0});
-    this.old=null;this.seg=makeSeg(seed,0,0,start,single);this.grow();}
+    this.old=null;this.seg=first||makeSeg(seed,0,0,start,single);this.grow();}
   weigh(d){const x=this.fat/15,f=Math.min(1.12,1.35*x/(1+.35*x)*(.7+clamp(d/3600,0,1)));this.hop=1-.17*f;this.side=17*(1-.5*f);this.gather=.09*f;this.sag=.13*f;this.chase=CHASE+2*f;}
   get mult(){return level(this.chain);}
   emit(t,o){if(this.on)this.on(t,o||{});}

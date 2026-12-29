@@ -13,14 +13,20 @@ CHECK="""()=>{const o=[],P=G.P,C=G.room.C,on=[...document.querySelectorAll('.lay
  for(const e of document.querySelectorAll('.lay:not([hidden]) *'))if(!e.children.length&&!e.closest('pre')&&/NaN|undefined|null|Infinity|\\[object/.test(e.textContent))o.push('text: '+e.textContent.slice(0,60));return o;}"""
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-    for seed,store in((1,1),(2,0),(3,1)):
+    for seed,store in((1,1),(2,0),(3,1),(4,2)):
         rnd=random.Random(seed+B);c=b.new_context(viewport={'width':390,'height':700} if seed<3 else {'width':760,'height':360},has_touch=True);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(e.stack[:600]));g.on('dialog',lambda d:d.dismiss())
-        g.add_init_script("{let s=%d;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}"%(seed+B)+"window.AudioContext=undefined;window.webkitAudioContext=undefined;window.requestAnimationFrame=()=>0;window.TESTING=1;navigator.share=undefined;"+("if(!localStorage.muffinSave_v4)localStorage.muffinSave_v4='{\"coins\":24000}';" if store else "Object.defineProperty(window,'localStorage',{get(){throw new Error('no storage')}});"))
-        g.goto('file://'+os.path.abspath('../docs/3d/index.html'));g.wait_for_timeout(1500);g.evaluate("window.RR=G.R.render;G.R.render=()=>{};window.adv=n=>{for(let i=0;i<n;i++){if(G.mode==='run'){for(let k=0;k<2&&G.mode==='run';k++)G.step();G.draw(1/30);}else if(G.mode!=='pause')G.idle(1/30);}}")
+        g.add_init_script("{let s=%d;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}"%(seed+B)+"window.AudioContext=undefined;window.webkitAudioContext=undefined;window.requestAnimationFrame=()=>0;window.TESTING=1;navigator.share=undefined;"+("if(!localStorage.muffinSave_v4)localStorage.muffinSave_v4='{\"coins\":24000}';" if store==1 else "window.INTRO=1;" if store else "Object.defineProperty(window,'localStorage',{get(){throw new Error('no storage')}});"))
+        g.goto('file://'+os.path.abspath('../docs/3d/index.html'));g.wait_for_timeout(1500);g.evaluate("window.RR=G.R.render;G.R.render=()=>{};window.adv=n=>{for(let i=0;i<n;i++){if(G.mode==='run'){if(G.lesson)G.live(1/30);else for(let k=0;k<2&&G.mode==='run';k++)G.step();G.draw(1/30);}else if(G.mode!=='pause')G.idle(1/30);}}")
         W,H=(390,700) if seed<3 else (760,360);trail=[];said=set()
         for n in range(N):
             k=rnd.random();what=''
-            if k<.42:
+            if store==2 and rnd.random()<.3: # a newcomer mostly does what Muffin asks, or the lesson
+                what='as told';q=g.evaluate("()=>{const c=document.getElementById('coach');if(G.lesson){if(G.lesson.asks)G.input(G.lesson.gate.ways[0]);return null;}if(c.hidden)return null;const b=document.getElementById('cob'),r=(b.offsetWidth?b:c.firstElementChild).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2];}")
+                if q:
+                    g.mouse.move(*q);g.mouse.down()
+                    for i in range(rnd.randint(0,12)):g.mouse.move(q[0]+i%3*6,q[1]);g.evaluate("adv(3)")
+                    g.mouse.up()
+            elif k<.42:
                 g.evaluate("document.querySelectorAll('[data-mk]').forEach(e=>e.removeAttribute('data-mk'))");ids=g.evaluate("[...document.querySelectorAll('.lay:not([hidden]) button:not([disabled])')].map((e,i)=>{e.dataset.mk=i;const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).display!=='none'?[i,e.id||e.dataset.n||e.dataset.f||e.dataset.g||e.dataset.w||'?']:null}).filter(Boolean)")
                 ids=[i for i in ids if i[1]!='cp']
                 if ids:i=rnd.choice(ids);what='#'+i[1];g.evaluate("""i=>{const e=document.querySelector('[data-mk="'+i+'"]'),r=e.getBoundingClientRect(),o={bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2,pointerId:1,isPrimary:true};e.dispatchEvent(new PointerEvent('pointerdown',o));e.dispatchEvent(new PointerEvent('pointerup',o));e.click();}""",i[0])
@@ -40,6 +46,6 @@ with sync_playwright() as p:
             for q in r:
                 if q not in said:said.add(q);bad.append((seed,n,q));print('ODD seed',seed,'step',n,q,'| after',trail[-5:])
             if errs:print('ERROR seed',seed,'step',n,trail[-5:],errs[0]);bad+=errs;errs.clear()
-        print('seed',seed,'storage' if store else 'no storage','done',{t:trail.count(t) for t in('swipe','away','turn')});c.close()
+        print('seed',seed,['no storage','storage','newcomer'][store],'done',*([g.evaluate("[G.rec.seen.intro,G.rec.seen.lesson,G.rec.runs]")] if store==2 else []),{t:trail.count(t) for t in('swipe','away','turn')});c.close()
     b.close()
 print('ok' if not bad else 'FAIL',len(bad));sys.exit(1 if bad else 0)

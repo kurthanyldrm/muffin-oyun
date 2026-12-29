@@ -387,3 +387,11 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 
 ## 28. The ranking (29 December, 15:02)
 Game Center, no server of ours. One list (`com.ekursoft.muffin.puan`), shown on a page of our own: this week and all time, everybody who has the app. In TestFlight that is the friends. After a run: how he stands this week and how far away the next one is; nothing is claimed that the list does not say. Apple's sign-in page comes up only when somebody presses "Giriş yap". Only in the app; the browser has the challenge links. Tests: `tests/ranks.mjs`, `app/test.py` with a stand-in.
+
+## 29. The first visit (29 December, 16:10)
+"People who install it need an introduction, it should teach by making them tap; in the first run hints like up to jump, down to duck. Only at the very beginning."
+- In the room Muffin speaks himself, one thing at a time, and a frame shows where: stroke him, his hunger, a meal, run. Nothing else reacts until it is done (the bubble shakes its head); "Atla" leaves it. When he comes home from the first run: what pillows are for, what he needs every day. `rec.seen.intro`: 1 after the first part, 2 after both. In the app also "Kaydım var" (the save from the browser), and the question about notifications waits for the end.
+- The first run (`lesson.js`, no drawing in it): always the same corridor, a basket, a rolled rug, a washing line, a corner. In front of each the time slows down and stands still until the right swipe comes; a wrong one does nothing. So a beginner cannot fail before he knows all four. Afterwards the clock takes four seconds to get back to its pace. No challenge can be sent from this run, because its corridor is not made from a seed.
+- By a friend's challenge: first the lesson, then the race; Muffin introduces himself when they come home.
+- Left in the middle: it is offered again, up to three runs. Who has played more never sees any of it. Görevler → "Nasıl oynanır" repeats it.
+- `tests/lesson.mjs`: 600 players who swipe at random, none of them touches anything. `tests/first.py`: a first visit by touch on three screens, skipping, leaving, a challenge, at night. The random player of `tests/monkey.py` is a newcomer once as well.

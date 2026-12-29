@@ -22,6 +22,7 @@ import {packSave,unpackSave} from './save.js';
 import {reminders} from './remind.js';
 import {Pace} from './pace.js';
 import {standing,rows} from './ranks.js';
+import {Lesson,lessonSeg} from './lesson.js';
 import {MADE_WITH,TEXTS} from './licences.js';
 
 const APP=window.MUFFIN_APP; // the shell of the app around the page, see app/native.js; nothing in a browser
@@ -178,7 +179,8 @@ const wear=id=>{for(const k in hats)hats[k].visible=k===id;};wear(rec.wear);
 const snap=()=>{const v=views.get(P.seg)||viewOf(P.seg,views.get(P.old));cur={pos:v.world(P.s,P.x,P.y),ph:P.ph};DIR.copy(v.f);};
 const roll=()=>(Math.random()*2**31)|0;
 let pet=null; // looked after below; her weight counts in a run
-function reset(seed=roll()){theme=null;{const d=room?.clock?new Date(room.clock):new Date();startAt(d.getHours()+d.getMinutes()/60);}for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf=clean();trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
+let learn=false,lesson=null; // the first run, which teaches the swipes
+function reset(seed=roll()){theme=null;{const d=room?.clock?new Date(room.clock):new Date();startAt(d.getHours()+d.getMinutes()/60);}for(const v of views.values())v.drop();views.clear();P=new Sim(seed,{first:learn?lessonSeg(seed):null,on:react,fat:pet?pet.heavy:0});cat.fat=pet?pet.p.fat:0;W={roll:0,bank:0,face:0,side:1.9,thr:0,puff:1,flyX:3,gone:0};paid=0;said.clear();perf=clean();trail.length=0;for(const f of fl)f.l=0;board.visible=false;const v=syncViews();for(const d of P.seg.dirs)viewOf(P.seg.next[d],v);snap();prev=cur;seen.m=0;$('mult').className='';}
 const retrigger=(e,c='on')=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);};
 let hold=-9;function say(t,keep){if(!keep&&time<hold&&time>hold-3)return;if(keep)hold=time+1.5;$('msg').className=t.length>24?'long':''; // the big moments are not talked over
   const m=$('msg');m.textContent=t;cause|=4;retrigger(m);}
@@ -215,9 +217,17 @@ function react(t,o){const v=views.get(P?.seg);
     case'zoom':mis.count('zoom');say('Zoomies!');S.power();S.meow();buzz(30);break;
   }}
 // ---- the corridor of the day: the same one for everybody, three tries that count
-function start(seed){wake();pet.rouse();ran=lives=won=0;downbeat();if(pet.heavy>3)setTimeout(()=>{if(mode==='run'&&P.time<4)say(pet.size==='obez'?'Muffin çok ağır: geç kaçıyor, az zıplıyor':'Muffin biraz ağır, kaçışları yavaşladı');},1300);atHome(false);wear(rec.wear);if(race){seed=race.seed;ghost=new Ghost(race);gA=gB=null;beaten=false;if(!rival){rival=makeGhost(ghostMat);rival.group.scale.setScalar(RUN);scene.add(rival.group);}rival.fat=race.fat/15;}else ghost=null;reset(seed);mis.begin();mode='run';show('hud');S.meow();S.alarm();shout('start',1);}
+function start(seed){const fresh=!rec.seen.lesson&&rec.runs<3&&(!window.G||!!window.INTRO);due=null;if(race&&fresh){due=race;race=null;}wake();pet.rouse();ran=lives=won=0;downbeat();if(pet.heavy>3)setTimeout(()=>{if(mode==='run'&&P.time<4)say(pet.size==='obez'?'Muffin çok ağır: geç kaçıyor, az zıplıyor':'Muffin biraz ağır, kaçışları yavaşladı');},1300);atHome(false);wear(rec.wear);if(race){seed=race.seed;ghost=new Ghost(race);gA=gB=null;beaten=false;if(!rival){rival=makeGhost(ghostMat);rival.group.scale.setScalar(RUN);scene.add(rival.group);}rival.fat=race.fat/15;}else ghost=null;learn=!race&&(again||fresh);again=false;reset(seed);lesson=learn?new Lesson(P):null;slow=0;if(learn)P.taught=1;learn=false;mis.begin();mode='run';show('hud');S.meow();S.alarm();shout('start',1);}
 
-const input=k=>{if(mode==='run')P.input(k);};
+const input=k=>{if(mode!=='run')return;if(!lesson)return P.input(k);const r=lesson.input(k);if(r==='no'){retrigger($('teach'),'no');S.down();}else if(r==='did')bravo();};
+// ---- the first run. Time waits in front of everything new until the right swipe comes (lesson.js)
+let due=null,dueT=0; // somebody who comes by a friend's challenge and has never played: first the lesson, then the race
+const toRace=dt=>{if(due&&!lesson&&mode==='run'&&(dueT-=dt)<=0){race=due;blink();launch();}};
+let again=false,taughtAt='',slow=0; // slow: right after the lesson the clock takes a few seconds to get back to its usual pace
+const tempo=dt=>lesson?lesson.pace:slow>0?1-.45*Math.min(1,(slow-=dt)/2):1;const GOOD=['Güzel!','İşte bu!','Tam kedi gibi!'],WAYS={side:['LR','Yana kaydır','Engelin yanından kaç','Sol ya da sağ ok tuşu'],up:['U','Yukarı kaydır','Halının üstünden zıpla','Yukarı ok tuşu'],down:['D','Aşağı kaydır','Çamaşır ipinin altından geç','Aşağı ok tuşu'],L:['L','Sola kaydır','Köşeyi dön','Sol ok tuşu'],R:['R','Sağa kaydır','Köşeyi dön','Sağ ok tuşu']};
+const bravo=()=>{$('teach').hidden=true;taughtAt='';buzz(20);S.near();float(GOOD[lesson.k]||'Öğrendin!');};
+function lessonStep(){lesson.tick();if(!lesson.over)return;lesson=null;slow=4;$('teach').hidden=true;taughtAt='';if(!rec.seen.lesson){rec.seen.lesson=1;saveRec();}dueT=1.8;say(due?'Öğrendin. Şimdi yarış!':'Öğrendin. Şimdi kaç!',1);S.power();}
+function lessonShow(){const g=lesson?.gate,on=mode==='run'&&!!g&&lesson.asks&&!lesson.early,k=on?g.what==='corner'?g.ways[0]:g.what:'';if(k===taughtAt)return;taughtAt=k;const e=$('teach');e.hidden=!on;if(!on)return;const[c,a,b,q]=WAYS[k];e.className=c;e.children[1].textContent=PHONE?a:q;e.children[2].textContent=b;S.pat();}
 // ---- the way round a corner. The rules turn on a spot; what is drawn runs along a curve. A place is u, metres along the middle
 // of the corridor measured from the corner, and x, metres to the right of it. The two corridors meet in a smooth bend, and
 // whatever the rules jump at the moment of the turn is kept as an offset (eu, ex) that melts away.
@@ -232,7 +242,7 @@ const BD=new T.Vector3();function onBend(B,u,r,x,out,dir=BD){const a=B.a,b=B.b;i
   out.x+=-dir.z*x;out.z+=dir.x*x;return out;}
 function step(){ // one tick of the rules
   const segWas=P.seg,uWas=P.s-(P.seg.len+HALF)+(W.eu||0),v0=P.speed*DT;W.x0=W.x1??P.x;
-  time+=DT;prev=cur;P.tick();if(P.seg!==segWas){W.eu=uWas+v0-(P.s+HALF);W.ex=(W.x1??0)-P.x;}else{const k=1-damp(4.6,DT);W.eu=(W.eu||0)*k;W.ex=(W.ex||0)*k;}W.x1=P.x+(W.ex||0);{const q=Math.floor(steep(P.d)*4);if(q>(W.tier||0)&&P.mode==='run'){W.tier=q;say('Tempo artıyor!',1);}}snap();rivalTick();if(P.n%20===0&&P.mode==='run'){mis.reach('dist',Math.floor(P.d));mis.reach('score',Math.floor(P.score));mis.reach('clean',Math.floor(P.d-mis.cleanFrom));}W.thr=Math.max(0,W.thr-DT*4);lady.hide-=DT;
+  if(lesson)lessonStep();time+=DT;prev=cur;P.tick();if(P.seg!==segWas){W.eu=uWas+v0-(P.s+HALF);W.ex=(W.x1??0)-P.x;}else{const k=1-damp(4.6,DT);W.eu=(W.eu||0)*k;W.ex=(W.ex||0)*k;}W.x1=P.x+(W.ex||0);{const q=Math.floor(steep(P.d)*4);if(q>(W.tier||0)&&P.mode==='run'){W.tier=q;say('Tempo artıyor!',1);}}snap();rivalTick();if(P.n%20===0&&P.mode==='run'){mis.reach('dist',Math.floor(P.d));mis.reach('score',Math.floor(P.score));mis.reach('clean',Math.floor(P.d-mis.cleanFrom));}W.thr=Math.max(0,W.thr-DT*4);lady.hide-=DT;
   if(P.mode==='run'){trail.unshift({d:P.d,p:W.at?W.at.clone().setY(cur.pos.y):cur.pos,y:W.face});while(trail.length>2&&trail[trail.length-1].d<P.d-24)trail.pop();}
   else if(P.t>(P.dead==='lady'?HUG+3:1.9))finish();}
 const HUG=1.4; // seconds after the catch at which the squeeze begins
@@ -242,10 +252,10 @@ let ran=0,lives=0; // lives bought in this run: the first costs 250 pillows, eac
 function finish(){mode='over';if(P.dead==='lady')diary.note('hug');purr(0);if(!heir)setTimeout(()=>{if(mode!=='over')return;heir=lady.other();lady.prepare(heir,R);},700);news='';const m=Math.floor(P.d),sc=Math.floor(P.score),nb=sc>rec.score;rec.score=Math.max(rec.score,sc);rec.best=Math.max(rec.best,m);if(!P.revived)rec.runs++;const gone=Math.floor(P.score);mis.reach('dist',m);mis.reach('score',gone);const got=P.pillows-paid,extra=race?0:Math.round(got*pet.bonus);pet.tick();pet.run(P.d-ran);ran=P.d;{const c=rec.crumb+got+extra;won+=Math.floor(c/100);rec.mama+=Math.floor(c/100);rec.crumb=c%100;}saveRec();earn(got+extra);paid=P.pillows;ranked(sc);
   log({t:Math.round(P.time),d:m,s:sc,x:P.maxMult,k:P.nears,e:P.evades,y:P.pillows,w:P.dead==='fall'?P.why:'yakalandı/'+P.why,fps:Math.round(perf.n/Math.max(.1,perf.t)),low:Math.round(perf.worst*1000),px:Math.round(dpr*100)/100,lt:Math.round(perf.late/Math.max(1,perf.n)*1000)/10,ow:perf.own,hl:Math.round(perf.hl/Math.max(1,perf.hn)*1000)/10,wy:perf.bad.map((b,i)=>b+'/'+perf.all[i]).join(' '),fx:fancy?1:0,pc:perf.px.join(', '),js:Math.round(perf.sum/Math.max(1,perf.n)*1e4)/10,kg:Math.round(pet.kg*10)/10,v:COURSE});
   const up=mis.end(),gift=up&&WEAR.find(w=>w[3]===up);if(up)earn(150*up);
-  if(m>=1500&&!P.revived)diary.add(`${km(m)} metre koştum. Arkamda terlikli biri vardı, ${nf(P.pillows)} yastık kaptım.`);$('why').textContent=up?`Rütbe atladın: ${RANKS[up]}`:nb&&rec.runs>1?'Yeni rekor!':WHY[P.why]||'Terliğe yakalandın';$('od').textContent=nf(sc);
+  if(m>=1500&&!P.revived)diary.add(`${km(m)} metre koştum. Arkamda terlikli biri vardı, ${nf(P.pillows)} yastık kaptım.`);$('why').textContent=up?`Rütbe atladın: ${RANKS[up]}`:nb&&rec.runs>1?'Yeni rekor!':WHY[P.why]||'Terliğe yakalandın';$('od').textContent=nf(sc);lesson=null;$('teach').hidden=true;if(due){race=due;due=null;}
   const next=[...WEAR.filter(w=>w[2]&&!has(w[0])),...GOODS.filter(w=>!owns(w[0]))].sort((a,b)=>a[2]-b[2])[0],left=next?next[2]-purse():0;
   $('os').textContent=(gift?`${gift[1]} dolabına geldi. `:'')+`${km(m)} m, ${nf(P.pillows)} yastık${won?`, ${won} mama parası`:''}. `+(next?left>0?`${next[1]} için ${nf(left)} yastık kaldı.`:`${next[1]} alacak kadar yastığın var!`:'')+(rec.score>sc?` Rekora ${nf(rec.score-sc)} puan kaldı.`:'');$('mo').innerHTML=mis.shown;
-  if(!P.revived)shot={seed:P.seed,fat:P.fat,log:P.log.slice(),score:sc,race};
+  if(P.taught)shot=null;else if(!P.revived)shot={seed:P.seed,fat:P.fat,log:P.log.slice(),score:sc,race};
   if(race){const d=sc-race.score;$('why').textContent=d>0?`${race.name} geçildi!`:d===0?'Berabere!':`${race.name} kazandı`;$('os').textContent=(d>0?`${nf(d)} puan farkla. Şimdi rövanş için ona gönder.`:`${nf(-d)} puan daha lazımdı. Aynı parkuru bir daha dene.`);}
   if(extra)$('os').textContent+=` Muffin mutlu: ${extra} yastık daha.`;if(news)$('os').textContent=news+$('os').textContent;
   $('again').textContent='Tekrar koş';$('dare').textContent=race?'Rövanş gönder':'Arkadaşına meydan oku';$('dare').style.display=shot&&sc>=100?'':'none';
@@ -304,7 +314,7 @@ function frameRoom(dt){const W=innerWidth,H=innerHeight,o=lift/zoom.k+room.shift
   // as close as the room fits (room.snug) until somebody moves the picture
   if(!plain)zoom.mine=false;if(!zoom.mine){const n=room.snug,a=first?1:damp(5,dt);zoom.k=lerp(zoom.k,wide?n.k:1,a);zoom.x=lerp(zoom.x,wide?n.x*W:0,a);zoom.y=lerp(zoom.y,wide?n.y*H:0,a);}limit(zoom);
   if(zoom.k<1.001&&Math.abs(o)<.5){if(cam.view)cam.clearViewOffset();}else cam.setViewOffset(W,H,W/2+zoom.x-W/2/zoom.k,H/2+zoom.y-H/2/zoom.k+o,W/zoom.k,H/zoom.k);}
-function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)/zoom.k<1.75;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.keepCrate();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));frameRoom(dt);cat.tone(actor);careTick(dt);fluffs(dt);talking();
+function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)/zoom.k<1.75;cat.look(true,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.keepCrate();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));frameRoom(dt);cat.tone(actor);careTick(dt);guide(dt);fluffs(dt);talking();
   if(SH){fancy=!lite&&!sharp.plain;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();room.shadows(SH,catCast,herCast,dt);});else{catCast.hide();herCast.hide();}room.plain(!fancy);scene.matrixWorldAutoUpdate=!fancy;room.reflect(glass,scene,cam,fancy?innerWidth*.6:0,innerHeight*.6);}
   R.render(scene,cam);scene.matrixWorldAutoUpdate=true;if(time>.8&&!cat.ready(3)&&!warm(R))prime();}
 // A phone gets ready to draw a thing only when it is first drawn, and that costs it a late frame. So everything that can turn up
@@ -439,11 +449,11 @@ function pickUp(){const id=room.taken();if(!id)return;const had=rec.finds[id];if
 room.onBring=()=>{say('Muffin sana bir şey getirdi, dokun al',1);buzz(20);};
 let later=0,played=0;const bringOne=()=>{const id=diary.find(today(),FINDS,pet.p.lv);if(id){room.offer(id);return true;}};
 // ---- feasts: once a day the card with the present, all day long the room and the family know about it
-let feastNow='';function feastDay(){const f=feast(room.clock?new Date(room.clock):new Date()),k=f?f.key:'';if(k!==feastNow){feastNow=k;room.feast(f);}if(!f||pet.p.gone||(rec.feasts??={})[f.key]||mode!=='menu'||$('menu').hidden||room.film)return;rec.feasts[f.key]=1;earn(f.pay);diary.add(f.note);saveRec();S.power();door(f.name,f.text,'Teşekkürler',()=>{show('menu');care();puff(V.set(0,1.6,-3),40,['#f2b83a','#b5362a','#8fa7a0','#fff'],5);},'',()=>{});}
+let feastNow='';function feastDay(){if(tour)return;const f=feast(room.clock?new Date(room.clock):new Date()),k=f?f.key:'';if(k!==feastNow){feastNow=k;room.feast(f);}if(!f||pet.p.gone||(rec.feasts??={})[f.key]||mode!=='menu'||$('menu').hidden||room.film)return;rec.feasts[f.key]=1;earn(f.pay);diary.add(f.note);saveRec();S.power();door(f.name,f.text,'Teşekkürler',()=>{show('menu');care();puff(V.set(0,1.6,-3),40,['#f2b83a','#b5362a','#8fa7a0','#fff'],5);},'',()=>{});}
 // ---- somebody was away and is back
 function back(since){const n=Date.now(),h=(n-since)/36e5;if(!since||h<AWAY||pet.p.gone)return;if(h>=6&&pet.p.hap<40&&preys().length&&Math.random()<.6){const k=pick(preys());ruin(k);unread=true;setTimeout(()=>say(`Sen yokken Muffin ${PREY[k][0]} kırmış`,1),2600);}if(diary.away(since,n,{own:rec.goods.filter(whole),hungry:pet.p.food<30,sand:pet.p.box>=4,weather:room.weather}))unread=true;saveRec();
   if(mode==='menu'&&!$('menu').hidden&&!room.film&&!pet.p.asleep&&room.greet()){say(`Muffin ${ago(h)} seni bekliyordu`,1);if(h>1.5)later=time+17;}}
-$('fq').onclick=()=>{saveRec();show('menu');care();if(APP&&rec.tell===undefined&&pet.p.ate.length)offerNews();};
+$('fq').onclick=()=>{saveRec();show('menu');care();if(APP&&rec.tell===undefined&&pet.p.ate.length&&!tour)offerNews();};
 $('cq').onclick=$('lq').onclick=$('tq').onclick=$('sdq').onclick=()=>{saveRec();show('menu');care();};
 let pics=null;function meals(){pics??=foodPics(R,makeFood());$('fp').textContent=nf(rec.mama);$('fshelf').innerHTML=FOODS.map(([id,n,p,,,,lv])=>`<button data-f="${id}" class="${lv>pet.p.lv||p>rec.mama?'no':''}"><img src="${pics[id]}" alt="" draggable="false">${n}<small>${lv>pet.p.lv?`Seviye ${lv}`:`<i class="mc"></i>${p}`}</small></button>`).join('');}
 const SAY={eat:['Miyav, nefis!','Bir tane daha?','Mırrr','Oh, tam sevdiğim'],bored:['Hep aynı mama mı?'],stuffed:['Tıka basa dolu ama çok mutlu','Hayır diyemedi, keyfi yerinde','Göbek büyüdü, Muffin bayıldı'],scare:['SALATALIK!']};
@@ -574,12 +584,12 @@ const KEYS={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowUp:'U',w:'U',' ':'U',A
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='Escape'||e.key==='p')return mode==='run'?pause():mode==='pause'?resume():0;const k=KEYS[e.key];if(!k)return;if(mode==='run'){e.preventDefault();input(k);}});
 function pause(){if(mode!=='run')return;mode='pause';show('pz');rest();}
 function resume(){wake();mode='run';show('hud');lastT=performance.now();}
-function home(){race=ghost=null;lady.call(heir||lady.other());heir='';reset();mode='menu';atHome(true);yaw=0;show('menu');if(location.hash.length>2)setTimeout(()=>{if(mode==='menu')receiveVisit()||receive();},0);}
+function home(){race=ghost=lesson=due=null;$('teach').hidden=true;taughtAt='';lady.call(heir||lady.other());heir='';reset();mode='menu';atHome(true);yaw=0;show('menu');if(location.hash.length>2)setTimeout(()=>{if(mode==='menu')receiveVisit()||receive();},0);}
 $('dno').onclick=()=>{race=null;show('menu');};$('dgo').onclick=()=>launch();
-const launch=()=>{kick=0;bank=0;start(window.G?.seed);first=true;yaw=0;};
+const launch=()=>{if(tour)endTour(1);kick=0;bank=0;start(window.G?.seed);first=true;yaw=0;};
 // the first run of a visit starts with what Muffin did
 let shown=false;const blink=()=>retrigger($('cut'));
-$('go').onclick=()=>{wake();if(pet.p.asleep){rouse();}if(shown||race||window.G)return launch();shown=true;show('film');room.play(()=>{blink();launch();});};
+$('go').onclick=()=>{wake();if(pet.p.asleep){rouse();}if(shown||race||window.G&&!window.INTRO)return launch();shown=true;show('film');room.play(()=>{blink();launch();});};
 $('film').onpointerdown=()=>{if(room.film)room.skip(()=>{blink();launch();});};
 $('again').onclick=launch;$('pause').onclick=pause;$('res').onclick=resume;$('home').onclick=home;$('quit').onclick=()=>{finish();home();}; // leaving in the middle keeps what was won
 // ---- things for the room: tap to see it in place, then buy
@@ -619,6 +629,30 @@ async function ranks(ask){const n=++boardN;for(const b of $('bseg').children)b.c
 if(LIST){APP.onBoard=()=>{if(mode!=='menu'||room.film||pet.p.gone)return;boardFrom='menu';show('board');ranks(false);};$('rnk').hidden=false;if(rec.gc)setTimeout(()=>enter(false),2500);}
 for(const[b,from]of[['rnk','tasks'],['orb','over']])$(b).onclick=()=>{wake();boardFrom=from;show('board');ranks(false);};
 $('bseg').onclick=e=>{const p=e.target.dataset.p;if(p){scope=p;S.pick(3);ranks(false);}};$('bx').onclick=()=>{boardN++;show(boardFrom);};
+// ---- the first visit. Muffin himself says what there is to do, one thing at a time; a ring shows where, and nothing else can be touched
+// until it is done. In two parts: before the first run, and when he comes home from it. rec.seen.intro: 1 after the first, 2 after both
+let tour=null,strokes=0;const newcomer=rec.runs<3&&!rec.seen.intro&&rec.pet.lv===1&&!rec.pet.ate.length&&!rec.pet.gone,box=e=>{const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2,r.width/2+5,r.height/2+5];};
+const TOUR={
+  pet:{in:'menu',say:'Ben Muffin. Başımı okşa, tanışalım.',at(){V.set(0,.12,-.1);cat.bones.head.localToWorld(V).project(cam);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight,50,50];},may:e=>{const[x,y]=TOUR.pet.at();return!e.target.closest('button,a')&&Math.hypot(e.clientX-x,e.clientY-y)<95;},done:()=>strokes>1.1,next:'food'},
+  food:{in:'menu',say:'Fena değildi. Peki mamam nerede?',at:()=>box(rings.food),may:e=>rings.food.contains(e.target),done:()=>!$('feed').hidden,next:'meal'},
+  meal:{in:'feed',say:'Birini seç, ağzıma getir.',at:()=>box($('fshelf').firstElementChild),may:()=>true,done:()=>pet.p.ate.length>0&&!room.eating,next:'run',back:'food'},
+  run:{in:'menu',say:'Mama yastıkla alınır, yastık da koşuda toplanır. Hadi koş!',at:()=>box($('go')),may:e=>$('go').contains(e.target),done:()=>mode!=='menu'||room.film},
+  shop:{in:'menu',say:'Topladığın yastıklarla bana eşya al. Ne alırsan kullanırım.',at:()=>box($('gs')),ok:1,next:'care'},
+  care:{in:'menu',say:'Her gün mama ver, kumumu temizle, biraz da sev. Yoksa küserim, evden bile kaçarım.',at:()=>box(rings.sand),ok:1}};
+function step2(k){tour=k||null;strokes=0;const e=$('coach');$('best').style.visibility=tour?'hidden':'';if(!tour){e.hidden=true;return;}const s=TOUR[k];e.querySelector('p').textContent=s.say;$('cob').hidden=!s.ok;$('cos').hidden=!!s.ok&&!s.next;$('coh').hidden=!(LIST&&k==='pet');S.pick(3);e.dataset.k=k;}
+function endTour(n){rec.seen.intro=n;saveRec();step2();}
+function guide(dt){const quiet=window.G&&!window.INTRO,menu=mode==='menu'&&!$('menu').hidden&&!room.film&&!room.guest.here;
+  if(!tour){if(quiet||!menu)return;if(newcomer&&!rec.seen.intro){if(pet.p.asleep)pet.rouse();pet.p.up=Date.now()+12e5;room.act('hello');step2('pet');}else if(rec.seen.intro===1&&rec.runs>0)step2('shop');else return;}
+  const s=TOUR[tour],e=$('coach'),bub=e.children[1];if(room.petting)strokes+=dt;
+  if(s.done?.()){if(tour==='run'){endTour(1);return;}if(tour==='meal'){if((strokes+=dt)<.9){e.hidden=true;return;}show('menu');care();}step2(s.next);return;}
+  if($(s.in).hidden||room.film||room.eating){e.hidden=true;if(s.back&&menu)step2(s.back);return;}
+  e.hidden=false;const[x,y,q,r]=s.at(),W=innerWidth,H=innerHeight,w=bub.offsetWidth,h=bub.offsetHeight,up=y-r-h-26>8,bx=clamp(x-w/2,16,W-w-16),by=up?y-r-h-20:Math.min(H-h-10,y+r+20);
+  {const i=e.firstElementChild,b=i.style;b.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;b.setProperty('--w',2*Math.round(q)+'px');b.setProperty('--h',2*Math.round(r)+'px');i.className=tour==='pet'?'o':'';}bub.className=up?'up':'dn';bub.style.transform=`translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`;bub.style.setProperty('--x',clamp(x-bx,20,w-20).toFixed(0)+'px');}
+// what is not asked for does not happen; the bubble shakes its head
+for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>{if(!tour||$('coach').hidden||$('coach').contains(e.target)||e.key==='Tab'||TOUR[tour].may?.(e))return;e.stopImmediatePropagation();if(k!=='click'||!e.pointerType)retrigger($('coach'),'nudge');},true);
+$('cob').onclick=()=>{const n=TOUR[tour]?.next;if(n)return step2(n);endTour(2);care();if(APP&&rec.tell===undefined)offerNews();};
+$('cos').onclick=()=>{endTour(2);room.act('sit');};$('coh').onclick=()=>{endTour(2);haul();};
+$('how').onclick=()=>{again=true;race=null;launch();};
 // ---- what this is, who made what, and what it knows about you: nothing
 $('abo').onclick=()=>{const v=APP?.version?`Sürüm ${APP.version}`:'';$('abt').innerHTML='<h3>Muffin</h3><p class="v"></p><p>Gerçek bir kedinin oyunu. Kendisi gri, tombul ve erkek; mama saatini hiç kaçırmaz.</p><h3>Gizlilik</h3><p>Muffin senden hiçbir bilgi toplamaz. Hesap yok, reklam yok, izleme yok. Kaydın, adın ve fotoğrafların yalnızca bu telefonda durur.</p><p>Meydan okuma ya da misafirlik linki yollarsan, linkin içinde yazdığın ad ve koşun olur. Başka kimseye bir şey gitmez.</p><h3>Emeği geçenler</h3>'+MADE_WITH.map(()=>'<details><summary></summary><pre></pre></details>').join('');const q=$('abt').querySelector('.v');q.textContent=v;q.hidden=!v;[...$('abt').querySelectorAll('details')].forEach((d,i)=>{const[n,c,l]=MADE_WITH[i];d.firstChild.textContent=n;d.lastChild.textContent=c+'\n\n'+TEXTS[l];});show('about');$('abt').scrollTop=0;};
 $('abx').onclick=()=>show('tasks');
@@ -700,8 +734,8 @@ function howOften(now){const most=sharp.half?30:60;if(mode==='run')return most;i
 function frame(now){requestAnimationFrame(frame);if(!pace.beat(now,howOften(now)))return;
   const raw=(now-lastT)/1000;lastT=now;even=Math.abs(raw-even)<even*.25?even+(raw-even)*.06:raw;const dt=Math.min(.05,even),t0=performance.now(); // the clock ticks in whole milliseconds, the screen does not: an evened-out step keeps the motion smooth
   if(pace.full&&sharp.frame(raw)){size();if(mode==='run'&&perf.px.length<6)perf.px.push(Math.round(P.time)+' sn '+dpr.toFixed(2));if(sharp.found||sharp.lite)keepSharp();} // weaker phones get fewer pixels first, then less fur. Before drawing, because a new size wipes the picture
-  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt;while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu')calm.all=(calm.all||0)+1;if(mode==='menu'&&raw<.5&&pace.full){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
-  cause=0;
+  if(mode==='run'&&W.stop>0)W.stop-=raw;else if(mode==='run'){bank+=dt*tempo(dt);while(bank>0&&mode==='run'){bank-=DT;step();}if(P.mode==='run'&&P.time>1){perf.n++;perf.t+=raw;if(raw<.5)perf.worst=Math.max(perf.worst,raw);{const slow=raw>.022&&raw<.5,fast=P.speed>24,c=cause||16;if(fast)perf.hn++;if(slow){perf.late++;if(perf.js>.008)perf.own++;if(fast)perf.hl++;}for(let i=0;i<5;i++)if(c>>i&1){perf.all[i]++;if(slow)perf.bad[i]++;}}}}else if(mode!=='pause'){time+=dt;if(mode==='menu')calm.all=(calm.all||0)+1;if(mode==='menu'&&raw<.5&&pace.full){calm.n++;calm.t+=raw;calm.worst=Math.max(calm.worst,raw);if(raw>.028)calm.late++;}}
+  cause=0;if(lesson||taughtAt)lessonShow();if(due)toRace(dt);
   if(mode!=='pause'){draw(dt,mode==='run'?clamp(1+bank/DT,0,1):1);music(mode==='run'||mode==='menu'&&!room.film,mode==='menu'?1:(P.zoom>0?1.22:P.mult>4?1.07:1)*(1+.12*steep(P.d)),{place:mode==='menu'?'home':['','','night','morning'][views.get(P.seg)?.ti??0],m:P.mult,near:P.near>0,wild:P.zoom>0||P.robot>0});}
   perf.js=(performance.now()-t0)/1000;perf.sum+=perf.js;
 }
@@ -714,4 +748,4 @@ if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('h
   $('inst').onclick=()=>{if(ev){ev.prompt();ev=null;$('inst').hidden=true;}else say('Paylaş menüsünden “Ana Ekrana Ekle” seç',1);};}
 // draw the other rugs and compile everything while the menu is up, so nothing stalls mid-run
 setTimeout(()=>{rain.visible=bubble.visible=true;R.compile(scene,cam);rain.visible=bubble.visible=false;},60);
-if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{feast,packVisit,unpackVisit,named,pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,snd:{S,music,purr,wake},get sharp(){return sharp;},SH,catCast,herCast,pet,care,cam,cat,scene,room,rec,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;}}});else requestAnimationFrame(frame);
+if(location.hash==='#test'||window.TESTING)Object.assign(window,{G:{feast,packVisit,unpackVisit,named,pack,unpack,replay,send,receive,get race(){return race;},get ghost(){return ghost;},get shot(){return shot;},Ray:T.Raycaster,snd:{S,music,purr,wake},get sharp(){return sharp;},SH,catCast,herCast,pet,care,cam,cat,scene,room,rec,today,idle(dt){time+=dt;draw(dt);},holder,her,lady,views,THEMES,input,step,draw,start,home,revive,R,LANE,HALF,get P(){return P;},get mode(){return mode;},get lesson(){return lesson;},live(t){for(let i=0;i<t*60&&mode==='run';i++){bank+=DT*tempo(DT);while(bank>0&&mode==='run'){bank-=DT;step();}lessonShow();toRace(DT);}}}});else requestAnimationFrame(frame);
