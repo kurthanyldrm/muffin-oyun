@@ -83,7 +83,14 @@ function rig(geo,shells){
   // in the opposite order (round the body), then gathered flight. Touchdown times within a stride:
   const DOWN={hl:0,hr:.075,fr:.42,fl:.515};
   // A walk is four even beats, hind foot first, then the fore foot of the same side; most of the time three paws are down
-  const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1,creep:1,stretch:1,knead:1,squat:1,dig:1,loaf:1,wash:1,flank:1,leg:1,paw:1};
+  const STEP={hl:0,fl:.25,hr:.5,fr:.75},CALM={walk:1,stand:1,eat:1,sleep:1,sit:1,bat:1,rear:1,belly:1,held:1,arch:1,creep:1,stretch:1,knead:1,squat:1,dig:1,loaf:1,wash:1,flank:1,leg:1,paw:1,rim:1};
+  // a leg in space: the paw goes to a point given in the frame of the whole body, the elbow up and outwards like a spider's
+  const X1=new T.Matrix4(),X2=new T.Matrix4(),X3=new T.Matrix4(),Q1=new T.Quaternion(),Q2=new T.Quaternion(),EU=new T.Euler(),t0=V(),d1=V(),d2=V(),pv=V(),PAW={fl:-.32,fr:-.32,hl:.44,hr:.44};
+  const spider=(k,p,m)=>{const g=LEGS[k],a=rest[g.l],l=bind(g.l),b=pv.set(0,.05-l[1],PAW[k]-l[2]),la=a.length(),lb=b.length();t0.set(p[0],p[1],p[2]).applyMatrix4(X3.copy(m).invert()).sub(rest[g.u]);const d=Math.min((la+lb)*.998,Math.max(Math.abs(la-lb)+.03,t0.length()));t0.normalize();
+    const A=Math.acos(Math.min(1,Math.max(-1,(la*la+d*d-lb*lb)/(2*la*d))));d1.set(0,1,0).addScaledVector(t0,-t0.y).normalize();d1.multiplyScalar(Math.sin(A)).addScaledVector(t0,Math.cos(A));d2.copy(t0).multiplyScalar(d).addScaledVector(d1,-la).normalize();
+    Q1.setFromUnitVectors(t0.copy(a).normalize(),d1);const e=EU.setFromQuaternion(Q1),u=[e.x,e.y,e.z];d2.applyQuaternion(Q1.invert());Q2.setFromUnitVectors(b.normalize(),d2);EU.setFromQuaternion(Q2);return[u,[EU.x,EU.y,EU.z]];};
+  // the tail laid round his own side, flat, where there is no room behind him
+  const TUCK=(()=>{const D=[[.8,-.12,.5],[.62,-.1,-.75],[-.02,-.08,-1],[-.12,-.05,-1]],A=new T.Quaternion(),out=[];D.forEach((d,i)=>{const v=rest['t'+(i+2)].clone().normalize(),w=V(...d).normalize().applyQuaternion(A.clone().invert()),q=new T.Quaternion().setFromUnitVectors(v,w);A.multiply(q);const e=new T.Euler().setFromQuaternion(q);out.push([e.x,e.y,e.z]);});return[...out,[.1,0,0]];})();
   const api={group,uni,eyeGlow:amber.uniforms.uEmit.value,bones:B,meshes,paws:{},fat:0,
     // the simple look is for running, the real one for wherever she is seen from close by. n: how many layers of fur
     get real(){return isReal;},
@@ -144,6 +151,9 @@ function rig(geo,shells){
         for(const k in LEGS){const f=k[0]==='f',a=f?hip+chest:hip,j=rest[LEGS[k].u],o0=rot(a,j.y,j.z),t=pawAt(k);solve(k,a,(f?cy:by)+o0[0],(f?czw:bz)+o0[1],t[0],t[1],flat?(k[1]==='l'?-1:1)*(f?.62:.74):bl*(k[1]==='l'?-1:1)*(f?.16:.42+.1*S(time*2.6+(k[1]==='l'?0:2))));}
       }else if(name==='rear'){ // standing up against something, claws at work
         const w=S(time*11);r('hips',1.02);r('chest',.12,0,w*.05);r('head',-.75+(o.nod||0),o.yaw||0);r('fl1',.75+.32*w);r('fl2',.15);r('fr1',.75-.32*w);r('fr2',.15);for(const s of['hl','hr']){r(s+'1',-.72);r(s+'2',-.3);}B.hips.position.y=L(B.hips.position.y,rest.hips.y-.02,q);B.chest.position.z=rest.chest.z;
+      }else if(name==='rim'){ // four paws against four points, wherever they are: see carrier.js. o.at: {fl,fr,hl,hr}, o.lean, o.pitch
+        const w=S(time*(o.beat||9))*(o.shake??.03);r('hips',o.pitch||0,w,o.lean||0);r('chest',-.05-(o.pitch||0)*.5,-w*1.6,-(o.lean||0)*.4);r('head',.02+(o.nod||0),(o.yaw||0)+w,(o.tilt||0));B.hips.position.y=L(B.hips.position.y,rest.hips.y+(o.dy||0),q);B.chest.position.z=rest.chest.z;
+        B.hips.updateMatrix();B.chest.updateMatrix();X1.copy(B.hips.matrix);X2.multiplyMatrices(X1,B.chest.matrix);for(const k in LEGS){const[a,b]=spider(k,o.at[k],k[0]==='f'?X2:X1);r(LEGS[k].u,...a);r(LEGS[k].l,...b);}
       }else if(name==='held'){ // hanging from two hands: front legs out, hind legs and tail dangling
         const w=S(time*(o.beat||3)),k=o.kick||0;r('hips',1.32,0,w*.05);r('chest',-.04,0,-w*.05);r('head',-1.2+(o.nod||0),o.yaw||0,w*.06+(o.tilt||0));for(const[n,s]of[['fl',1],['fr',-1]]){r(n+'1',-.18+k*.3*S(time*13+s),0,s*.12);r(n+'2',-.25);}for(const[n,s]of[['hl',1],['hr',-1]]){r(n+'1',-.95+w*.1*s+k*.5*S(time*13+s*1.4));r(n+'2',-.25);}B.hips.position.y=L(B.hips.position.y,rest.hips.y,q);B.chest.position.z=rest.chest.z;
       }else{const b=name==='bat'?1:0,w=S(time*(o.beat||7)),R0=.58,Ch=-.1,A0=R0+Ch;r('hips',R0);r('chest',Ch,0,-.06*b);r('head',-A0*.9+(o.nod||0),(b?0:.12*S(time*.8))+(o.yaw||0),.05*S(time*.6)+(o.tilt||0));
@@ -161,7 +171,8 @@ function rig(geo,shells){
       {const w=name==='wash'?(o.side||1):name==='paw'?1:0;B.fl1.scale.y=L(B.fl1.scale.y,w<0?1.62:long,q);B.fr1.scale.y=L(B.fr1.scale.y,w>0?1.62:name==='bat'?1:long,q);for(const[k,g]of[['hl1',-1],['hr1',1]])B[k].scale.y=L(B[k].scale.y,name==='leg'&&(o.side||1)===g?1.55:1,q);}
       // tail: streams behind as a counterweight, whips against the turn and trails the spine
       const go=!CALM[name],W=flat?time*17:TAU*ph,T0=[.5,.42,.25,-.2,-.35],up=name==='air'?-.25*(o.vy||0):0;
-      if(name==='belly')for(let i=1;i<=5;i++)r('t'+i,[.62,.52,.5,.42,.3][i-1],.24*S(time*(o.lash?8.5:2.1)-i*.5),0);else if(name==='squat')[.95,.5,.25,-.2,-.35].forEach((x,i)=>r('t'+(i+1),x,.03*S(time*21-i)*(o.push||0),0));else if(name==='sleep'||name==='loaf')[.55,.5,.5,.4,.2].forEach((x,i)=>r('t'+(i+1),x,-.5-i*.08));else if(name==='held')for(let i=1;i<=5;i++)r('t'+i,[1.2,.32,.12,-.1,-.2][i-1],.16*S(time*(o.beat||3)*.5-i*.6),0); // hangs straight down, clear of whoever holds her
+      if(name==='belly')for(let i=1;i<=5;i++)r('t'+i,[.62,.52,.5,.42,.3][i-1],.24*S(time*(o.lash?8.5:2.1)-i*.5),0);else if(name==='squat')[.95,.5,.25,-.2,-.35].forEach((x,i)=>r('t'+(i+1),x,.03*S(time*21-i)*(o.push||0),0));else if(o.tuck)TUCK.forEach((e,i)=>r('t'+(i+1),...e));
+      else if(name==='sleep'||name==='loaf')[.55,.5,.5,.4,.2].forEach((x,i)=>r('t'+(i+1),x,-.5-i*.08));else if(name==='held')for(let i=1;i<=5;i++)r('t'+i,[1.2,.32,.12,-.1,-.2][i-1],.16*S(time*(o.beat||3)*.5-i*.6),0); // hangs straight down, clear of whoever holds her
       else for(let i=1;i<=5;i++)r('t'+i,go?T0[i-1]+(i<4?up:0)+.13*S(W-i*.75):S(time*2-i*.7)*.07,go?-turn*(i<4?.4:.15)+.07*S(W*.5-i*.8):o.lash?S(time*8.5-i*.7)*.34:S(time*1.6-i*.8)*.2,0);
       const cross=o.mood==='angry';B.earL.rotation.z=cross?.42:0;B.earR.rotation.z=cross?-.42:0;maw.visible=!!o.hiss&&!isReal;if(o.hiss)maw.scale.set(1.45,.95+.6*o.hiss+.05*S(time*40),1.1);
       B.earL.rotation.x=B.earR.rotation.x=cross?.55:name==='slide'||flat?.75:o.mood==='shock'?.45:go?.16+.05*S(W*2):0;

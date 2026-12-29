@@ -366,3 +366,11 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - Asked for once, after his first meal in the app; a switch among the tasks.
 - `save.js`: the whole save as one line with a checksum. "Kaydı taşı" among the tasks copies it, takes one in, and on an iPhone opens the app with it (`muffin://kayit/`). `…/3d/#tasi` opens that page directly. The album stays behind.
 - GitHub builds the app on a Mac with every change in `app/`, starts it in the simulator and pushes the pictures to the branch `ios-pictures`.
+
+## 26. Ill, into the box, to the vet (29 December, 13:17)
+"He should fall ill as well, and getting him into his box to take him to the vet has to be a challenge"; "ill if his tray is not cleaned for a long time".
+- One cause only: the tray. Four lumps are too many (`FULL`); the hours like that are counted (`foul`). After 9 the line under the picture warns, after 20 he is ill (`SICK`). Never cleaned from the first day that is a little over two days. Cleaning takes the danger away, but does not cure him.
+- Ill: he lies about, strains at the tray, groans, walks slowly; a quarter fewer pillows; happiness sinks, but not so far that he would leave for it alone. The app says it on the telephone (`sand`, `ill` in remind.js).
+- The box (`carrier.js`), three steps. Catch him: while he looks at you (the eye over his head) he is gone before you touch him; when he pretends to wash he can be caught; a treat holds him, twice. Four paws on the rim: tap them loose, all at the same time; each comes back after a moment, they shuffle along the rim, and at the last moment he catches hold once more; red rings mean he is hissing: hands off, or he scratches and all four are back. The lid: only while his head is down, then two latches. If it goes wrong it gets a little easier; every visit to the vet makes him a little cleverer (`level`).
+- The vet (`clinic.js`): a room of its own, a look, a needle, a cone. 400 pillows; who has fewer pays what there is. The cone stays on for six hours, also in a run.
+- `tests/vet.py` plays all of it by touch, with quick, usual and slow fingers.

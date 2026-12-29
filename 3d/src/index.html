@@ -59,7 +59,7 @@ button:focus-visible,.a:focus-visible{outline:3px solid var(--yellow);outline-of
 #tl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:380px}#tl button{position:relative;padding:9px 4px 13px;font-size:15px;border:2px solid transparent}#tl button::after{content:"";position:absolute;left:8px;bottom:5px;height:3px;width:calc((100% - 16px)*var(--p,0));background:var(--yellow)}#tl .sel{border-color:var(--yellow)}#tl .ok{color:var(--yellow)}
 #tc{min-width:170px}#tc.y{background:#4f7a45}#tc.n{background:#5a4a3a}#find img{width:190px;height:190px}
 /* shelves */
-#goods,#tasks,#closet,#feed,#comb,#laser,#sand,#train,#seek{justify-content:space-between;padding-bottom:0}
+#goods,#tasks,#closet,#feed,#comb,#laser,#sand,#train,#seek,#crate,#vet{justify-content:space-between;padding-bottom:0}
 .bot,.bot2{background:var(--ink);margin:0 -18px;padding:14px 18px calc(var(--bot) + 2px);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;border-top:3px solid var(--red)}
 .bot p,.bot2 p{margin:0;font-weight:600;font-size:17px;min-height:1.35em;text-shadow:none}
 .bar{width:180px;height:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--yellow)}
@@ -128,6 +128,8 @@ button:focus-visible,.a:focus-visible{outline:3px solid var(--yellow);outline-of
 <div class="lay" id="comb" hidden><div></div><div class="bot2"><p id="ct" class="sh" role="status"></p><div class="bar"><i id="cb"></i></div><button class="big" id="cq">Tamam</button></div></div>
 <div class="lay" id="laser" hidden><div></div><div class="bot2"><p id="lt" class="sh" role="status"></p><div class="bar"><i id="lb"></i></div><div class="seg" id="lw"><button data-t="wand">Olta</button><button data-t="laser">Lazer</button><button data-t="train">Numara</button><button data-t="seek">Saklambaç</button></div><button class="big" id="lq">Tamam</button></div></div>
 <div class="lay" id="seek" hidden><div></div><div class="bot2"><p id="skt" class="sh" role="status"></p><div class="row"><button class="big" id="skb"></button><button id="skq">Bitir</button></div></div></div>
+<div class="lay" id="crate" hidden><div></div><div class="bot2"><p id="crt" class="sh" role="status"></p><div class="bar" id="crz" hidden><i id="cri"></i></div><div class="row"><button class="big" id="crb"></button><button id="crq">Vazgeç</button></div></div></div>
+<div class="lay" id="vet" hidden><div></div><div class="bot2"><p id="vtt" class="sh" role="status"></p><button class="big" id="vtb" hidden></button></div></div>
 <div id="dark" hidden><b></b><p>Bakmak yok!</p></div>
 <div class="lay" id="train" hidden><div></div><div class="bot2"><p id="tt" class="sh" role="status"></p><div id="tl"></div><div class="row"><button class="big" id="tc">Aferin!</button><button id="tq">Bitir</button></div></div></div>
 <div class="lay" id="diary" hidden><div class="page"><div class="seg" id="dseg"><button data-p="d">Günlük</button><button data-p="f">Bulduklarım</button><button data-p="v">Misafirlik</button><button data-p="a">Albüm</button></div><div id="dl"></div></div><button class="big" id="dx">Kapat</button></div>

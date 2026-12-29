@@ -10,17 +10,21 @@ const TEXT={
   food:()=>['Muffin acıktı','Boş mama kabının başında oturuyor.'],
   sulk:()=>['Muffin küstü','1 gündür mama yok. Bir kap mama gönlünü alır.'],
   sad:()=>['Muffin mutsuz','Biraz sev, biraz oyna.'],
+  sand:()=>['Kum kabı çok doldu','Temizlenmezse Muffin hastalanacak.'],
+  ill:()=>['Muffin hastalandı','Karnı ağrıyor. Kutusuna koyup veterinere götürmen lazım.'],
   pack:h=>['Muffin valizini topladı',`${h} saat içinde mama vermezsen evden kaçacak.`],
   packsad:h=>['Muffin valizini topladı',`${h} saat içinde gönlünü almazsan evden kaçacak.`],
   last:h=>['Muffin kapıda',`Son ${h} saat. Sonra her şeyi bırakıp gidiyor.`]};
-const RANK={food:0,sad:0,sulk:1,pack:2,packsad:2,last:3};
+const RANK={food:0,sad:0,sand:0,sulk:1,ill:1,pack:2,packsad:2,last:3};
 // p: the state of the pet as it is saved. Gives [{at, kind, title, body}], the earliest first
 export function reminders(p,now=Date.now()){
-  if(p.gone)return[];let t=now;const pet=new Pet({pet:JSON.parse(JSON.stringify(p))},()=>{},undefined,()=>t),seen=[],s0=pet.stage;let hungry=pet.p.food<35,stage=s0,end=0;
+  if(p.gone)return[];let t=now;const pet=new Pet({pet:JSON.parse(JSON.stringify(p))},()=>{},undefined,()=>t),seen=[],s0=pet.stage;let hungry=pet.p.food<35,risky=pet.risky,ill=!!pet.p.ill,stage=s0,end=0;
   if(hungry&&!stage)seen.push(['food',now+4*H]); // he was hungry already when the game was shut
   while(t<now+100*H&&!end){t+=STEP;pet.tick();if(pet.p.gone||pet.stage===3){end=t;break;}
     if(!hungry&&pet.p.food<35){hungry=true;if(!pet.stage)seen.push(['food',t]);}
+    if(!risky&&!ill&&pet.risky){risky=true;seen.push(['sand',t]);}if(!ill&&pet.p.ill){ill=true;seen.push(['ill',t]);}
     if(pet.stage>stage){stage=pet.stage;seen.push([stage===2?pet.why==='sad'?'packsad':'pack':pet.why==='sad'?'sad':'sulk',t]);}}
+  if(p.ill)seen.push(['ill',now+20*H]); // he was ill already
   if(!end)end=now+1e4*H;else{if(s0===2)seen.push(['pack',now+4*H]);seen.push(['last',end-6*H]);}
   const l=[];for(const[kind,when]of seen){const a=decent(Math.max(when,now+H),now,end);if(!a||a<=now||a>=end)continue;l.push({at:a,kind});}
   l.sort((a,b)=>a.at-b.at||RANK[a.kind]-RANK[b.kind]);const out=[];

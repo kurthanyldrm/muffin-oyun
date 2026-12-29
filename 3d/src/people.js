@@ -18,7 +18,10 @@ export const WHO={
   father:{size:1.1,skin:'#ebb796',hair:'#3a393f',tail:'#3a393f',light:'#8b8f9b',top:'#a3213f',band:'#7e1730',legs:'#454d61',hem:'#383f50',body:M0,limb:ML,arms:MA,hip:.165,sway:.6,head:.94,vee:.64,seam:1,shoulder:.385,arm:1.24,style:'short',glasses:'#1d1b20',man:1,jaw:0,nose:1.35,slip:'#8a5f45',sock:'#6f7786',
     face:{browC:'#2b2523'}},
   daughter:{size:.98,skin:'#f8cfb4',hair:'#54301f',tail:'#5f3824',light:'#80502f',top:'#363843',band:'#1c1d25',legs:'#44588c',hem:'#36477a',body:W0,limb:WL,arms:WA,hip:.155,sway:1.5,head:.92,vee:.7,shoulder:.258,arm:.82,gold:'#d8dbe4',hoops:.1,style:'long',jaw:.31,nose:.8,slip:'#c98a74',sock:'#e6e0d2',
-    face:{brow:1.05,browC:'#38211a',iris:['#4a2a18','#7a4a2a'],liner:7,wing:1.2,lip:'#d0393f',lipD:'#8e1b28',blush:.4,shade:.3}}};
+    face:{brow:1.05,browC:'#38211a',iris:['#4a2a18','#7a4a2a'],liner:7,wing:1.2,lip:'#d0393f',lipD:'#8e1b28',blush:.4,shade:.3}},
+  // not of the family: the vet. She neither runs nor lives here
+  vet:{guest:1,size:1,skin:'#e9b48f',hair:'#2b2422',tail:'#352b28',light:'#4a3d38',top:'#e8e9e2',band:'#2a7a74',legs:'#3f4a52',hem:'#333c43',body:W0,limb:WL,arms:WA,hip:.155,sway:1.2,head:.92,vee:.56,shoulder:.258,arm:.86,steth:'#23303a',style:'pony',jaw:.28,nose:.95,slip:'#5f7f74',sock:'#e6e0d2',
+    face:{brow:1,browC:'#231a17',iris:['#33241a','#5e432c'],liner:6,wing:0,lip:'#b5574e',lipD:'#7d3530',blush:.3,shade:.26}}};
 // hairline: above zero there is hair. ax and ay are the angles from the middle of the face
 const hairline=(w0,ax,ay)=>{const w=Math.abs(ax);if(w0.style==='short')return Math.max(ay-(.7-.12*w*w+.15*Math.exp(-((w-.6)**2)/.05)),w-1.12-.3*sm(-.12,-.3,ay));if(w0.style==='long')return Math.max(ay-(.68-.42*w*w+.07*Math.exp(-w*w*45)),w-1.02-.34*sm(.2,-.5,ay));return Math.max(ay-(.6-.3*w*w+.04*Math.exp(-w*w*30)),w-1.1-.3*sm(.1,-.5,ay));};
 // A man's face: low straight brows, narrow deep-set eyes, a long nose, thin lips and a day of beard. Same three moods.
@@ -117,6 +120,7 @@ function person(who,shared){
   if(who.sash)fb.push(part(tor(.236,.032),who.sash,[0,.19,.002],[Math.PI/2,0,0],[1,.8,1.35]),part(sph(.046),who.sash,[.08,.19,-.2]),part(caps(.03,.2),who.sash,[.125,.05,-.232],[-.3,0,.22],[1,1,.6]),part(caps(.028,.15),who.sash,[.055,.07,-.236],[-.3,0,-.12],[1,1,.6]));
   const pb=[turn(who.man?[[.13,.83],[.14,.885],[.132,.95],[.128,1.17]]:[[.12,.83],[.112,.885],[.092,.94],[.088,1.08]],SK),part(chest,SK)];
   if(GOLD)pb.push(tube([[-.088,.945,.03],[-.112,.9,-.05],[-.092,.835,-.185],[0,.785,-.236],[.092,.835,-.185],[.112,.9,-.05],[.088,.945,.03]],who.wrap?.009:.006,GOLD),...(who.wrap?[tube([[-.09,.935,.03],[-.12,.89,-.05],[-.09,.79,-.215],[0,.7,-.282],[.09,.79,-.215],[.12,.89,-.05],[.09,.935,.03]],.006,GOLD),part(sph(.02,8,6),GOLD,[0,.69,-.287])]:[part(tor(.022,.006,6,14),GOLD,[0,.755,-.25])]));
+  if(who.steth){const c=who.steth;fb.push(...[-1,1].map(q=>tube([[q*.06,.93,.06],[q*.115,.89,-.03],[q*.13,.8,-.17],at(q*.115,.68,.02),at(q*.06,.52,.022)],.013,c)),tube([at(-.06,.52,.022),at(0,.46,.026),at(.06,.52,.022)],.013,c),tube([at(0,.46,.026),at(.02,.38,.026),at(.075,.33,.024)],.012,c),part(cyl(.034,.034,.02,14),'#b7bcb8',at(.085,.325,.03),[Math.PI/2,0,0]));}
   L.body=J(hips,0,0,0,{fabric:fb,prop:pb});
   // head: skin shows through the painted face; the hair is a second, slightly larger ball that sinks below the skin at the hairline
   const headG=mold(cut(who.man?52:40),cut(who.man?44:30),v=>({p:headShape(who,v),c:SK}),.45),faceM=[0,1,2,3].map(k=>{const t=paint(who,k);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return lit({vc:1,MAP:t,VLIT:1,amb:1.5,rim:.25});}),short=who.style==='short',grey=new T.Color(TL),dark=new T.Color(HAIR);
@@ -180,7 +184,7 @@ function person(who,shared){
 }
 // The whole family behind one handle: whoever runs, hugs or walks across the room. Those who only sit there are lent to the
 // living room (folk.js). They are built when it is their turn.
-export function makeFamily(first){const root=new T.Group(),made={},all=Object.keys(WHO),L={root,hide:0,who:''};L.throwable=prop({fabric:slipper('#b5362a')});
+export function makeFamily(first){const root=new T.Group(),made={},all=Object.keys(WHO).filter(k=>!WHO[k].guest),L={root,hide:0,who:''};L.throwable=prop({fabric:slipper('#b5362a')});
   {const a=[part(cyl(.07,.07,7.4,12),'#e0a35c',[0,0,0],[0,0,1.57]),part(new T.CylinderGeometry(.16,.5,1.15,14),'#f0c25a',[3.7,0,0],[0,0,1.57],[1,1,.55]),part(tor(.17,.06),'#ff5f93',[3.1,0,0],[0,1.57,0])];for(let i=0;i<4;i++)a.push(part(cyl(.085,.085,.16,12),'#ff5f93',[-3+i*1.7,0,0],[0,0,1.57]));L.broom=prop({prop:a});}
   L.pin=prop({prop:[part(cyl(.42,.42,5.2,26),'#d99a5b',[0,0,0],[0,0,1.57]),...[-1,1].flatMap(s=>[part(cyl(.13,.13,.34,14),'#8a4f2a',[s*2.75,0,0],[0,0,1.57]),part(new T.CapsuleGeometry(.19,.5,6,14),'#ff5f93',[s*3.1,0,0],[0,0,1.57])]),...[-1.9,-.6,.7,2].map((x,i)=>part(box(.5,.05,.12,.02),'#b87a40',[x,Math.cos(i*2)*.4,Math.sin(i*2)*.4],[i*2,0,0]))]});
   L.prepare=(id,R)=>{let p=made[id];if(!p){p=made[id]=person(WHO[id],L);p.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.layers.enable(LIVE);});}if(R)for(const f of p.faces)R.initTexture(f.material.uniforms.uMap.value);return p;};
