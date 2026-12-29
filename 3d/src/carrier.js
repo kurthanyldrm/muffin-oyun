@@ -36,7 +36,7 @@ export function makeCarrier({g,dress,SIZE,Q,C,set,wait,walk,hop,turn,face,room,t
   // rings round what can be touched, and the treat
   const GO=new T.Color('#f2b83a'),NO=new T.Color('#d8301f'),ringM=new T.MeshBasicMaterial({color:'#f2b83a',transparent:true,depthTest:false}),rings=Array.from({length:4},()=>{const m=new T.Mesh(new T.TorusGeometry(.12,.014,6,cut(28)),ringM);m.renderOrder=6;m.visible=false;m.rotation.x=-.75;g.add(m);return m;});
   const bite=dress(prop({fabric:[part(sph(.06),'#a8683a',[0,.03,0],[0,0,0],[1.5,.6,1]),part(sph(.05),'#c98545',[.05,.06,.03],[0,0,0],[1.4,.6,1]),part(sph(.05),'#8a5230',[-.05,.055,-.03],[0,.6,0],[1.4,.6,1])]}));bite.visible=false;g.add(bite);
-  const LEGS=['fl','fr','hl','hr'],SIDE={fl:-1,fr:1,hl:-1,hr:1},HOME={fl:-.5,fr:-.5,hl:.5,hr:.5},NEW={fl:[-.62,-.22],fr:[-.62,-.22],hl:[.3,.66],hr:[.3,.66]};
+  const LEGS=['fl','fr','hl','hr'],SIDE={fl:-1,fr:1,hl:-1,hr:1},HOME={fl:-.5,fr:-.5,hl:.5,hr:.5},NEW={fl:[-.56,-.2],fr:[-.56,-.2],hl:[.3,.66],hr:[.3,.66]};
   // CZ: where his middle is when he stands over the box; RIM: how high he stands on it
   const CZ=Z-.02,IN=Z-.07,RIM=(HI-.3)*SIZE,s={phase:'',eye:0,hit:'',lid:1,lidTo:1,latch:[0,0],off:0,left:0,up:0,paws:{}};let time=0,on=false;
   const reset=()=>{Object.assign(s,{phase:'',eye:0,hit:'',lid:1,lidTo:1,latch:[0,0],off:0,left:0,up:0,fails:0,hiss:0,claw:false,bonks:0,treats:2,misses:0});for(const k of LEGS)s.paws[k]={on:true,u:0,t:0,z:HOME[k]};};reset();
@@ -102,7 +102,7 @@ export function makeCarrier({g,dress,SIZE,Q,C,set,wait,walk,hop,turn,face,room,t
     // from which side it is looked at: his whole playground, then the box
     view(port){return s.phase==='run'||!s.phase?[[0,port?4.9:4.7,port?9.6:8.4],[0,port?.35:.0,-4],port?33:30]:[[X,port?2.75:2.7,Z+(port?3.5:4)],[X,port?.6:.4,Z+.02],port?33:29];},
     step(t,dt){time=t;if(!on)return;s.lid=lerp(s.lid,s.lidTo,damp(s.lidTo<s.lid?26:14,dt));s.la=lerp(s.la??0,s.latch[0],damp(20,dt));s.lb=lerp(s.lb??0,s.latch[1],damp(20,dt));crate.open(s.lid,s.la,s.lb);const p=1+.12*Math.sin(t*9);ringM.color.copy(s.phase==='rim'&&s.hiss?NO:GO);ringM.opacity=.72+.28*Math.sin(t*9);
-      rings.forEach((r,i)=>{const k=LEGS[i],v=s.phase==='rim'?s.paws[k].on:s.phase==='latch'&&i<2?!s.latch[i]:false;r.visible=v;if(v){r.position.set(...(s.phase==='rim'?point(k):clasp(i)));r.scale.setScalar(p*(s.phase==='rim'?1:1.05));}});}};
+      rings.forEach((r,i)=>{const k=LEGS[i],v=s.phase==='rim'?s.paws[k].on&&C.y>RIM*.7:s.phase==='latch'&&i<2?!s.latch[i]:false;r.visible=v;if(v){r.position.set(...(s.phase==='rim'?point(k):clasp(i)));r.scale.setScalar(p*(s.phase==='rim'?1:1.05));}});}};
   // a paw on the rim, a latch: where they are in the room. He looks at the camera, so his left is on the right
-  const point=k=>[X-SIDE[k]*(WI+.05)*SIZE,(HI+.09)*SIZE,CZ-s.paws[k].z*SIZE],clasp=i=>[X+(i?1:-1)*.33*SIZE,(HI+.02)*SIZE,Z+(LE+.16)*SIZE];
+  const point=k=>[X-SIDE[k]*(WI+.05)*SIZE,(HI+.09)*SIZE,CZ-(s.paws[k].zz??s.paws[k].z)*SIZE],clasp=i=>[X+(i?1:-1)*.33*SIZE,(HI+.02)*SIZE,Z+(LE+.16)*SIZE];
   return api;}
