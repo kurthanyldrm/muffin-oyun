@@ -384,3 +384,6 @@ Every screen on three phone sizes, every activity close up, four hours of the da
 - A call or the control centre over the game pauses the run (`appStateChange`), swipes from the edge belong to the game first.
 - Challenge and visit links: the browser on an iPhone offers "Uygulamada aç" (`muffin://c/…`, `v`, `b`).
 - About page: version, privacy, licences (`licences.js`). Privacy page: `docs/gizlilik/`. Faults are kept on the phone (title held for a second shows them), nothing is sent.
+
+## 28. The ranking (29 December, 15:02)
+Game Center, no server of ours. One list (`com.ekursoft.muffin.puan`), shown on a page of our own: this week and all time, everybody who has the app. In TestFlight that is the friends. After a run: how he stands this week and how far away the next one is; nothing is claimed that the list does not say. Apple's sign-in page comes up only when somebody presses "Giriş yap". Only in the app; the browser has the challenge links. Tests: `tests/ranks.mjs`, `app/test.py` with a stand-in.

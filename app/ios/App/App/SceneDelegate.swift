@@ -5,6 +5,10 @@ import Capacitor
 class GameViewController: CAPBridgeViewController {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(GameCenterPlugin())
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         setNeedsUpdateOfScreenEdgesDeferringSystemGestures()

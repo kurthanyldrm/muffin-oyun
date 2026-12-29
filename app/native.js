@@ -5,6 +5,7 @@ import {Filesystem,Directory,Encoding} from '@capacitor/filesystem';
 import {Haptics,ImpactStyle,NotificationType} from '@capacitor/haptics';
 import {LocalNotifications as Notes} from '@capacitor/local-notifications';
 import {Share} from '@capacitor/share';
+import {registerPlugin} from '@capacitor/core';
 const quiet=p=>Promise.resolve(p).catch(()=>{}),file=k=>({path:'save/'+k+'.json',directory:Directory.Library});
 // ---- a copy of the save outside the web view, whose memory the system may clear. It is only read when the first one is missing
 const kept={};let line=Promise.resolve();
@@ -22,7 +23,10 @@ const open=(url,start)=>{if(!url||url===last[0]&&(start||Date.now()-last[1]<8000
   if(/^muffin:\/\/dene\b/.test(url||''))return void quiet(Notes.schedule({notifications:[{id:99,title:'Muffin acıktı',body:'Bu bir deneme. Boş mama kabının başında oturuyor.',sound:'miyav.wav',schedule:{at:new Date(Date.now()+15000)}}]})); // to see what one looks like
   {const m=/^muffin:\/\/([cvb])\/([\w-]+)$/.exec(url||'');if(m){location.hash=`#${m[1]}=${m[2]}`;return;}} // a challenge or a visit, as in the browser
   const m=/^muffin:\/\/kayit\/(.+)$/.exec(url||'');if(!m)return;if(app.onSave)app.onSave(m[1]);else waiting=m[1];};
-let hook=null;const app={
+// ---- the ranking of Game Center (GameCenter.swift). One list; Apple keeps the best of a week apart from the best of all time
+const Center=registerPlugin('GameCenter'),LIST='com.ekursoft.muffin.puan',board={
+  enter:ask=>Center.enter({ask:!!ask}).catch(()=>({on:false})),send:score=>Center.submit({board:LIST,score}),top:scope=>Center.top({board:LIST,scope,count:50})};
+let hook=null;const app={board,
   reminders(l){busy=busy.then(()=>quiet(lay(l)));},
   async ask(){try{return(await Notes.requestPermissions()).display==='granted';}catch{return false;}},
   buzz(n){if(Array.isArray(n))return quiet(Haptics.notification({type:NotificationType.Success}));quiet(Haptics.impact({style:n>=40?ImpactStyle.Heavy:n>=20?ImpactStyle.Medium:ImpactStyle.Light}));},

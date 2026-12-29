@@ -28,6 +28,10 @@ In Xcode: App > Signing & Capabilities > pick the Team, choose the phone at the 
 4. GitHub > Settings > Secrets and variables > Actions: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY` (the text of the .p8 file), `TEAM_ID`
 5. Actions > TestFlight > Run workflow
 
+## The ranking
+
+`ios/App/App/GameCenter.swift` talks to Game Center, `3d/src/main.js` (`ranks`, `ranked`) shows it. It needs one leaderboard in App Store Connect > the app > Game Center: classic, ID `com.ekursoft.muffin.puan`, whole numbers, best score, high to low, named in Turkish. In TestFlight it works before it has been reviewed; for the App Store it has to be added to the version.
+
 ## Checks
 
 - `python3 test.py` runs the packed game in a browser with stand-ins for the plugins
