@@ -1,0 +1,24 @@
+{
+ "plain": {
+  "opened": 4,
+  "lost": 0,
+  "errors": [],
+  "end": [
+   "3 pictures, flat late 2 [6425,2910] generateMipmap 58x sum 0 max 0ms",
+   "162 pictures, flat late 101 [3185,2150,220,183,181,137] generateMipmap 89x sum 0 max 0ms",
+   "253 pictures, flat late 135 [4874,656,185,171,170,157] generateMipmap 42x sum 0 max 0ms",
+   "115 pictures, flat late 91 [6186,2091,250,224,209,205] generateMipmap 237x sum 0 max 0ms"
+  ]
+ },
+ "all": {
+  "opened": 4,
+  "lost": 0,
+  "errors": [],
+  "end": [
+   "248 pictures, day late 139 [5086,290,241,201,174,150] readPixels 5x sum 480 max 253ms, getError 1x sum 0 max 0ms, generateMipmap 109x sum 1 max 1ms, copyTexSubImage2D 53x sum 0 max 0ms",
+   "319 pictures, day late 112 [2986,1858,338,322,227,221] generateMipmap 151x sum 0 max 0ms, getError 3x sum 8 max 6ms, copyTexSubImage2D 65x sum 0 max 0ms, readPixels 6x sum 727 max 360ms",
+   "307 pictures,  late 158 [2126,1749,1337,236,188,157] generateMipmap 599x sum 5 max 1ms, getError 3x sum 9 max 7ms, copyTexSubImage2D 43x sum 0 max 0ms, readPixels 6x sum 728 max 453ms",
+   "358 pictures, flat late 122 [5319,116,114,111,107,107] generateMipmap 560x sum 0 max 0ms, copyTexSubImage2D 69x sum 0 max 0ms, readPixels 2x sum 76 max 42ms"
+  ]
+ }
+}
