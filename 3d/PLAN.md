@@ -428,3 +428,13 @@ His numbers after 32: room 4 late in 7 seconds, longest 53 ms. The telling part 
 - Measured here (`frame()` fed with exact beats, camera and cat compared from picture to picture): the way per picture is even, median deviation 0 %, at 60 and at 120. So what he sees is the 60 itself: at 30 units a second everything near the edge jumps half a unit from picture to picture.
 - The run now follows a screen of 120 where the browser hands its beats to the page (`Pace.fast`, `hurry()` in main.js): Android browsers do, Safari on an iPhone only with the switch "Prefer Page Rendering Updates near 60fps" off. A second `Quality` with the beat of 120 looks for the sharpness that holds it (1.2 to what the phone has at 60); if none does, the run is back at 60 for a day. The room stays at 60.
 - The app cannot: Apple's web view is held at 60 and there is no public switch.
+
+## 35. What the phone said (30 December, 11:40)
+"Telefonu ölç" on his 13 Pro Max: a picture of the room 19.7 ms (more than the 16.7 there are), without fur 2.9; the run 9.3 ms, standing still 0 late of 220; nothing drawn at all 5 late of 213, so a few are Safari's own.
+- Everything dear hung on Muffin's bones: they were sent in every pass and in the middle of it, which makes the chip put half a picture aside. Once per picture now, before the first pass (`bones.js`).
+- three.js worked out shader texts again up to fifty times a picture whenever a material changed between one thing and a row of things; that was half of the garbage of a run. It remembers now (`build.mjs`, `quick`).
+- The mirror on the floor shows four layers of fur instead of all.
+- The measurement has a line "koşu, gerçekten": the run as it really goes on.
+
+## 36. Native (30 December, 11:43)
+His decision: the iPhone app becomes Swift and Metal, no web page inside. The web version stays for everybody else. See `native/PLAN.md`.

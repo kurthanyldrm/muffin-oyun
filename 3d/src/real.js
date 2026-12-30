@@ -73,7 +73,7 @@ export function makeReal({bones,list,group}){
   list.forEach((b,i)=>{b.position.copy(saved[i][0]);b.quaternion.copy(saved[i][1]);b.scale.copy(saved[i][2]);});group.position.copy(keep[0]);group.quaternion.copy(keep[1]);group.scale.copy(keep[2]);if(home)home.add(group);
   // her own light: the same lamps as everybody, but the blue of the night kept out of her grey
   const fr={...actor,uAmb:{value:new T.Color()},uRim:{value:new T.Color()}},M=o=>lit({frame:fr,...o});
-  const geo=GEO??=body(),LAY=OPT.lite?[0,.22,.42,.62,.8,.96]:[0,.09,.18,.27,.36,.45,.54,.63,.72,.81,.9,.98],own=[],layers=LAY.map(k=>{const m=new T.SkinnedMesh(geo,M({FUR:1,REAL:1,vc:1,k,rim:.05+.2*k,amb:1.6}));m.bind(sk,new T.Matrix4());m.frustumCulled=false;group.add(m);own.push(m);return m;});
+  const geo=GEO??=body(),LAY=OPT.lite?[0,.22,.42,.62,.8,.96]:[0,.09,.18,.27,.36,.45,.54,.63,.72,.81,.9,.98],own=[],layers=LAY.map(k=>{const m=new T.SkinnedMesh(geo,M({FUR:1,REAL:1,vc:1,k,rim:.05+.2*k,amb:1.6}));m.bind(sk,new T.Matrix4());m.frustumCulled=false;m.userData.dim=k>0&&k!==.45&&k!==.98;group.add(m);own.push(m);return m;}); // dim: not in the mirror on the floor, which is too soft to show it
   const put=(par,o,x,y,z)=>{const q=par===jaw?[0,.79,-.68]:HP;o.position.set(x-q[0],y-q[1],z-q[2]);par.add(o);own.push(o);return o;},head=bones.head;
   // ---- eyes and lids. The lids wear the same short fur as the face around them
   const eyes=[],lids=[],lows=[],rimM=M({color:'#1d1819',gloss:.5,rim:.05,amb:1.2});

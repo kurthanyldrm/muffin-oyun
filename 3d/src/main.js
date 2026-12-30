@@ -10,6 +10,7 @@ import {S,musicOn,toggleMusic,music,purr,downbeat,wake,rest,soundOn,toggleSound}
 import {makeHome,GOODS,FRAIL,mending} from './home.js';
 import {Quality} from './quality.js';
 import {makeShade,LIVE} from './shade.js';
+import {picture,ahead} from './bones.js';
 import {makeMirror} from './moon.js';
 import {makeFamily} from './people.js';
 import {feast} from './days.js';
@@ -334,7 +335,7 @@ function frameRoom(dt){const W=innerWidth,H=innerHeight,o=lift/zoom.k+room.shift
 const foot=new T.Vector3();let litBy='';function stirs(){const l=pane.list;if(!l)return 99;const key=[Math.round(room.hour*3),room.weather,lookNow('floor'),lookNow('rug'),time>1.2].join();if(key!==litBy){litBy=key;pane.ask=true;return 1;}
   foot.copy(holder.position).project(cam);let top=1e9;for(const q of l)top=Math.min(top,q.y);return(1-foot.y)/2*innerHeight>top-46?2:room.lively?4:90;}
 const skip={};let camWas=0;function drawHome(dt){{const near=cam.position.distanceTo(holder.position)*Math.tan(cam.fov*Math.PI/360)/zoom.k<1.75;cat.look(!skip.fur,lite?near?5:4:near?PHONE?9:0:PHONE?6:9);}room.keep?.();room.keepCrate();room.draw(dt,time,cam,view());lift=lerp(lift,room.film?0:liftTo,first?1:damp(8,dt));frameRoom(dt);cat.tone(actor);careTick(dt);guide(dt);fluffs(dt);talking();
-  if(SH){fancy=!lite&&!sharp.plain&&!skip.shade;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();room.shadows(SH,catCast,herCast,dt);});else{catCast.hide();herCast.hide();}room.plain(!fancy);scene.matrixWorldAutoUpdate=!fancy;room.reflect(glass,scene,cam,fancy&&!skip.mirror?innerWidth*.6:0,innerHeight*.6);}
+  if(SH){fancy=!lite&&!sharp.plain&&!skip.shade;scene.updateMatrixWorld();ahead(R);R.initTexture(room.tvPic);if(fancy)SH.aside(()=>{room.shadows(SH,catCast,herCast,dt);});else{catCast.hide();herCast.hide();}room.plain(!fancy);scene.matrixWorldAutoUpdate=!fancy;room.reflect(glass,scene,cam,fancy&&!skip.mirror?innerWidth*.6:0,innerHeight*.6);}
   R.render(scene,cam);scene.matrixWorldAutoUpdate=true;{const e=cam.projectionMatrix.elements,k=e[8]+e[9]*3+e[5]*7+cam.position.x*11+cam.position.z*13+cam.quaternion.x*17;const moves=Math.abs(k-camWas)>2e-4;camWas=k;pane.draw(dt,moves?1:stirs());}if(time>.8&&!cat.ready(3)&&!(performance.now()-touched<2500&&time<20))prepare(3);
   if(pane.copies!==marks.c){marks.c=pane.copies;did+='c';}if(room.tv!==marks.t){marks.t=room.tv;did+='t';}}
 // what the last picture of the room had to do besides moving things, for the line about it on the page with the numbers
@@ -501,7 +502,7 @@ room.onCatch=()=>{const was=pet.p.fun;pet.play(7);buzz(20);$('lt').textContent=w
 const today=()=>Math.floor((Date.now()+3*36e5)/864e5);
 function present(){const g=rec.gift||{};room.gift.visible=!pet?.p.gone&&g.day!==today();}
 function unwrap(){const g=rec.gift||{},d=today(),n=g.day!==undefined&&d-g.day<=3?(g.n||0)+1:1,v=60+30*Math.min(n-1,6);rec.gift={day:d,n};saveRec();earn(v);room.gift.visible=false;puff(room.gift.position.clone().setY(.8),44,['#f2b83a','#b5362a','#8fa7a0','#fff'],6);S.buy();S.meow();say(n>1?`${n}. gün hediyesi: ${v} yastık`:`Muffin'den hediye: ${v} yastık`,1);menuInfo();}
-function draw(dt,alpha=1){
+function draw(dt,alpha=1){picture();
   if(mode==='menu')return drawHome(dt);if(cam.view)cam.clearViewOffset();
   const g=syncViews(),menu=mode==='menu',port=cam.aspect<.8,dead=P.mode==='dead',mult=P.mult;applyTheme(dt);pos.lerpVectors(prev.pos,cur.pos,alpha);const B=bend(P.s-(dead?0:(1-alpha)*P.speed*DT)),lat=lerp(W.x0??P.x,W.x1??P.x,alpha),NEAR=Math.abs(B.u)<9;
   if(!(dead&&P.dead==='fall')){const y=pos.y;if(NEAR)onBend(B,B.u,3.1,lat,pos);
@@ -585,7 +586,7 @@ function draw(dt,alpha=1){
   U.uTime.value=time;U.uKey.value.copy(pos).addScaledVector(F,menu?2.6:-2.2).addScaledVector(Rr,menu?1.6:.6).setY(3.4);if(held)U.uKey.value.lerp(V.copy(eyeAt).lerp(cp,.5).setY(eyeAt.y+3.2),held);
   const sb=blockAt(P.seg,P.s,P.x),onFloor=P.y>=0&&!P.hole(P.s,P.x)&&!(sb&&P.s<sb.a);catShade.visible=onFloor&&!held&&!fancy;const gy=topAt(blockAt(P.seg,P.s,P.x),P.s);catShade.position.set(pos.x,gy+.02,pos.z);catShade.rotation.y=W.face;const sh=1/(1+Math.max(0,P.y-gy)*.5);catShade.scale.set(1.3*sh,1,2.05*sh);herShade.visible=her.visible&&!fancy;herShade.position.set(her.position.x,.021,her.position.z);
   cat.tone(actor);hud();
-  if(SH){fancy=!lite&&!sharp.plain&&!skip.shade;if(fancy)SH.aside(()=>{scene.updateMatrixWorld();const L=lampsNear(g,P.s),k=.92,at=(c,o,s,x,top)=>{const u=c.m.material.uniforms;u.uAt.value.set(o.position.x,o.position.z,g.r.x,g.r.z);floorEnds(u.uCut.value,g.data,s,x,top);};
+  if(SH){fancy=!lite&&!sharp.plain&&!skip.shade;scene.updateMatrixWorld();ahead(R);if(fancy)SH.aside(()=>{const L=lampsNear(g,P.s),k=.92,at=(c,o,s,x,top)=>{const u=c.m.material.uniforms;u.uAt.value.set(o.position.x,o.position.z,g.r.x,g.r.z);floorEnds(u.uCut.value,g.data,s,x,top);};
       if(onFloor||held){const y=held?her.position.y:gy;at(catCast,holder,P.s,P.x,gy);if(held)catCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);{const q=cat.group.scale.x/1.25;catCast.w=1.15*q;catCast.f=1.5*q;catCast.l=2*q;catCast.h=1.95*q;}catCast.draw(y,L,k,dt,holder.rotation.y);}else catCast.hide();
       if(her.visible){const s=P.s-P.gap*CLOSER;at(herCast,her,s,caught?P.x:W.side,her.position.y);if(caught||s<1)herCast.m.material.uniforms.uCut.value.set(-99,99,-99,99);herCast.h=2.9*W.size*lady.now.tall;herCast.w=1.7*W.size;herCast.l=herCast.f=1.05*W.size;herCast.draw(caught?her.position.y:0,L,k*.92,dt,her.rotation.y);}else herCast.hide();});
     else{catCast.hide();herCast.hide();}scene.matrixWorldAutoUpdate=!fancy;}
@@ -696,7 +697,7 @@ if(APP){APP.onAway=()=>pause();APP.onSave=moveIn;document.addEventListener('visi
 $('tk').onclick=()=>{wake();show('tasks');menuInfo();};$('tx').onclick=()=>show('menu');
 // ---- a picture to keep: the room as it is now, printed on instant film
 let film=null;
-const eyeOf=new T.PerspectiveCamera();function snapPhoto(){const old=R.getPixelRatio(),w=innerWidth,h=innerHeight,k=1080/Math.min(w,h);R.setPixelRatio(Math.min(3,k));R.setSize(w,h,false);U.uRes.value.set(w*R.getPixelRatio(),h*R.getPixelRatio());cat.look(true,0);room.quiet();
+const eyeOf=new T.PerspectiveCamera();function snapPhoto(){picture();const old=R.getPixelRatio(),w=innerWidth,h=innerHeight,k=1080/Math.min(w,h);R.setPixelRatio(Math.min(3,k));R.setSize(w,h,false);U.uRes.value.set(w*R.getPixelRatio(),h*R.getPixelRatio());cat.look(true,0);room.quiet();
   {const c=eyeOf,p=holder.position,two=room.guest.here&&Math.hypot(room.guest.G.x-p.x,room.guest.G.z-p.z)<1.6,lap=p.y>.6&&room.folk.where==='seat',mx=two?(p.x+room.guest.G.x)/2:p.x,size=two?2.1:lap?2.5:1.62;c.position.set(mx*.7,3.1+p.y*.3,p.z+9.5);if(!two&&!lap)room.portrait();c.aspect=w/h;c.near=.3;c.far=80;const d=c.position.distanceTo(p);c.fov=2*Math.atan(size/2/d*(w<h?h/w:1))*180/Math.PI;c.lookAt(mx,p.y+(lap?.75:.52),p.z);c.updateProjectionMatrix();c.updateMatrixWorld();c.layers.mask=cam.layers.mask;R.render(scene,c);}
   const c=document.createElement('canvas');c.width=1200;c.height=1440;const g=c.getContext('2d'),src=R.domElement,q=Math.min(src.width,src.height),sx=(src.width-q)/2,sy=(src.height-q)/2;
   g.fillStyle='#f3ead6';g.fillRect(0,0,1200,1440);g.drawImage(src,sx,sy,q,q,60,60,1080,1080);g.strokeStyle='#0002';g.lineWidth=2;g.strokeRect(60,60,1080,1080);g.fillStyle='#b3261e';g.textAlign='center';g.font='400 128px S,serif';g.fillText('Muffin',600,1275);g.font='600 44px A,sans-serif';g.fillStyle='#51463a';g.fillText(new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}),600,1352);
@@ -762,7 +763,7 @@ let halted=null;async function measure(){const out=[],gl=R.getContext(),px=new U
   show('menu');out.push(`${navigator.userAgent.match(/\(([^)]*)\)/)?.[1]||''} ${innerWidth}x${innerHeight}@${devicePixelRatio}, çözünürlük ${dpr.toFixed(2)}${lite?', hafif':''}${sharp.plain?', gölgesiz':''}, ekran ${pace.fast?120:60} Hz${rec.swift?`, 120 denemesi: ${rec.swift.half?'tutmadı':'tuttu'} ${(+rec.swift.px).toFixed(2)}`:''}`);
   await even('hiçbir şey çizmeden');await even('oda',()=>draw(1/60));await cost('oda, hepsi',still);
   pane.off=true;await cost('oda, camsız',still);pane.off=was[1];skip.mirror=1;await cost('oda, yansımasız',still);skip.mirror=0;skip.shade=1;await cost('oda, gölgesiz ve yansımasız',still);skip.shade=0;skip.fur=1;await cost('oda, tüysüz',still);skip.fur=0;small(.7);await cost('oda, yarı piksel',still);small(1);
-  race=null;start(5);if(quick)hurry(false);wait=0;for(let i=0;i<70;i++)step();await even('koşu',()=>draw(.001));await cost('koşu, hepsi',still);skip.shade=1;await cost('koşu, gölgesiz',still);skip.shade=0;small(.7);await cost('koşu, yarı piksel',still);small(1);
+  race=null;start(5);if(quick)hurry(false);wait=0;for(let i=0;i<70;i++)step();await even('koşu',()=>draw(.001));await even('koşu, gerçekten',()=>{P.zoom=2;step();draw(1/60);music(true,1,{place:'',m:1});});await cost('koşu, hepsi',still);skip.shade=1;await cost('koşu, gölgesiz',still);skip.shade=0;small(.7);await cost('koşu, yarı piksel',still);small(1);
   tip.remove();$('st').textContent=out.join('\n');$('mz').hidden=true;$('cp').textContent='Kopyala';$('sx').onclick=()=>location.reload();$('stats').hidden=false;}
 const pace=new Pace();let touched=0;for(const k of['pointerdown','pointermove','keydown'])addEventListener(k,()=>touched=performance.now(),{capture:true,passive:true});
 const BEHIND={diary:30,board:30,about:30,stats:10,pz:10},IDLE=4e4;
