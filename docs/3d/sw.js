@@ -1,5 +1,5 @@
 // Newest page first, the stored one when there is no connection or it is too slow.
-const C='muffin3d-aecce845e8',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
+const C='muffin3d-583fd01942',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('muffin3d-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
