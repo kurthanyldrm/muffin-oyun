@@ -1,7 +1,7 @@
 # Builds the iOS app on a Mac of GitHub's, without signing, starts it in the simulator and keeps pictures of what it shows.
 name: iOS app
 on:
-  workflow_dispatch:
+  workflow_dispatch: {inputs: {glass: {description: 'draw the glass although it is an iPhone', default: ''}}}
   push:
     branches: [main]
     paths: ['app/**', '.github/workflows/ios.yml']
@@ -16,7 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: Pack the game into the app
-        run: npm ci && node www.mjs && npx cap sync ios
+        env: {GLASS: '${{ inputs.glass }}'}
+        run: npm ci && node www.mjs && { [ -z "$GLASS" ] || perl -pi -e "s/<head>/<head><script>window.GLASS='$GLASS'<\/script>/" www/index.html; }; grep -c "window.GLASS='" www/index.html || true; npx cap sync ios
       - name: Build for the simulator
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
