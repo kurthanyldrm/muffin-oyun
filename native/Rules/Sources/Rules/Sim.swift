@@ -106,7 +106,7 @@ public final class Sim {
         hurt("hole"); leap = false; sunk = 0; jumped = true; y = 0; vy = 9; air = true; safe = 0.7; emit(.grab)
     }
     func pit() -> (a: Double, b: Double, x: Double) {
-        let g = seg, col = clamp(round(x / LANE) + 1, 0, 2); func has(_ i: Int, _ j: Int) -> Bool { g.holes.contains(i * 3 + j) }
+        let g = seg, col = clamp(nearest(x / LANE) + 1, 0, 2); func has(_ i: Int, _ j: Int) -> Bool { g.holes.contains(i * 3 + j) }
         var i = Int((s / LANE).rounded(.down)), j = col
         if !has(i, j) { if has(i - 1, j) { i -= 1 } else if has(i + 1, j) { i += 1 } else { for k in 0...2 where has(i, k) || has(i - 1, k) { j = k; if !has(i, k) { i -= 1 }; break } } }
         var a = i, b = i + 1; while has(a - 1, j) { a -= 1 }; while has(b, j) { b += 1 }

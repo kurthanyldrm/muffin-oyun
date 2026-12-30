@@ -10,7 +10,7 @@ public let ZOOM_NEED = 110, TOP = 1.35, RAMP = 2.8, CHASE = 4.0, CUT = 1.9
 @inline(__always) func clamp(_ v: Int, _ a: Int, _ b: Int) -> Int { v < a ? a : v > b ? b : v }
 @inline(__always) func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 // halves go up, also below zero
-@inline(__always) func round(_ x: Double) -> Int { let f = x.rounded(.down); return Int(x - f >= 0.5 ? f + 1 : f) }
+@inline(__always) func nearest(_ x: Double) -> Int { let f = x.rounded(.down); return Int(x - f >= 0.5 ? f + 1 : f) }
 
 struct Rng {
     var s: UInt32
@@ -80,7 +80,7 @@ public final class Seg {
         func rnd(_ a: Double, _ b: Double) -> Double { a + r() * (b - a) }
         func pick<T>(_ a: [T]) -> T { a[Int(r() * Double(a.count))] }
         let wide = i == 0 ? 74 : start < 900 ? rnd(60, 88) : rnd(74, 110) * max(1, speedAt(start) / 29)
-        cells = round(wide / LANE); len = Double(cells) * LANE
+        cells = nearest(wide / LANE); len = Double(cells) * LANE
         let both = r() < 0.35, side: Turn = r() < 0.5 ? .L : .R
         self.i = i; self.h = h; self.start = start; look = mix(seed, i + 7777)
         let mood = start > 200 ? MOODS[(i + Int(UInt32(bitPattern: mix(seed, 4242)) % 5)) % 5] : []
@@ -149,11 +149,11 @@ public final class Seg {
                 let f2 = f == 0 ? pick([-1, 1]) : 0; others.forEach { big($0, s) }; e = s + v * (lerp(0.68, 0.58, hard) - 0.12 * tough)
                 ALL.filter { $0 != f2 }.forEach { big($0, e) }; line(f, s - 2.5, 3); line(f2, e - 2.5, 4, gold: risky)
             case .gap:
-                let c = round(s / LANE), n = at > 280 && r() < 0.45 ? 2 : 1
+                let c = nearest(s / LANE), n = at > 280 && r() < 0.45 ? 2 : 1
                 for i in 0..<n { for j in 0..<3 { holes.insert((c + i) * 3 + j) } }
                 line(f, (Double(c) + Double(n) / 2) * LANE - 4.5, 7, arc: 1.9); e = Double(c + n) * LANE
             case .ledge:
-                let c = round(s / LANE), n = 3 + Int(r() * 3)
+                let c = nearest(s / LANE), n = 3 + Int(r() * 3)
                 for i in 0..<n { others.forEach { holes.insert((c + i) * 3 + $0 + 1) } }
                 line(f, Double(c) * LANE, Int((Double(n) * LANE / 1.5).rounded(.down)), gold: true, risk: true); e = Double(c + n) * LANE
             case .mini: mini(f, s); low(pick(others), s); line(pick(others), s - 4, 5)
@@ -187,7 +187,7 @@ public final class Seg {
         }
         coins = coins.filter { c in let ok = c.s <= len + HALF - 1; if !ok { lines[c.line].n -= 1 }; return ok }
     }
-    public func hole(_ s: Double, _ x: Double) -> Bool { s >= 0 && s < len && holes.contains(Int(s / LANE) * 3 + clamp(round(x / LANE) + 1, 0, 2)) }
-    public func block(_ s: Double, _ x: Double) -> Block? { let l = clamp(round(x / LANE), -1, 1); return blocks.first { $0.lane == l && s < $0.b && s >= $0.a - ($0.ramp ? RAMP : 0) } }
+    public func hole(_ s: Double, _ x: Double) -> Bool { s >= 0 && s < len && holes.contains(Int(s / LANE) * 3 + clamp(nearest(x / LANE) + 1, 0, 2)) }
+    public func block(_ s: Double, _ x: Double) -> Block? { let l = clamp(nearest(x / LANE), -1, 1); return blocks.first { $0.lane == l && s < $0.b && s >= $0.a - ($0.ramp ? RAMP : 0) } }
 }
 public func topAt(_ b: Block?, _ s: Double) -> Double { guard let b else { return 0 }; return s >= b.a ? TOP : TOP * (s - b.a + RAMP) / RAMP }
