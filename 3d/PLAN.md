@@ -417,3 +417,9 @@ The numbers from his phone (13 Pro Max, app build 5): the run 60 a second, but t
 - The television was painted by the graphics chip and fetched back eight times a second; now the processor paints it (`willReadFrequently`).
 - The work for the first run (floors, fur, shaders) went on while a finger was on the room. Half a second of it now happens under the first page, the rest only while the room is drawn at half speed.
 - The page with the numbers says what the late pictures of the room had to do ("geciken/toplam: cam 0/12, televizyon 1/90 …"), so the next guess is not a guess.
+
+## 33. "Still not as smooth as I want" (30 December, 10:41)
+His numbers after 32: room 4 late in 7 seconds, longest 53 ms. The telling part is the "7 seconds": only pictures at full pace were counted, and he had been there far longer. Two and a half seconds after the last touch the room went down to 30 a second to save the battery (29 December), and that is what he saw.
+- The room and every page that lets it show run at 60. Only after 40 seconds without a touch, with nobody moving, 30.
+- 60 is the ceiling here: Safari and the web view of an app hold every page at 60, also on a 120 Hz screen.
+- In the run 2.4 % of the pictures are late, at sharpness 1.5 as well as at 1.8, with 3 ms of our own code. To find out why, the page with the numbers has a button "Telefonu ölç" (`measure()` in main.js): how even are the beats with nothing drawn, and what does a picture cost with and without glass, mirror, shadows, fur, half the pixels. Nothing is saved while it measures.
