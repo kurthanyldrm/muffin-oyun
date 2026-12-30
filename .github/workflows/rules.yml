@@ -1,0 +1,13 @@
+# The rules in Swift against the rules of the web game: same seed, same inputs, same run, every number of every tick
+name: Rules
+on:
+  push: {paths: ['native/Rules/**', 'native/check.mjs', '3d/src/sim.js', '.github/workflows/rules.yml']}
+  workflow_dispatch: {}
+jobs:
+  twin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node native/check.mjs /tmp/runs.json
+      - run: cd native/Rules && swift --version && swift run -c release check /tmp/runs.json
