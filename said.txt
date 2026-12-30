@@ -1,0 +1,58 @@
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  Filesystem readFile 86186101
+⚡️  WebView loaded
+ERROR MESSAGE:  {"code":"OS-PLUG-FILE-0008","errorMessage":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffin3d_v1.json'  does not exist.","message":"'readFile' failed because file at 'file:\/\/\/Users\/runner\
+⚡️  [error] - {"code":"OS-PLUG-FILE-0008","errorMessage":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/30320734-0092-48C6-85E3-539F7DC34425/Library/save/muffin3d_v1.json'  does not exist.","message":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreS
+⚡️  To Native ->  Filesystem readFile 86186102
+ERROR MESSAGE:  {"errorMessage":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffinSave_v4.json'  does not exist.","code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:\/\/\/Users\/runne
+⚡️  To Native ->  Filesystem readFile 86186103
+⚡️  [error] - {"errorMessage":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/30320734-0092-48C6-85E3-539F7DC34425/Library/save/muffinSave_v4.json'  does not exist.","code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/Cor
+ERROR MESSAGE:  {"errorMessage":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffin3d_album.json'  does not exist.","code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:\/\/\/Users\/runn
+⚡️  [error] - {"errorMessage":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/30320734-0092-48C6-85E3-539F7DC34425/Library/save/muffin3d_album.json'  does not exist.","code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/Co
+⚡️  To Native ->  LocalNotifications removeAllDeliveredNotifications 86186104
+⚡️  To Native ->  App addListener 86186105
+⚡️  To Native ->  App getLaunchUrl 86186106
+⚡️  To Native ->  App addListener 86186107
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  App getInfo 86186108
+⚡️  TO JS {"version":"1.0","build":"6","name":"Muffin","id":"com.ekursoft.muffin"}
+⚡️  To Native ->  LocalNotifications checkPermissions 86186109
+⚡️  To Native ->  Filesystem writeFile 86186110
+⚡️  TO JS {"display":"granted"}
+⚡️  To Native ->  LocalNotifications getPending 86186111
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffin3d_v1.json"}
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  TO JS {"url":"muffin:\/\/kayit\/M10sr2w40NY9bboNADEX3cr6taiCJlHgR3UDVjwFMgkoxmiGPCrH3apLWP_dYlu-1VxrLC3oKQcitJ0P3oTTpOmV0L2SzCV0ZLd4MrYR88ReM7l9otQlT_DaU92FEOA_9UjY69FRqE87uXUY_-IlpQmisQ5g9LwhLMivid0sI_ZCMT2G2p8t4Qw9C71786pI1l4OFdrQ4vbC__sGlDI8H4TGjO6GPCxreaqHxB
+⚡️  To Native ->  Filesystem writeFile 86186112
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffin3d_v1.json"}
+⚡️  To Native ->  Filesystem writeFile 86186113
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffinSave_v4.json"}
+⚡️  To Native ->  Filesystem readFile 100101521
+⚡️  WebView loaded
+ERROR MESSAGE:  {"message":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffin3d_album.json'  does not exist.","code":"OS-PLUG-FILE-0008","errorMessage":"'readFile' failed because file at 'file:\/\/\/Users\/runn
+⚡️  [error] - {"message":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/30320734-0092-48C6-85E3-539F7DC34425/Library/save/muffin3d_album.json'  does not exist.","code":"OS-PLUG-FILE-0008","errorMessage":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/Co
+⚡️  To Native ->  LocalNotifications removeAllDeliveredNotifications 100101522
+⚡️  To Native ->  App addListener 100101523
+⚡️  TO JS undefined
+⚡️  To Native ->  App getLaunchUrl 100101524
+⚡️  To Native ->  App addListener 100101525
+⚡️  To Native ->  ⚡️  TO JS App getInfo 100101526
+{"url":"muffin:\/\/kayit\/M10sr2w40NY9bboNADEX3cr6taiCJlHgR3UDVjwFMgkoxmiGPCrH3apLWP_dYlu-1VxrLC3oKQcitJ0P3oTTpOmV0L2SzCV0ZLd4MrYR88ReM7l9otQlT_DaU92FEOA_9UjY69FRqE87uXUY_-IlpQmisQ5g9LwhLMivid0sI_ZCMT2G2p8t4Qw9C71786pI1l4OFdrQ4vbC__sGlDI8H4TGjO6GPCxreaqHxB
+⚡️  TO JS undefined
+⚡️  TO JS {"build":"6","id":"com.ekursoft.muffin","version":"1.0","name":"Muffin"}
+⚡️  To Native ->  LocalNotifications checkPermissions 100101527
+⚡️  To Native ->  Filesystem writeFile 100101528
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffin3d_v1.json"}
+⚡️  To Native ->  Filesystem writeFile 100101529
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F\/data\/Containers\/Data\/Application\/30320734-0092-48C6-85E3-539F7DC34425\/Library\/save\/muffinSave_v4.json"}
+⚡️  TO JS {"display":"granted"}
+⚡️  To Native ->  LocalNotifications getPending 100101530
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  TO JS {"iosOpenInPlace":"","iosSourceApplication":"","url":"muffin:\/\/dene"}
+⚡️  To Native ->  LocalNotifications schedule 100101531
+⚡️  TO JS {"notific2026-12-30 07:04:35.859 App[10735:36820] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/30320734-0092-48C6-85E3-539F7DC34425/Library/Cookies/com.ekursoft.muffin.binarycookies
