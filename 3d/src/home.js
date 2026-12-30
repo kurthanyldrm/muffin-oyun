@@ -459,7 +459,7 @@ export function makeHome({R,makeCat,makeHats,scene,cat,holder,lady,her,catShade,
     // what the parquet mirrors: everything but itself, the rug and what is painted on the floor
     reflect(mirror,scene,camera,w,h){const u=m.floor.uniforms;if(!seenSet){seenSet=1;for(const o of[walls[1],walls[2],F.chair,F.table,flat.tv,flat.plant,flat.radiator,telly.mesh,F.bowl,F.photo,vase,gift,bag,tray.g,...Object.values(own),lady.root,cat.group,g.children.find(q=>q===pane)])o?.traverse?.(q=>{if(q.isMesh&&q!==ball)q.layers.enable(SEEN);});}
       for(const i in folk.cast){const b=folk.cast[i].m;if(b&&!b.seen){b.seen=1;b.root.traverse(q=>{if(q.isMesh)q.layers.enable(SEEN);});}}u.uRoomK.value=w?.5:0;if(!w)return;mirror.draw(scene,camera,w,h);u.uRoom.value=mirror.rt.texture;u.uRoomM.value.copy(mirror.m);},
-    get shift(){return shift;},get hour(){return hour;},get weather(){return wx;},daylight(){daylight(1);},get sheet(){return sheet;},plain(on){for(const b of plainShades)b.visible=on;if(sheetM)sheetM.visible=!on;if(!on)catShade.visible=herShade.visible=false;},
+    get shift(){return shift;},get tv(){return telly.mesh.material.map.version;},get hour(){return hour;},get weather(){return wx;},daylight(){daylight(1);},get sheet(){return sheet;},plain(on){for(const b of plainShades)b.visible=on;if(sheetM)sheetM.visible=!on;if(!on)catShade.visible=herShade.visible=false;},
     skip(end){film=null;shot=null;jump=true;sleepy=true;folk.reset(1);vase0();run=null;C.y=0;Object.assign(C,{x:0,z:-3.4,h:Math.PI});end();},
     // t: seconds; view: '' room, 'cat' close to Muffin (wardrobe)
     draw(dt,now,camera,view){time=now;const port=camera.aspect<.8;life(dt);

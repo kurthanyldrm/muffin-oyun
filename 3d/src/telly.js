@@ -5,8 +5,10 @@ const W=192,H=108,TAU=Math.PI*2;
 export const CHANNELS=['birds','fish','series','weather','music'];
 const NAMES={birds:'Kuş belgeseli',fish:'Deniz belgeseli',series:'Dizi',weather:'Hava durumu',music:'Plak saati'};
 const LINES=['Bana neden söylemedin?','Söyleyecektim.','Ama söylemedin.','Sen de sormadın.','Kedi biliyor muydu?','Kedi hep biliyordu.','O zaman her şey bitti.','Çay koyayım mı?'];
+// willReadFrequently: the drawing stays with the processor. Otherwise a browser may paint it on the graphics chip, and then every new
+// picture for the set has to be fetched back from there, eight times a second, while everything else waits
 export function makeTelly(){
-  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true}),t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
   const mat=new T.MeshBasicMaterial({map:t,color:'#8f8f92'}),mesh=new T.Mesh(new T.PlaneGeometry(1.54,.866),mat);let on=0,last=-1,shown=-9,wx='',hot=0;
   const dot=(x,y,a,b,col,r=0)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill();},text=(s,x,y,f,col,al='center')=>{g.font=f;g.textAlign=al;g.lineJoin='round';g.lineWidth=3;g.strokeStyle='rgba(12,10,8,.85)';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);};
   const bird=(x,y,s,f,up,col)=>{g.save();g.translate(x,y);g.scale(f*s,s);dot(0,0,9,6.5,col,-.15);dot(8,-6,4.6,4.4,col);dot(2,2,6,4,'#e8ddc4',-.1);g.fillStyle='#d99a3a';g.beginPath();g.moveTo(12,-7);g.lineTo(17,-5.6);g.lineTo(12,-4.4);g.fill();dot(9.4,-7,1,1,'#17130f');g.fillStyle='#5a3d28';g.beginPath();g.moveTo(-7,-1);g.lineTo(-17,2+up*2);g.lineTo(-7,4);g.fill();g.beginPath();if(up){g.moveTo(-3,-3);g.lineTo(-9,-15*up);g.lineTo(5,-3);}else{g.ellipse(-1,0,6,3.6,.2,0,7);}g.fill();g.restore();};

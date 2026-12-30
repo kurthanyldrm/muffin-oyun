@@ -26,7 +26,7 @@ void main(){vec2 f=gl_FragCoord.xy;vec3 c=vec3(0.);float a=0.,shade=0.;
     float in1=smoothstep(.7*uK,-.7*uK,d);c=mix(c,q,in1);a=max(a,in1);}
   float o=a+shade*(1.-a);if(o<.004)discard;gl_FragColor=vec4(c*a/o,o);}`;
 export class Lens{
-  constructor(R){this.R=R;this.gl=R.getContext();this.ok=true;this.tex=null;this.v=new T.Vector2();this.n=0;this.day=0;this.want=false;this.look=0;this.wait=null;this.touch=0;this.held=0;
+  constructor(R){this.R=R;this.gl=R.getContext();this.ok=true;this.tex=null;this.v=new T.Vector2();this.age=1e9;this.day=0;this.want=false;this.ask=true;this.sure=false;this.touch=0;this.held=0;
     const v4=()=>Array.from({length:N},()=>new T.Vector4()),v3=()=>Array.from({length:N},()=>new T.Vector3());
     this.u={uT:{value:null},uO:{value:new T.Vector2()},uS:{value:new T.Vector2()},uB:{value:v4()},uC:{value:v4()},uR:{value:v3()},uP:{value:new T.Vector3()},uK:{value:1},uL:{value:0}};
     this.scene=new T.Scene();this.cam=new T.Camera();const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:this.u,vertexShader:VERT,fragmentShader:FRAG,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));m.frustumCulled=false;this.scene.add(m);this.scene.matrixWorldAutoUpdate=false;}
@@ -34,27 +34,28 @@ export class Lens{
   // are dark, on a dark floor or at night the other way round: it looks itself how bright it is behind it (onday tells the page)
   set(list){this.list=list&&list.length?list.slice(0,N):null;this.key='';}
   tone(){const L=this.list;if(!L)return;for(let i=0;i<L.length;i++){const a=L[i].tint,b=L[i].day||a,k=this.day;this.u.uC.value[i].set(...a.map((v,j)=>v+(b[j]-v)*k));}}
-  // one line of the picture is read back without waiting for it, every second or so
-  peek(){if(cut('nopeek'))return;const gl=this.gl,[x,y,w,h]=this.box;if(this.wait){const s=gl.clientWaitSync(this.wait,0,0);if(s===gl.TIMEOUT_EXPIRED)return;gl.deleteSync(this.wait);this.wait=null;if(s===gl.WAIT_FAILED)return;const b=this.bytes;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,this.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,b);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
-      let n=0,t=0;for(let i=0;i+2<b.length;i+=44){t+=b[i]*.3+b[i+1]*.59+b[i+2]*.11;n++;}t/=n*255;const was=this.want;this.want=was?t>.62:t>.67;this.seen=t;if(this.want!==was||!this.told)this.onday?.(this.want);this.told=(this.told||0)+1;this.look=this.told<4?6:45;return;}
-    if(this.look-->0)return;const size=w*4;this.pbo??=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,this.pbo);if(this.bytes?.length!==size){this.bytes=new Uint8Array(size);gl.bufferData(gl.PIXEL_PACK_BUFFER,size,gl.STREAM_READ);}gl.readPixels(x,y+(h>>1),w,1,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);this.wait=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}
+  // How bright it is behind the bar: one line of the picture is read, and the page stands still for it. So this happens when the light or
+  // the floor is a new one (ask), and never in a rhythm: every such question makes the whole picture wait on an iPhone
+  measure(x,y,w){const b=new Uint8Array(w*4);this.gl.readPixels(x,y,w,1,this.gl.RGBA,this.gl.UNSIGNED_BYTE,b);let n=0,t=0;for(let i=0;i+2<b.length;i+=44){t+=b[i]*.3+b[i+1]*.59+b[i+2]*.11;n++;}t/=n*255;if(t<.02){this.age=70;return;} /* nothing drawn yet: again in a moment */this.ask=false;const was=this.want;this.want=was?t>.62:t>.67;this.seen=t;if(this.want!==was||!this.told)this.onday?.(this.want);this.told=1;}
   press(x,y,on){this.held=on?1:0;if(on){this.px=x;this.py=y;}}
   place(k,H){const L=this.list,x0=Math.max(0,Math.floor((Math.min(...L.map(q=>q.x))-PAD)*k)),x1=Math.ceil((Math.max(...L.map(q=>q.x+q.w))+PAD)*k),top=Math.floor((Math.min(...L.map(q=>q.y))-PAD)*k),low=Math.ceil((Math.max(...L.map(q=>q.y+q.h))+PAD)*k),buf=this.R.getDrawingBufferSize(this.v),y0=Math.max(0,H-low),w=Math.min(buf.x,x1)-x0,h=Math.min(buf.y,H-Math.max(0,top))-y0;
     this.box=[x0,y0,w,h];this.u.uO.value.set(x0,y0);this.u.uS.value.set(w,h);this.u.uK.value=k;this.u.uL.value=Math.log2(k)-1;
     for(let i=0;i<N;i++){const q=L[i];if(!q){this.u.uB.value[i].set(0,0,0,0);continue;}this.u.uB.value[i].set((q.x+q.w/2)*k,H-(q.y+q.h/2)*k,q.w/2*k,q.h/2*k);this.u.uR.value[i].set(Math.min(q.r,q.w/2,q.h/2)*k,q.frost??2.3,0);}this.tone();
-    if(!this.tex||this.tex.image.width!==w||this.tex.image.height!==h){this.tex?.dispose();const t=this.tex=new T.FramebufferTexture(w,h);if(!this.gl.getContextAttributes().alpha){t.format=T.RGBFormat;t.internalFormat='RGB8';} /* the picture has no alpha, and a copy may not invent one */t.minFilter=cut('nomip')?T.LinearFilter:T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;this.u.uT.value=t;this.fresh=true;}}
-  // moving: the camera is on its way. Then what lies behind is taken with every picture; standing still, every fourth one is enough
-  draw(dt,moving){if(!this.list||!this.ok||this.off||this.gl.isContextLost())return;const R=this.R,gl=this.gl,k=R.getPixelRatio(),H=R.getDrawingBufferSize(this.v).y,key=k+'|'+H+'|'+this.v.x;if(key!==this.key){this.key=key;this.place(k,H);this.n=0;}
+    if(!this.tex||this.tex.image.width!==w||this.tex.image.height!==h){this.tex?.dispose();const t=this.tex=new T.FramebufferTexture(w,h);if(!this.gl.getContextAttributes().alpha){t.format=T.RGBFormat;t.internalFormat='RGB8';} /* the picture has no alpha, and a copy may not invent one */t.minFilter=cut('nomip')?T.LinearFilter:T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;this.u.uT.value=t;}}
+  // every: after how many pictures what lies behind is taken anew. Taking it interrupts the drawing of the picture, so the page says
+  // how much is going on behind the glass, and where nothing moves the same piece of floor is used for seconds
+  draw(dt,every=1){if(!this.list||!this.ok||this.off||this.gl.isContextLost())return;const R=this.R,gl=this.gl,k=R.getPixelRatio(),H=R.getDrawingBufferSize(this.v).y,key=k+'|'+H+'|'+this.v.x;if(key!==this.key){this.key=key;this.place(k,H);this.age=1e9;}
     const[x,y,w,h]=this.box;if(w<8||h<8)return;
-    if(moving&&this.n>0)this.n=0;if(this.n--<=0){this.n=3;
-      if(this.fresh)for(let i=0;i<9&&gl.getError();i++); /* what went wrong before is not the fault of the glass */
+    if(++this.age>=every){this.age=0;this.copies=(this.copies||0)+1;const first=!this.sure;
+      if(first)for(let i=0;i<9&&gl.getError();i++); /* what went wrong before is not the fault of the glass */
       if(!cut('nocopy'))R.copyFramebufferToTexture(this.tex,this.v.set(x,y));
-      if(this.fresh){this.fresh=false;const e=gl.getError();if(e||!cut('nosame')&&!this.same(x+(w>>1),y+(h>>1),w>>1,h>>1)){this.why=e||'copy';this.fail();return;}}
-      if(!cut('nomip')&&!cut('nocopy')){R.state.bindTexture(gl.TEXTURE_2D,R.properties.get(this.tex).__webglTexture);gl.generateMipmap(gl.TEXTURE_2D);R.state.unbindTexture();}this.peek();}
+      if(first){this.sure=true;const e=gl.getError();if(e||!cut('nosame')&&!this.same(x+(w>>1),y+(h>>1),w>>1,h>>1)){this.why=e||'copy';this.fail();return;}}
+      if(this.ask&&this.list[0].day&&!cut('nopeek'))this.measure(x,y+(h>>1),w);
+      if(!cut('nomip')&&!cut('nocopy')){R.state.bindTexture(gl.TEXTURE_2D,R.properties.get(this.tex).__webglTexture);gl.generateMipmap(gl.TEXTURE_2D);R.state.unbindTexture();}}
     if(Math.abs((this.want?1:0)-this.day)>.004){this.day+=((this.want?1:0)-this.day)*(1-Math.exp(-dt*6));this.tone();}
     this.touch+=((this.held?1:0)-this.touch)*(1-Math.exp(-dt*(this.held?22:7)));this.u.uP.value.set((this.px||0)*k,H-(this.py||0)*k,this.touch);
     const auto=R.autoClear;R.autoClear=false;R.setScissorTest(true);R.setScissor(x/k,y/k,w/k,h/k);R.render(this.scene,this.cam);R.setScissorTest(false);R.autoClear=auto;}
-  // once, right after the first copy: is it really the picture? A phone that copies nonsense without a word gets the plain panes
+  // once in a visit, right after the first copy: is it really the picture? A phone that copies nonsense without a word gets the plain panes
   same(x,y,u,v){const gl=this.gl,a=new Uint8Array(4),b=new Uint8Array(4),was=gl.getParameter(gl.FRAMEBUFFER_BINDING);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,a);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.R.properties.get(this.tex).__webglTexture,0);
     const whole=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;if(whole)gl.readPixels(u,v,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.bindFramebuffer(gl.FRAMEBUFFER,was);gl.deleteFramebuffer(f);gl.getError();return!whole||Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<60;}
   fail(){this.ok=false;this.tex?.dispose();this.tex=null;this.onfail?.();}

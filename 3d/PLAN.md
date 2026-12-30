@@ -409,3 +409,11 @@ Game Center, no server of ours. One list (`com.ekursoft.muffin.puan`), shown on 
 "Do not start the race all of a sudden, let us have a second or two to understand that it has begun, I died two or three times at once." Measured over 400 corridors: the first thing in the way came 1.1 s after the start.
 - He lies in wait and wags (1.7 s, 1.1 s when one goes again), the camera a little closer; "Hazır…", then "Koş!" and he is off, the clock at two thirds of its pace for the first second and a half. A swipe starts him at once. After a pause 0.9 s. Nothing in the rules changed (`wait`, `lurk()`, `dash()` in main.js hold the clock, not the sim), so challenges stay valid.
 "To the right of the 2 there is something, at 1 and 0 as well" (the countdown of hide and seek): the digits of Shrikhand reach out of their box and Safari only wipes the box. The box is now as wide as the screen.
+
+## 32. "And it stutters horribly" (30 December, 10:03)
+The numbers from his phone (13 Pro Max, app build 5): the run 60 a second, but the room 17 late pictures in 24 seconds, the longest 111 ms.
+- The glass asked in a rhythm how bright it is behind it. On an iPhone the drawing happens in another process, and every question waits for everything that is still to be drawn. Now it asks when the light or the floor is a new one (`ask`, `measure()` in lens.js), and the test of the copy happens once in a visit, not with every sheet.
+- Taking the picture behind the glass interrupts the drawing. `stirs()` in main.js says how often it is needed: every picture while the view moves, every second one with Muffin behind it, every fourth while something is going on, otherwise once in three seconds.
+- The television was painted by the graphics chip and fetched back eight times a second; now the processor paints it (`willReadFrequently`).
+- The work for the first run (floors, fur, shaders) went on while a finger was on the room. Half a second of it now happens under the first page, the rest only while the room is drawn at half speed.
+- The page with the numbers says what the late pictures of the room had to do ("geciken/toplam: cam 0/12, televizyon 1/90 …"), so the next guess is not a guess.
