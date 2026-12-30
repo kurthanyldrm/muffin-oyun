@@ -2,11 +2,12 @@
 # how often the picture is lost. The page drives itself: open /run/0 and wait. Used by .github/workflows/glass.yml
 import http.server,json,os,sys,collections,urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__))+'/../../docs/3d')
-WAYS=[None,'all','nopeek','nosame','nopeek nosame','nopeek nosame nomip','nopeek nosame nocopy'];REPS=int(os.environ.get('REPS','5'));T=int(os.environ.get('SECS','9'));RUNS=[w for _ in range(REPS) for w in WAYS]
+WAYS=os.environ.get('WAYS','plain,all,nopeek').split(',');REPS=int(os.environ.get('REPS','5'));T=int(os.environ.get('SECS','9'));RUNS=[w for _ in range(REPS) for w in WAYS]
 out=collections.OrderedDict((str(w),dict(opened=0,lost=0,errors=[],end=[])) for w in WAYS);page=open('index.html').read()
-HEAD="""<script>(()=>{const I=%d,W=%s;if(sessionStorage.i!==String(I)){localStorage.clear();sessionStorage.i=I;}if(W)window.GLASS=W;localStorage.muffin3d_v1??='{"runs":9,"score":900,"seen":{"leave":1,"intro":2,"lesson":1},"gift":{"d":99999}}';
+HEAD="""<script>(()=>{const I=%d,W=%s;if(sessionStorage.i!==String(I)){localStorage.clear();sessionStorage.i=I;}if(W==='plain')localStorage.muffin3d_plain=JSON.stringify({t:Date.now()});else window.GLASS=W;localStorage.muffin3d_v1??='{"runs":9,"score":900,"seen":{"leave":1,"intro":2,"lesson":1},"gift":{"d":99999}}';
 const say=k=>navigator.sendBeacon('/log?i='+I+'&k='+encodeURIComponent(k));say('open');addEventListener('webglcontextlost',()=>say('lost at '+Math.round(performance.now())),true);addEventListener('error',e=>say('error '+e.message));
-let n=0;const f=()=>{n++;requestAnimationFrame(f);};requestAnimationFrame(f);setTimeout(()=>{say('end '+n+' pictures, '+document.body.className);setTimeout(()=>{location.href='/run/'+(I+1);},300);},%d);})();</script>"""
+let n=0,was=0,late=[],calls={};const f=t=>{n++;if(was&&performance.now()>5000&&t-was>40)late.push(Math.round(t-was));was=t;requestAnimationFrame(f);};requestAnimationFrame(f);
+for(const k of['clientWaitSync','getBufferSubData','readPixels','getError','copyTexSubImage2D','generateMipmap']){const o=WebGL2RenderingContext.prototype[k];WebGL2RenderingContext.prototype[k]=function(...a){const t=performance.now(),r=o.apply(this,a),d=performance.now()-t;if(t>5000){const c=calls[k]??=[0,0,0];c[0]++;c[1]+=d;c[2]=Math.max(c[2],d);}return r;};}setTimeout(()=>{say('end '+n+' pictures, '+document.body.className+' late '+late.length+' ['+late.sort((a,b)=>b-a).slice(0,6)+'] '+Object.entries(calls).map(([k,c])=>k+' '+c[0]+'x sum '+c[1].toFixed(0)+' max '+c[2].toFixed(0)+'ms').join(', '));setTimeout(()=>{location.href='/run/'+(I+1);},300);},%d);})();</script>"""
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def send(self,t,b=b'',c=200):self.send_response(c);self.send_header('Content-Type',t);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)

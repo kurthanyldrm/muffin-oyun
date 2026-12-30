@@ -1,6 +1,6 @@
 # Opens the game many times in the iPhone simulator's Safari, with parts of the drawn glass left out, to see what costs it the picture.
 name: Glass on an iPhone
-on: {workflow_dispatch: {inputs: {reps: {default: '5'}, secs: {default: '9'}}}}
+on: {workflow_dispatch: {inputs: {reps: {default: '5'}, secs: {default: '9'}, ways: {default: 'plain,all,nopeek'}}}}
 jobs:
   safari:
     runs-on: macos-26
@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Open it again and again
-        env: {REPS: '${{ inputs.reps }}', SECS: '${{ inputs.secs }}'}
+        env: {REPS: '${{ inputs.reps }}', SECS: '${{ inputs.secs }}', WAYS: '${{ inputs.ways }}'}
         run: |
           mkdir -p out; python3 3d/tests/apple.py > out/log.txt 2>&1 &
           UD=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];l.sort(key=lambda q:q[0]);print(l[-1][1]['udid'])")
