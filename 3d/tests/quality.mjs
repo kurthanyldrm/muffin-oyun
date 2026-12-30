@@ -16,4 +16,10 @@ const mk=o=>new Quality({start:1.64,max:2,...o});
 {const q=mk({start:2,extra:true});run(q,()=>.009);ok('a fast phone keeps its shadows',!q.plain&&q.px===2);}
 {const q=mk({start:2,extra:true});run(q,()=>.013+(q.plain?0:.007));ok('shadows are left out first, the picture stays sharp',q.plain&&q.px===2,q.px.toFixed(2));}
 {const q=mk({start:2,extra:true});run(q,p=>.0052*p*p);ok('if it is the pixels, the shadows come back',!q.plain&&q.px<1.8,q.px.toFixed(2));}
+// a screen of 120
+{const b=(q,cost,o)=>run(q,cost,{hz:120,late:.01,...o});
+ {const q=mk({beat:1/120,min:1.2,start:1.5,max:1.8,lite:true});b(q,()=>.005);ok('120: a phone with room keeps it',!q.half&&q.px>=1.5,q.px.toFixed(2));}
+ {const q=mk({beat:1/120,min:1.2,start:1.5,max:1.8,lite:true});b(q,p=>.0044*p*p);ok('120: a little less sharp, and it holds',!q.half&&q.px<1.45,q.px.toFixed(2));}
+ {const q=mk({beat:1/120,min:1.2,start:1.5,max:1.8,lite:true});b(q,()=>.0125);ok('120: too much for it, back to 60',q.half);}
+ {const q=mk({beat:1/120,min:1.2,start:1.5,max:1.8,lite:true});b(q,p=>.02*p);ok('120: far too much, back to 60',q.half);}}
 process.exit(bad?1:0);

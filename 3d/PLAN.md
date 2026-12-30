@@ -423,3 +423,8 @@ His numbers after 32: room 4 late in 7 seconds, longest 53 ms. The telling part 
 - The room and every page that lets it show run at 60. Only after 40 seconds without a touch, with nobody moving, 30.
 - 60 is the ceiling here: Safari and the web view of an app hold every page at 60, also on a 120 Hz screen.
 - In the run 2.4 % of the pictures are late, at sharpness 1.5 as well as at 1.8, with 3 ms of our own code. To find out why, the page with the numbers has a button "Telefonu ölç" (`measure()` in main.js): how even are the beats with nothing drawn, and what does a picture cost with and without glass, mirror, shadows, fur, half the pixels. Nothing is saved while it measures.
+
+## 34. "The room is fine, but the corridor is not 120" (30 December, 10:56)
+- Measured here (`frame()` fed with exact beats, camera and cat compared from picture to picture): the way per picture is even, median deviation 0 %, at 60 and at 120. So what he sees is the 60 itself: at 30 units a second everything near the edge jumps half a unit from picture to picture.
+- The run now follows a screen of 120 where the browser hands its beats to the page (`Pace.fast`, `hurry()` in main.js): Android browsers do, Safari on an iPhone only with the switch "Prefer Page Rendering Updates near 60fps" off. A second `Quality` with the beat of 120 looks for the sharpness that holds it (1.2 to what the phone has at 60); if none does, the run is back at 60 for a day. The room stays at 60.
+- The app cannot: Apple's web view is held at 60 and there is no public switch.
