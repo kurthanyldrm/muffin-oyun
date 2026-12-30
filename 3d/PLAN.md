@@ -404,3 +404,8 @@ Game Center, no server of ours. One list (`com.ekursoft.muffin.puan`), shown on 
 - Standing still, only every fourth picture is copied; while the camera moves, every one.
 - Weak phones, phones that refuse the copy and phones that copy nonsense get plain panes from the style sheet (`body.flat`, `body.weak`).
 - The lost picture (30 December, night): in the simulator the room stayed black once. Not the glass: the same is in the record of a build from before it (f937031), three of twelve runs, and 35 openings in Safari with parts of the glass left out (`tests/apple.py`, `.github/workflows/glass.yml`) lost none. What was missing: a picture lost in the first seconds, when half of the game is not built yet, left it black. Now it begins again by itself, the second time without the drawn glass for a week (`muffin3d_plain`), three times at most. `tests/lost.py`.
+
+## 31. First words from the friends (30 December, 09:50)
+"Do not start the race all of a sudden, let us have a second or two to understand that it has begun, I died two or three times at once." Measured over 400 corridors: the first thing in the way came 1.1 s after the start.
+- He lies in wait and wags (1.7 s, 1.1 s when one goes again), the camera a little closer; "Hazır…", then "Koş!" and he is off, the clock at two thirds of its pace for the first second and a half. A swipe starts him at once. After a pause 0.9 s. Nothing in the rules changed (`wait`, `lurk()`, `dash()` in main.js hold the clock, not the sim), so challenges stay valid.
+"To the right of the 2 there is something, at 1 and 0 as well" (the countdown of hide and seek): the digits of Shrikhand reach out of their box and Safari only wipes the box. The box is now as wide as the screen.
