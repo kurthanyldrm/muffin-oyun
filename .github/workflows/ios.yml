@@ -2,9 +2,6 @@
 name: iOS app
 on:
   workflow_dispatch: {inputs: {glass: {description: 'draw the glass although it is an iPhone', default: ''}}}
-  push:
-    branches: [main]
-    paths: ['app/**', '.github/workflows/ios.yml']
 jobs:
   simulator:
     runs-on: macos-26 # scarce at times: if none turns up within 15 minutes, run it again
